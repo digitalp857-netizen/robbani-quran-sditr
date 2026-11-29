@@ -1,0 +1,1358 @@
+<script>
+    /**
+     * ============================================================================
+     * SDIT ROBBANI BANJARBARU - SISTEM INTEGRASI MONITORING & JURNAL HARIAN
+     * File: js_unduhan.html (MODUL JS 6: KONTROLER LOGIKA PUSAT UNDUHAN TERPADU)
+     * Assistant: 🤖 ZettBOT 3.2 by Zettbos
+     * Performance & Accurate Scoring:
+     *   - FIX UNDUHAN QA: Siswa/kelas yang belum dinilai QA di database akan murni
+     *     menghasilkan nilai 0, Total Skor 0, dan Keterangan "Belum Dinilai".
+     *   - Format Excel (.xls) bergaris rapi & huruf hitam murni (#000000).
+     *   - Proteksi mso-number-format:'\@' agar kelas 1 A & 2 A tidak jadi jam.
+     *   - Normalisasi nama kelas resmi (Kelas 3, Kelas 1 A, dsb, bukan K-3A).
+     *   - PDF F4 resmi server-generated dengan kop ganda Robbani & Wafa.
+     * ============================================================================
+     */
+
+    function ensureXlsxLoaded(callback) {
+        if (typeof XLSX !== 'undefined') {
+            if (callback) callback();
+            return;
+        }
+        var existingScript = document.getElementById('sheetjs-script');
+        if (!existingScript) {
+            var s = document.createElement('script');
+            s.id = 'sheetjs-script';
+            s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+            s.onload = function () {
+                if (callback) callback();
+            };
+            s.onerror = function () {
+                showToast('Gagal memuat library Excel dari server CDN.', 'error');
+            };
+            document.head.appendChild(s);
+        } else {
+            existingScript.addEventListener('load', function () {
+                if (callback) callback();
+            });
+        }
+    }
+
+    function initPusatUnduhanTab() {
+        populatePusatUnduhanDropdowns();
+
+        if (typeof applyDownloadButtonVisibility === 'function') {
+            applyDownloadButtonVisibility();
+        }
+
+        // Preload library XLSX di latar belakang khusus saat tab Pusat Unduhan diakses
+        ensureXlsxLoaded();
+    }
+
+    /**
+     * Helper format tanggal YYYY-MM-DD menjadi DD/MM/YYYY untuk kop laporan
+     */
+    function formatDisplayDateIndo(dateStr) {
+        if (!dateStr) return '-';
+        var parts = String(dateStr).split('-');
+        if (parts.length === 3 && parts[0].length === 4) {
+            return parts[2] + '/' + parts[1] + '/' + parts[0];
+        }
+        return dateStr;
+    }
+
+    /**
+     * Normalisasi nama kelas resmi (Mendukung jenjang 1-6 dan rombel A/B/dll secara rapi)
+     */
+    function formatClassDisplay(classStr) {
+        if (!classStr) return '-';
+        var s = String(classStr).trim();
+        if (s.toLowerCase().indexOf('semua') !== -1) return 'Semua Kelas';
+        var compact = s.toLowerCase().replace(/^kelas\s*/i, '').replace(/^k[-_\s]*/i, '').replace(/[^a-z0-9]/g, '');
+        var m = compact.match(/^([1-6])([a-z])?$/);
+        if (m) {
+            return m[2] ? ('Kelas ' + m[1] + ' ' + m[2].toUpperCase()) : ('Kelas ' + m[1]);
+        }
+        if (!/^kelas/i.test(s) && /^[0-9]/.test(s)) {
+            return 'Kelas ' + s;
+        }
+        return s;
+    }
+
+    /**
+     * Mendapatkan identitas pengajar yang valid berdasarkan role login
+     */
+    function getDailyExportTeacher(filterSelectId) {
+        var isGuru = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'guru');
+        if (isGuru) {
+            return {
+                id: currentUser.idGuru || currentUser.nama || '',
+                nama: currentUser.nama || 'Guru Pengajar'
+            };
+        }
+
+        var sel = document.getElementById(filterSelectId);
+        var val = sel ? sel.value : '';
+        var text = (sel && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : '';
+
+        if (!val && typeof initialData !== 'undefined' && initialData.guru && initialData.guru.length > 0) {
+            return {
+                id: initialData.guru[0].nama,
+                nama: initialData.guru[0].nama
+            };
+        }
+
+        return { id: val || text, nama: text || val || 'Guru Pengajar' };
+    }
+
+    /**
+     * Mengisi seluruh pilihan dropdown filter pada halaman Pusat Unduhan
+     */
+    function populatePusatUnduhanDropdowns() {
+        var bulanList = (typeof initialData !== 'undefined' && initialData.bulan && initialData.bulan.length > 0)
+            ? initialData.bulan
+            : ["Juli", "Agustus", "September", "Oktober", "November", "Desember", "Januari", "Februari", "Maret", "April", "Mei", "Juni"];
+
+        var defaultBulan = (typeof initialData !== 'undefined' && initialData.defaultBulan)
+            ? initialData.defaultBulan
+            : (typeof getDefaultMonthName === 'function' ? getDefaultMonthName() : 'September');
+
+        var guruList = (typeof initialData !== 'undefined' && initialData.guru) ? initialData.guru : [];
+        var kelasList = (typeof initialData !== 'undefined' && initialData.kelas) ? initialData.kelas : [];
+
+        var isGuru = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'guru');
+
+        // 1. Opsi Bulan
+        var bulanOptsHtml = '';
+        bulanList.forEach(function (b) {
+            var isSel = (b.toLowerCase() === defaultBulan.toLowerCase()) ? 'selected' : '';
+            bulanOptsHtml += '<option value="' + b + '" ' + isSel + '>' + b + '</option>';
+        });
+
+        // 2. Opsi Bulan dengan pilihan "Semua Bulan"
+        var bulanOptsWithAllHtml = '<option value="Semua">-- Semua Bulan --</option>' + bulanOptsHtml;
+
+        // 3. Opsi Guru untuk Laporan Bulanan & QA
+        var guruOptsHtml = '<option value="Semua">-- Semua Pengajar --</option>';
+        guruList.forEach(function (g) {
+            guruOptsHtml += '<option value="' + g.nama + '">' + g.nama + '</option>';
+        });
+
+        // 4. Opsi Guru Khusus Harian
+        var dailyGuruOnlyOptsHtml = '';
+        guruList.forEach(function (g, idx) {
+            var selAttr = (idx === 0) ? 'selected' : '';
+            dailyGuruOnlyOptsHtml += '<option value="' + g.nama + '" ' + selAttr + '>' + g.nama + '</option>';
+        });
+
+        // 5. Opsi Kelas
+        var kelasOptsHtml = '<option value="Semua">-- Semua Kelas --</option>';
+        var kelasOptsEmptyHtml = '<option value="">Semua Kelas</option>';
+        kelasList.forEach(function (k) {
+            var displayK = formatClassDisplay(k.nama || k.id);
+            kelasOptsHtml += '<option value="' + k.id + '">' + displayK + '</option>';
+            kelasOptsEmptyHtml += '<option value="' + k.id + '">' + displayK + '</option>';
+        });
+
+        // Set Dropdown Kartu 1A (Rekapitulasi Siswa Bulanan)
+        var selBulananBulan = document.getElementById('unduhanBulananFilterBulan');
+        var selBulananGuru = document.getElementById('unduhanBulananFilterGuru');
+        var selBulananKelas = document.getElementById('unduhanBulananFilterKelas');
+        if (selBulananBulan) selBulananBulan.innerHTML = bulanOptsHtml;
+        if (selBulananKelas) selBulananKelas.innerHTML = kelasOptsHtml;
+
+        if (selBulananGuru) {
+            if (isGuru) {
+                selBulananGuru.innerHTML = '<option value="' + currentUser.nama + '" selected>' + currentUser.nama + '</option>';
+                selBulananGuru.disabled = true;
+            } else {
+                selBulananGuru.innerHTML = guruOptsHtml;
+                selBulananGuru.disabled = false;
+            }
+        }
+
+        // Set Dropdown Kartu 1B (Rekap Capaian Per Kelas)
+        var selKelasBulan = document.getElementById('unduhanKelasFilterBulan');
+        if (selKelasBulan) selKelasBulan.innerHTML = bulanOptsHtml;
+
+        // Set Dropdown Kartu 1C (Rekap Capaian Per Jenjang)
+        var selJenjangBulan = document.getElementById('unduhanJenjangFilterBulan');
+        if (selJenjangBulan) selJenjangBulan.innerHTML = bulanOptsHtml;
+
+        // Set Dropdown Kartu 1D (Rekap Capaian Per Guru Pengajar)
+        var selPengajarBulan = document.getElementById('unduhanPengajarFilterBulan');
+        if (selPengajarBulan) selPengajarBulan.innerHTML = bulanOptsHtml;
+
+        // Set Filter Guru Laporan Harian (Kartu 2A, 2B, 2C)
+        var wrapJurnalGuru = document.getElementById('wrapUnduhanJurnalFilterGuru');
+        var wrapCapaianGuru = document.getElementById('wrapUnduhanCapaianFilterGuru');
+        var wrapPresensiGuru = document.getElementById('wrapUnduhanPresensiFilterGuru');
+
+        var selJurnalGuru = document.getElementById('unduhanJurnalFilterGuru');
+        var selCapaianGuru = document.getElementById('unduhanCapaianFilterGuru');
+        var selPresensiGuru = document.getElementById('unduhanPresensiFilterGuru');
+
+        if (isGuru) {
+            if (wrapJurnalGuru) wrapJurnalGuru.classList.add('hidden');
+            if (wrapCapaianGuru) wrapCapaianGuru.classList.add('hidden');
+            if (wrapPresensiGuru) wrapPresensiGuru.classList.add('hidden');
+        } else {
+            if (wrapJurnalGuru) wrapJurnalGuru.classList.remove('hidden');
+            if (wrapCapaianGuru) wrapCapaianGuru.classList.remove('hidden');
+            if (wrapPresensiGuru) wrapPresensiGuru.classList.remove('hidden');
+
+            if (selJurnalGuru) selJurnalGuru.innerHTML = dailyGuruOnlyOptsHtml;
+            if (selCapaianGuru) selCapaianGuru.innerHTML = dailyGuruOnlyOptsHtml;
+            if (selPresensiGuru) selPresensiGuru.innerHTML = dailyGuruOnlyOptsHtml;
+        }
+
+        // Set Dropdown Kelas Harian
+        var selJurnalKelas = document.getElementById('unduhanJurnalFilterKelas');
+        var selCapaianKelas = document.getElementById('unduhanCapaianFilterKelas');
+        var selPresensiKelas = document.getElementById('unduhanPresensiFilterKelas');
+        if (selJurnalKelas) selJurnalKelas.innerHTML = kelasOptsEmptyHtml;
+        if (selCapaianKelas) selCapaianKelas.innerHTML = kelasOptsEmptyHtml;
+        if (selPresensiKelas) selPresensiKelas.innerHTML = kelasOptsEmptyHtml;
+
+        // Set default tanggal hari ini & awal bulan
+        var now = new Date();
+        var yyyy = now.getFullYear();
+        var mm = String(now.getMonth() + 1).padStart(2, '0');
+        var dd = String(now.getDate()).padStart(2, '0');
+        var todayStr = yyyy + '-' + mm + '-' + dd;
+        var firstDayStr = yyyy + '-' + mm + '-01';
+
+        ['unduhanJurnalTglMulai', 'unduhanCapaianTglMulai', 'unduhanPresensiTglMulai'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el && !el.value) el.value = firstDayStr;
+        });
+
+        ['unduhanJurnalTglSelesai', 'unduhanCapaianTglSelesai', 'unduhanPresensiTglSelesai'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el && !el.value) el.value = todayStr;
+        });
+
+        // Set Dropdown Kartu 3A (Asesmen QA Al-Qur'an)
+        var selQAGuru = document.getElementById('unduhanQAFilterGuru');
+        var selQAKelas = document.getElementById('unduhanQAFilterKelas');
+        var selQABulan = document.getElementById('unduhanQAFilterBulan');
+
+        if (selQAGuru) {
+            if (isGuru) {
+                selQAGuru.innerHTML = '<option value="' + currentUser.nama + '" selected>' + currentUser.nama + '</option>';
+                selQAGuru.disabled = true;
+            } else {
+                selQAGuru.innerHTML = guruOptsHtml;
+                selQAGuru.disabled = false;
+            }
+        }
+        if (selQAKelas) selQAKelas.innerHTML = kelasOptsHtml;
+        if (selQABulan) selQABulan.innerHTML = bulanOptsWithAllHtml;
+
+        syncUnduhanAllKelasForGuru();
+    }
+
+    function syncUnduhanKelasByGuru(guruSelectId) {
+        var isGuru = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'guru');
+        var pairMap = {
+            unduhanBulananFilterGuru: { kelasId: 'unduhanBulananFilterKelas', mode: 'semua' },
+            unduhanJurnalFilterGuru: { kelasId: 'unduhanJurnalFilterKelas', mode: 'empty_semua' },
+            unduhanCapaianFilterGuru: { kelasId: 'unduhanCapaianFilterKelas', mode: 'empty_semua' },
+            unduhanPresensiFilterGuru: { kelasId: 'unduhanPresensiFilterKelas', mode: 'empty_semua' },
+            unduhanQAFilterGuru: { kelasId: 'unduhanQAFilterKelas', mode: 'semua' }
+        };
+        var cfg = pairMap[guruSelectId];
+        if (!cfg || typeof syncKelasSelectForTeacher !== 'function') return;
+        var gEl = document.getElementById(guruSelectId);
+        var gVal = isGuru ? (currentUser.idGuru || currentUser.nama || '') : (gEl ? gEl.value : '');
+        syncKelasSelectForTeacher(cfg.kelasId, gVal, cfg.mode);
+    }
+
+    function syncUnduhanAllKelasForGuru() {
+        ['unduhanBulananFilterGuru', 'unduhanJurnalFilterGuru', 'unduhanCapaianFilterGuru', 'unduhanPresensiFilterGuru', 'unduhanQAFilterGuru'].forEach(function (gid) {
+            syncUnduhanKelasByGuru(gid);
+        });
+    }
+
+    /* ========================================================================== */
+    /* HELPER: GENERATOR DOKUMEN EXCEL TABEL RAPI RESMI ROBBANI                   */
+    /* ========================================================================== */
+
+    function getBrandingSchoolNameUnduhan() {
+        var b = (typeof initialData !== 'undefined' && initialData && initialData.branding) ? initialData.branding : {};
+        var nama = String(b.namaSekolah || b.headerSubtitle || '').trim();
+        return nama || 'SDIT Robbani';
+    }
+
+    /**
+     * Generator file Excel XML Multi-Sheet & Single-Sheet Resmi Robbani
+     * Mendukung penuh garis tabel hitam rapi (border), judul rata tengah (merge),
+     * dan palet warna resmi sekolah tanpa terpotong oleh SheetJS dasar.
+     */
+    function generateRobbaniXmlWorkbook(worksheets, filename) {
+        var safeSchoolXml = getBrandingSchoolNameUnduhan().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        var xmlHeader = '<?xml version="1.0" encoding="UTF-8"?>' +
+            '<?mso-application progid="Excel.Sheet"?>' +
+            '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" ' +
+            'xmlns:o="urn:schemas-microsoft-com:office:office" ' +
+            'xmlns:x="urn:schemas-microsoft-com:office:excel" ' +
+            'xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" ' +
+            'xmlns:html="http://www.w3.org/TR/REC-html40">' +
+            '<DocumentProperties xmlns="urn:schemas-microsoft-com:office:office">' +
+            '<Author>' + safeSchoolXml + '</Author>' +
+            '<Company>' + safeSchoolXml + '</Company>' +
+            '</DocumentProperties>' +
+            '<Styles>' +
+            // Default
+            '<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/><Font ss:FontName="Calibri" ss:Size="10" ss:Color="#000000"/></Style>' +
+            // Kop Judul
+            '<Style ss:ID="sKopTitle"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Calibri" ss:Size="14" ss:Bold="1" ss:Color="#005A96"/></Style>' +
+            '<Style ss:ID="sKopSub"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#1E293B"/></Style>' +
+            '<Style ss:ID="sKopMeta"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Calibri" ss:Size="9.5" ss:Italic="1" ss:Color="#475569"/></Style>' +
+            // Table Header Robbani
+            '<Style ss:ID="sThRobbani">' +
+            '<Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>' +
+            '<Borders>' +
+            '<Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '<Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '<Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '<Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '</Borders>' +
+            '<Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/>' +
+            '<Interior ss:Color="#0077C5" ss:Pattern="Solid"/>' +
+            '</Style>' +
+            // Table Header Sub / Poin
+            '<Style ss:ID="sThSubRobbani">' +
+            '<Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>' +
+            '<Borders>' +
+            '<Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '<Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '<Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '<Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '</Borders>' +
+            '<Font ss:FontName="Calibri" ss:Size="9.5" ss:Bold="1" ss:Color="#004375"/>' +
+            '<Interior ss:Color="#EBF5FB" ss:Pattern="Solid"/>' +
+            '</Style>' +
+            // Data Cells (Semua bergaris hitam tipis)
+            '<Style ss:ID="sCellCenter">' +
+            '<Alignment ss:Horizontal="Center" ss:Vertical="Center"/>' +
+            '<Borders>' +
+            '<Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '<Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '<Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '<Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '</Borders>' +
+            '<Font ss:FontName="Calibri" ss:Size="9.5" ss:Color="#000000"/>' +
+            '</Style>' +
+            '<Style ss:ID="sCellCenterBold">' +
+            '<Alignment ss:Horizontal="Center" ss:Vertical="Center"/>' +
+            '<Borders>' +
+            '<Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '<Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '<Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '<Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '</Borders>' +
+            '<Font ss:FontName="Calibri" ss:Size="9.5" ss:Bold="1" ss:Color="#000000"/>' +
+            '<NumberFormat ss:Format="@"/>' +
+            '</Style>' +
+            '<Style ss:ID="sCellLeftBold">' +
+            '<Alignment ss:Horizontal="Left" ss:Vertical="Center"/>' +
+            '<Borders>' +
+            '<Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '<Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '<Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '<Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '</Borders>' +
+            '<Font ss:FontName="Calibri" ss:Size="9.5" ss:Bold="1" ss:Color="#000000"/>' +
+            '</Style>' +
+            '<Style ss:ID="sCellLeft">' +
+            '<Alignment ss:Horizontal="Left" ss:Vertical="Center"/>' +
+            '<Borders>' +
+            '<Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '<Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '<Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '<Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>' +
+            '</Borders>' +
+            '<Font ss:FontName="Calibri" ss:Size="9.5" ss:Color="#000000"/>' +
+            '</Style>' +
+            '</Styles>';
+
+        var xmlBody = '';
+        worksheets.forEach(function (ws) {
+            var cleanWsName = String(ws.name || 'Sheet').replace(/[\/\\\?\*\[\]:]/g, '').substring(0, 31);
+            xmlBody += '<Worksheet ss:Name="' + cleanWsName + '">';
+            xmlBody += '<Table ss:DefaultRowHeight="20">';
+
+            // Definisi lebar kolom
+            if (ws.colWidths && ws.colWidths.length > 0) {
+                ws.colWidths.forEach(function (w) {
+                    xmlBody += '<Column ss:Width="' + w + '"/>';
+                });
+            }
+
+            // Baris-baris data
+            (ws.rows || []).forEach(function (r) {
+                var rAttr = r.height ? (' ss:Height="' + r.height + '"') : '';
+                xmlBody += '<Row' + rAttr + '>';
+                (r.cells || []).forEach(function (c) {
+                    var styleAttr = c.styleId ? (' ss:StyleID="' + c.styleId + '"') : '';
+                    var mergeAttr = c.mergeAcross ? (' ss:MergeAcross="' + c.mergeAcross + '"') : '';
+                    var valType = (c.type === 'Number') ? 'Number' : 'String';
+                    var valStr = (c.value !== undefined && c.value !== null) ? String(c.value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : '';
+                    xmlBody += '<Cell' + styleAttr + mergeAttr + '><Data ss:Type="' + valType + '">' + valStr + '</Data></Cell>';
+                });
+                xmlBody += '</Row>';
+            });
+
+            xmlBody += '</Table>';
+            xmlBody += '<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">';
+            xmlBody += '<DisplayGridlines/><Print><ValidPrinterInfo/><PaperSizeIndex>9</PaperSizeIndex><HorizontalResolution>600</HorizontalResolution><VerticalResolution>600</VerticalResolution></Print>';
+            xmlBody += '</WorksheetOptions>';
+            xmlBody += '</Worksheet>';
+        });
+
+        var fullXml = xmlHeader + xmlBody + '</Workbook>';
+
+        var blob = new Blob(["\uFEFF" + fullXml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = filename || 'Laporan_Robbani.xls';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        showToast('Dokumen Excel siap cetak ' + filename + ' berhasil diunduh!', 'success');
+    }
+
+    function triggerCleanExcelDownload(tableHtmlContent, reportTitle, periodSubtitle, filename, extraKopHtml) {
+        var dNow = new Date();
+        var dateStr = dNow.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+        var safeSchoolUpperHtml = getBrandingSchoolNameUnduhan().toUpperCase().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        var fullExcelDoc = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">' +
+            '<head>' +
+            '<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">' +
+            '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>' +
+            '<x:Name>' + (reportTitle.substring(0, 30)) + '</x:Name>' +
+            '<x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>' +
+            '</x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->' +
+            '<style>' +
+            'table { border-collapse: collapse; width: 100%; font-family: "Calibri", "Segoe UI", Arial, sans-serif; font-size: 10pt; color: #000000; }' +
+            'th { background-color: #0077C5; color: #ffffff; font-weight: bold; text-align: center; border: 0.5pt solid #000000; padding: 7px 8px; vertical-align: middle; }' +
+            'td { border: 0.5pt solid #000000; padding: 5px 7px; vertical-align: middle; color: #000000; }' +
+            '.title-main { font-size: 14pt; font-weight: bold; color: #005a96; text-align: center; }' +
+            '.title-sub { font-size: 11pt; font-weight: bold; color: #1e293b; text-align: center; }' +
+            '.meta-info { font-size: 9.5pt; color: #475569; text-align: center; font-style: italic; }' +
+            '.text-center { text-align: center; color: #000000; }' +
+            '.text-bold { font-weight: bold; color: #000000; }' +
+            '.num-cell { text-align: center; color: #000000; mso-number-format: "0"; }' +
+            '.text-cell { mso-number-format: "\\@"; color: #000000; }' +
+            '.class-cell { mso-number-format: "\\@"; color: #000000; text-align: center; font-weight: bold; }' +
+            '</style>' +
+            '</head>' +
+            '<body>' +
+            '<table>' +
+            '<tr><td colspan="10" class="title-main" style="border:none;">' + safeSchoolUpperHtml + '</td></tr>' +
+            '<tr><td colspan="10" class="title-sub" style="border:none;">' + reportTitle + '</td></tr>' +
+            (extraKopHtml || '') +
+            '<tr><td colspan="10" class="meta-info" style="border:none;">' + periodSubtitle + ' &bull; Tanggal Unduh: ' + dateStr + '</td></tr>' +
+            '<tr><td colspan="10" style="border:none; height:10px;"></td></tr>' +
+            '</table>' +
+            tableHtmlContent +
+            '</body></html>';
+
+        var blob = new Blob(["\uFEFF" + fullExcelDoc], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = filename || 'Laporan_Robbani.xls';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        showToast('File Excel ' + filename + ' berhasil diunduh!', 'success');
+    }
+
+    /**
+     * ============================================================================
+     * ZETTBOT FEATURE: MULTI-SHEET EXCEL WORKBOOK EXPORT (POWERED BY SHEETJS)
+     * ============================================================================
+     */
+    function generateMultiSheetWorkbook(sheetDataMap, filename) {
+        if (typeof XLSX === 'undefined') {
+            showToast('Sedang memuat library Excel, mohon tunggu sebentar...', 'info');
+            ensureXlsxLoaded(function () {
+                generateMultiSheetWorkbook(sheetDataMap, filename);
+            });
+            return false;
+        }
+
+        try {
+            var wb = XLSX.utils.book_new();
+
+            var priorityOrder = ['Rekap QA Semua', 'Semua Siswa'];
+            var sheetNames = Object.keys(sheetDataMap);
+
+            sheetNames.sort(function (a, b) {
+                var idxA = priorityOrder.indexOf(a);
+                var idxB = priorityOrder.indexOf(b);
+                if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+                if (idxA !== -1) return -1;
+                if (idxB !== -1) return 1;
+                return a.localeCompare(b, 'id', { numeric: true });
+            });
+
+            sheetNames.forEach(function (sheetName) {
+                var rows = sheetDataMap[sheetName];
+                var ws = XLSX.utils.aoa_to_sheet(rows);
+
+                var colWidths = [];
+                rows.forEach(function (r) {
+                    r.forEach(function (cell, cIdx) {
+                        var cellLen = String(cell || '').length;
+                        colWidths[cIdx] = Math.max(colWidths[cIdx] || 10, cellLen + 3);
+                    });
+                });
+                ws['!cols'] = colWidths.map(function (w) { return { wch: Math.min(w, 42) }; });
+
+                var cleanSheetName = sheetName.replace(/[\/\\\?\*\[\]]/g, '').substring(0, 31);
+                XLSX.utils.book_append_sheet(wb, ws, cleanSheetName);
+            });
+
+            XLSX.writeFile(wb, filename);
+            showToast('Berkas Multi-Sheet ' + filename + ' berhasil diunduh!', 'success');
+            return true;
+        } catch (err) {
+            console.error('Error generateMultiSheetWorkbook:', err);
+            return false;
+        }
+    }
+
+    /* ========================================================================== */
+    /* KATEGORI 1: EKSPOR LAPORAN REKAPITULASI BULANAN                           */
+    /* ========================================================================== */
+
+    function unduhRekapSiswaBulananExcel() {
+        var bSel = document.getElementById('unduhanBulananFilterBulan');
+        var gSel = document.getElementById('unduhanBulananFilterGuru');
+        var kSel = document.getElementById('unduhanBulananFilterKelas');
+
+        var bulan = bSel ? bSel.value : 'September';
+        var guru = (currentUser && currentUser.role === 'guru') ? (currentUser.nama || 'Semua') : (gSel ? gSel.value : 'Semua');
+        var kelas = kSel ? kSel.value : 'Semua';
+
+        showToast('Menyiapkan rekapitulasi siswa bulanan...', 'info');
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (res && res.status === 'success' && res.data && res.data.length > 0) {
+                        // JIKA FILTER KELAS = "Semua", GUNAKAN FITUR MULTI-SHEET BERGARIS RAPI
+                        if (!kelas || kelas === 'Semua') {
+                            var sheetMapRows = {};
+                            var headerCells = [
+                                { value: 'No', styleId: 'sThRobbani' },
+                                { value: 'Nama Siswa', styleId: 'sThRobbani' },
+                                { value: 'Kelas', styleId: 'sThRobbani' },
+                                { value: 'Guru Pengajar', styleId: 'sThRobbani' },
+                                { value: 'Bulan', styleId: 'sThRobbani' },
+                                { value: 'Capaian Wafa', styleId: 'sThRobbani' },
+                                { value: 'Status Wafa', styleId: 'sThRobbani' },
+                                { value: 'Capaian Tahfidz', styleId: 'sThRobbani' },
+                                { value: 'Status Tahfidz', styleId: 'sThRobbani' }
+                            ];
+
+                            sheetMapRows['Semua Siswa'] = [];
+
+                            res.data.forEach(function (s, idx) {
+                                var displayK = formatClassDisplay(s.namaKelas || s.kelas);
+                                if (!sheetMapRows[displayK]) {
+                                    sheetMapRows[displayK] = [];
+                                }
+                                var rowObj = {
+                                    height: 20,
+                                    cells: [
+                                        { value: idx + 1, styleId: 'sCellCenter', type: 'Number' },
+                                        { value: s.namaSiswa || '-', styleId: 'sCellLeftBold' },
+                                        { value: displayK, styleId: 'sCellCenterBold' },
+                                        { value: s.namaGuru || '-', styleId: 'sCellLeft' },
+                                        { value: s.bulan || '-', styleId: 'sCellCenter' },
+                                        { value: s.wafaCapaian || '-', styleId: 'sCellLeft' },
+                                        { value: s.wafaStatus || '-', styleId: 'sCellCenterBold' },
+                                        { value: s.tahfidzCapaian || '-', styleId: 'sCellLeft' },
+                                        { value: s.tahfidzStatus || '-', styleId: 'sCellCenterBold' }
+                                    ]
+                                };
+                                sheetMapRows['Semua Siswa'].push(rowObj);
+
+                                var classRowObj = {
+                                    height: 20,
+                                    cells: [
+                                        { value: sheetMapRows[displayK].length + 1, styleId: 'sCellCenter', type: 'Number' },
+                                        { value: s.namaSiswa || '-', styleId: 'sCellLeftBold' },
+                                        { value: displayK, styleId: 'sCellCenterBold' },
+                                        { value: s.namaGuru || '-', styleId: 'sCellLeft' },
+                                        { value: s.bulan || '-', styleId: 'sCellCenter' },
+                                        { value: s.wafaCapaian || '-', styleId: 'sCellLeft' },
+                                        { value: s.wafaStatus || '-', styleId: 'sCellCenterBold' },
+                                        { value: s.tahfidzCapaian || '-', styleId: 'sCellLeft' },
+                                        { value: s.tahfidzStatus || '-', styleId: 'sCellCenterBold' }
+                                    ]
+                                };
+                                sheetMapRows[displayK].push(classRowObj);
+                            });
+
+                            var priorityOrder = ['Semua Siswa'];
+                            var sheetNames = Object.keys(sheetMapRows);
+                            sheetNames.sort(function (a, b) {
+                                var idxA = priorityOrder.indexOf(a);
+                                var idxB = priorityOrder.indexOf(b);
+                                if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+                                if (idxA !== -1) return -1;
+                                if (idxB !== -1) return 1;
+                                return a.localeCompare(b, 'id', { numeric: true });
+                            });
+
+                            var finalWorksheets = [];
+                            sheetNames.forEach(function (sheetName) {
+                                var subTitle = (sheetName === 'Semua Siswa')
+                                    ? 'REKAPITULASI CAPAIAN PEMBELAJARAN AL-QUR\'AN (SELURUH KELAS)'
+                                    : ('REKAPITULASI CAPAIAN PEMBELAJARAN - ' + sheetName.toUpperCase());
+
+                                var wsRows = [
+                                    { height: 26, cells: [{ value: getBrandingSchoolNameUnduhan().toUpperCase(), styleId: 'sKopTitle', mergeAcross: 8 }] },
+                                    { height: 20, cells: [{ value: subTitle, styleId: 'sKopSub', mergeAcross: 8 }] },
+                                    { height: 18, cells: [{ value: 'Periode: ' + bulan + ' | Pembimbing: ' + guru, styleId: 'sKopMeta', mergeAcross: 8 }] },
+                                    { height: 10, cells: [] },
+                                    { height: 24, cells: headerCells }
+                                ];
+                                wsRows = wsRows.concat(sheetMapRows[sheetName]);
+
+                                finalWorksheets.push({
+                                    name: sheetName,
+                                    colWidths: [35, 180, 75, 160, 75, 130, 95, 130, 95],
+                                    rows: wsRows
+                                });
+                            });
+
+                            var filenameMulti = 'Rekap_Siswa_MultiSheet_' + bulan + '.xls';
+                            generateRobbaniXmlWorkbook(finalWorksheets, filenameMulti);
+                            return;
+                        }
+
+                        // Fallback / Ekspor Single Kelas Standar
+                        var tableHtml = '<table><thead><tr>' +
+                            '<th style="width: 35px;">No</th>' +
+                            '<th style="width: 220px; text-align: left;">Nama Siswa</th>' +
+                            '<th style="width: 80px;">Kelas</th>' +
+                            '<th style="width: 180px; text-align: left;">Guru Pengajar</th>' +
+                            '<th style="width: 80px;">Bulan</th>' +
+                            '<th style="width: 140px; text-align: left;">Capaian Wafa</th>' +
+                            '<th style="width: 110px;">Status Wafa</th>' +
+                            '<th style="width: 140px; text-align: left;">Capaian Tahfidz</th>' +
+                            '<th style="width: 110px;">Status Tahfidz</th>' +
+                            '</tr></thead><tbody>';
+
+                        res.data.forEach(function (s, idx) {
+                            var displayK = formatClassDisplay(s.namaKelas || s.kelas);
+                            tableHtml += '<tr>' +
+                                '<td class="text-center">' + (idx + 1) + '</td>' +
+                                '<td class="text-bold">' + (s.namaSiswa || '-') + '</td>' +
+                                '<td style="mso-number-format:\'\\@\';" class="class-cell">' + displayK + '</td>' +
+                                '<td>' + (s.namaGuru || '-') + '</td>' +
+                                '<td class="text-center">' + (s.bulan || '-') + '</td>' +
+                                '<td>' + (s.wafaCapaian || '-') + '</td>' +
+                                '<td class="text-center">' + (s.wafaStatus || '-') + '</td>' +
+                                '<td>' + (s.tahfidzCapaian || '-') + '</td>' +
+                                '<td class="text-center">' + (s.tahfidzStatus || '-') + '</td>' +
+                                '</tr>';
+                        });
+                        tableHtml += '</tbody></table>';
+
+                        var filename = 'Rekap_Siswa_Bulanan_' + bulan + '_' + kelas.replace(/\s+/g, '_') + '.xls';
+                        triggerCleanExcelDownload(tableHtml, 'REKAPITULASI CAPAIAN PEMBELAJARAN SISWA', 'Bulan: ' + bulan + ' | Kelas: ' + formatClassDisplay(kelas) + ' | Guru: ' + guru, filename);
+                    } else {
+                        showToast('Data siswa tidak ditemukan untuk kriteria filter ini.', 'error');
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    showToast('Gagal memuat rekap bulanan: ' + err.toString(), 'error');
+                })
+                .getStudentMonthlyRecap(bulan, guru, kelas);
+        }
+    }
+
+    function unduhRekapSiswaBulananPDF() {
+        var bSel = document.getElementById('unduhanBulananFilterBulan');
+        var gSel = document.getElementById('unduhanBulananFilterGuru');
+        var kSel = document.getElementById('unduhanBulananFilterKelas');
+
+        var bulan = bSel ? bSel.value : 'September';
+        var guru = (currentUser && currentUser.role === 'guru') ? (currentUser.nama || 'Semua') : (gSel ? gSel.value : 'Semua');
+        var kelas = kSel ? kSel.value : 'Semua';
+
+        showToast('Membuat dokumen PDF F4 resmi server ' + getBrandingSchoolNameUnduhan() + '...', 'info');
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (res && res.status === 'success' && res.base64) {
+                        var link = document.createElement('a');
+                        link.href = 'data:application/pdf;base64,' + res.base64;
+                        link.download = res.filename || ('Rekap_Capaian_Robbani_' + bulan + '_F4.pdf');
+                        link.click();
+                        showToast('PDF F4 resmi berhasil diunduh!', 'success');
+                    } else {
+                        showToast('Gagal mencetak PDF: ' + (res ? res.message : ''), 'error');
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    showToast('Kesalahan pembuatan PDF server: ' + err.toString(), 'error');
+                })
+                .generateStudentRecapPDFServer(bulan, guru, kelas, initialData.settings || {});
+        }
+    }
+
+    function unduhRekapKelasExcel() {
+        var bSel = document.getElementById('unduhanKelasFilterBulan');
+        var pSel = document.getElementById('unduhanKelasFilterProgram');
+        var bulan = bSel ? bSel.value : 'September';
+        var program = pSel ? pSel.value : 'semua';
+
+        showToast('Menyiapkan rekapitulasi capaian per kelas...', 'info');
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (res && res.status === 'success') {
+                        var tableHtml = '';
+
+                        if (program === 'semua' || program === 'wafa') {
+                            tableHtml += '<p><b>PROGRAM WAFA</b></p><table><thead><tr>' +
+                                '<th style="width: 100px;">Kelas</th>' +
+                                '<th style="width: 220px; text-align: left;">Guru Pengajar</th>' +
+                                '<th style="width: 80px;">Jml Siswa</th>' +
+                                '<th style="width: 180px; text-align: left;">Target Bulanan</th>' +
+                                '<th style="width: 90px;">Mencapai</th>' +
+                                '<th style="width: 80px;">% Capaian</th>' +
+                                '</tr></thead><tbody>';
+                            (res.rekapKelasWafa || []).forEach(function (r) {
+                                var displayK = formatClassDisplay(r.kelas || r.label || '');
+                                tableHtml += '<tr>' +
+                                    '<td style="mso-number-format:\'\\@\';" class="class-cell">' + displayK + '</td>' +
+                                    '<td>' + (r.pengajar || '-') + '</td>' +
+                                    '<td class="num-cell">' + (r.jumlahSiswa || 0) + '</td>' +
+                                    '<td>' + (r.targetBulanan || '-') + '</td>' +
+                                    '<td class="num-cell text-bold">' + (r.jumlahMencapai || 0) + '</td>' +
+                                    '<td class="text-center text-bold">' + (r.persentase || '0%') + '</td>' +
+                                    '</tr>';
+                            });
+                            tableHtml += '</tbody></table><br>';
+                        }
+
+                        if (program === 'semua' || program === 'tahfidz') {
+                            tableHtml += '<p><b>PROGRAM TAHFIDZ</b></p><table><thead><tr>' +
+                                '<th style="width: 100px;">Kelas</th>' +
+                                '<th style="width: 220px; text-align: left;">Guru Pengajar</th>' +
+                                '<th style="width: 80px;">Jml Siswa</th>' +
+                                '<th style="width: 180px; text-align: left;">Target Bulanan</th>' +
+                                '<th style="width: 90px;">Mencapai</th>' +
+                                '<th style="width: 80px;">% Capaian</th>' +
+                                '</tr></thead><tbody>';
+                            (res.rekapKelasTahfidz || []).forEach(function (r) {
+                                var displayK = formatClassDisplay(r.kelas || r.label || '');
+                                tableHtml += '<tr>' +
+                                    '<td style="mso-number-format:\'\\@\';" class="class-cell">' + displayK + '</td>' +
+                                    '<td>' + (r.pengajar || '-') + '</td>' +
+                                    '<td class="num-cell">' + (r.jumlahSiswa || 0) + '</td>' +
+                                    '<td>' + (r.targetBulanan || '-') + '</td>' +
+                                    '<td class="num-cell text-bold">' + (r.jumlahMencapai || 0) + '</td>' +
+                                    '<td class="text-center text-bold">' + (r.persentase || '0%') + '</td>' +
+                                    '</tr>';
+                            });
+                            tableHtml += '</tbody></table>';
+                        }
+
+                        var filename = 'Rekap_Capaian_Per_Kelas_' + bulan + '.xls';
+                        triggerCleanExcelDownload(tableHtml, 'REKAPITULASI CAPAIAN PEMBELAJARAN PER KELAS', 'Periode Bulan: ' + bulan, filename);
+                    }
+                })
+                .getDashboardData(bulan, 'Semua');
+        }
+    }
+
+    function unduhRekapJenjangExcel() {
+        var bSel = document.getElementById('unduhanJenjangFilterBulan');
+        var pSel = document.getElementById('unduhanJenjangFilterProgram');
+        var bulan = bSel ? bSel.value : 'September';
+        var program = pSel ? pSel.value : 'semua';
+
+        showToast('Menyiapkan rekapitulasi capaian per jenjang...', 'info');
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (res && res.status === 'success') {
+                        var tableHtml = '';
+
+                        if (program === 'semua' || program === 'wafa') {
+                            tableHtml += '<p><b>PROGRAM WAFA PER JENJANG</b></p><table><thead><tr>' +
+                                '<th style="width: 140px;">Jenjang</th>' +
+                                '<th style="width: 200px; text-align: left;">Guru Pengajar</th>' +
+                                '<th style="width: 80px;">Jml Siswa</th>' +
+                                '<th style="width: 180px; text-align: left;">Target Bulanan</th>' +
+                                '<th style="width: 90px;">Mencapai</th>' +
+                                '<th style="width: 80px;">% Capaian</th>' +
+                                '</tr></thead><tbody>';
+                            (res.rekapJenjangWafa || []).forEach(function (r) {
+                                var lbl = r.label || ((r.jenjang || '') + (r.kelasMergedText ? ' (' + r.kelasMergedText + ')' : ''));
+                                tableHtml += '<tr>' +
+                                    '<td style="mso-number-format:\'\\@\';" class="class-cell">' + lbl + '</td>' +
+                                    '<td>' + (r.pengajar || '-') + '</td>' +
+                                    '<td class="num-cell">' + (r.jumlahSiswa || 0) + '</td>' +
+                                    '<td>' + (r.targetBulanan || '-') + '</td>' +
+                                    '<td class="num-cell text-bold">' + (r.jumlahMencapai || 0) + '</td>' +
+                                    '<td class="text-center text-bold">' + (r.persentase || '0%') + '</td>' +
+                                    '</tr>';
+                            });
+                            tableHtml += '</tbody></table><br>';
+                        }
+
+                        if (program === 'semua' || program === 'tahfidz') {
+                            tableHtml += '<p><b>PROGRAM TAHFIDZ PER JENJANG</b></p><table><thead><tr>' +
+                                '<th style="width: 140px;">Jenjang</th>' +
+                                '<th style="width: 200px; text-align: left;">Guru Pengajar</th>' +
+                                '<th style="width: 80px;">Jml Siswa</th>' +
+                                '<th style="width: 180px; text-align: left;">Target Bulanan</th>' +
+                                '<th style="width: 90px;">Mencapai</th>' +
+                                '<th style="width: 80px;">% Capaian</th>' +
+                                '</tr></thead><tbody>';
+                            (res.rekapJenjangTahfidz || []).forEach(function (r) {
+                                var lbl = r.label || ((r.jenjang || '') + (r.kelasMergedText ? ' (' + r.kelasMergedText + ')' : ''));
+                                tableHtml += '<tr>' +
+                                    '<td style="mso-number-format:\'\\@\';" class="class-cell">' + lbl + '</td>' +
+                                    '<td>' + (r.pengajar || '-') + '</td>' +
+                                    '<td class="num-cell">' + (r.jumlahSiswa || 0) + '</td>' +
+                                    '<td>' + (r.targetBulanan || '-') + '</td>' +
+                                    '<td class="num-cell text-bold">' + (r.jumlahMencapai || 0) + '</td>' +
+                                    '<td class="text-center text-bold">' + (r.persentase || '0%') + '</td>' +
+                                    '</tr>';
+                            });
+                            tableHtml += '</tbody></table>';
+                        }
+
+                        var filename = 'Rekap_Capaian_Per_Jenjang_' + bulan + '.xls';
+                        triggerCleanExcelDownload(tableHtml, 'REKAPITULASI CAPAIAN PEMBELAJARAN PER JENJANG', 'Periode Bulan: ' + bulan, filename);
+                    }
+                })
+                .getDashboardData(bulan, 'Semua');
+        }
+    }
+
+    function unduhRekapPengajarExcel() {
+        var bSel = document.getElementById('unduhanPengajarFilterBulan');
+        var pSel = document.getElementById('unduhanPengajarFilterProgram');
+        var bulan = bSel ? bSel.value : 'September';
+        var program = pSel ? pSel.value : 'semua';
+
+        showToast('Menyiapkan rekapitulasi per guru pengajar...', 'info');
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (res && res.status === 'success') {
+                        var tableHtml = '';
+
+                        if (program === 'semua' || program === 'wafa') {
+                            tableHtml += '<p><b>EVALUASI PEMBELAJARAN WAFA PER GURU</b></p><table><thead><tr>' +
+                                '<th style="width: 220px; text-align: left;">Nama Pengajar</th>' +
+                                '<th style="width: 80px;">Kelas</th>' +
+                                '<th style="width: 80px;">Jml Siswa</th>' +
+                                '<th style="width: 180px; text-align: left;">Target Bulanan</th>' +
+                                '<th style="width: 80px;">Mencapai</th>' +
+                                '<th style="width: 70px;">%</th>' +
+                                '<th style="width: 200px; text-align: left;">Evaluasi</th>' +
+                                '<th style="width: 200px; text-align: left;">Tindak Lanjut</th>' +
+                                '</tr></thead><tbody>';
+                            (res.rekapWafa || res.rekapPengajarWafa || []).forEach(function (r) {
+                                var displayK = formatClassDisplay(r.kelas || r.pengajar || '-');
+                                tableHtml += '<tr>' +
+                                    '<td class="text-bold">' + (r.namaPengajar || r.label || '-') + '</td>' +
+                                    '<td style="mso-number-format:\'\\@\';" class="text-center">' + displayK + '</td>' +
+                                    '<td class="num-cell">' + (r.jumlahSiswa || 0) + '</td>' +
+                                    '<td>' + (r.targetBulanan || '-') + '</td>' +
+                                    '<td class="num-cell text-bold">' + (r.jumlahMencapai || 0) + '</td>' +
+                                    '<td class="text-center text-bold">' + (r.persentase || '0%') + '</td>' +
+                                    '<td>' + (r.evaluasi || '-') + '</td>' +
+                                    '<td>' + (r.tindakLanjut || '-') + '</td>' +
+                                    '</tr>';
+                            });
+                            tableHtml += '</tbody></table><br>';
+                        }
+
+                        if (program === 'semua' || program === 'tahfidz') {
+                            tableHtml += '<p><b>EVALUASI PEMBELAJARAN TAHFIDZ PER GURU</b></p><table><thead><tr>' +
+                                '<th style="width: 220px; text-align: left;">Nama Pengajar</th>' +
+                                '<th style="width: 80px;">Kelas</th>' +
+                                '<th style="width: 80px;">Jml Siswa</th>' +
+                                '<th style="width: 180px; text-align: left;">Target Bulanan</th>' +
+                                '<th style="width: 80px;">Mencapai</th>' +
+                                '<th style="width: 70px;">%</th>' +
+                                '<th style="width: 200px; text-align: left;">Evaluasi</th>' +
+                                '<th style="width: 200px; text-align: left;">Tindak Lanjut</th>' +
+                                '</tr></thead><tbody>';
+                            (res.rekapTahfidz || res.rekapPengajarTahfidz || []).forEach(function (r) {
+                                var displayK = formatClassDisplay(r.kelas || r.pengajar || '-');
+                                tableHtml += '<tr>' +
+                                    '<td class="text-bold">' + (r.namaPengajar || r.label || '-') + '</td>' +
+                                    '<td style="mso-number-format:\'\\@\';" class="text-center">' + displayK + '</td>' +
+                                    '<td class="num-cell">' + (r.jumlahSiswa || 0) + '</td>' +
+                                    '<td>' + (r.targetBulanan || '-') + '</td>' +
+                                    '<td class="num-cell text-bold">' + (r.jumlahMencapai || 0) + '</td>' +
+                                    '<td class="text-center text-bold">' + (r.persentase || '0%') + '</td>' +
+                                    '<td>' + (r.evaluasi || '-') + '</td>' +
+                                    '<td>' + (r.tindakLanjut || '-') + '</td>' +
+                                    '</tr>';
+                            });
+                            tableHtml += '</tbody></table>';
+                        }
+
+                        var filename = 'Rekap_Evaluasi_Pengajar_' + bulan + '.xls';
+                        triggerCleanExcelDownload(tableHtml, 'REKAPITULASI EVALUASI CAPAIAN PER PENGAJAR', 'Periode Bulan: ' + bulan, filename);
+                    }
+                })
+                .getDashboardData(bulan, 'Semua');
+        }
+    }
+
+    /* ========================================================================== */
+    /* KATEGORI 2: EKSPOR LAPORAN OPERASIONAL HARIAN (DATABASE-CONNECTED)         */
+    /* ========================================================================== */
+
+    function unduhJurnalHarianExcel() {
+        var kSel = document.getElementById('unduhanJurnalFilterKelas');
+        var tM = document.getElementById('unduhanJurnalTglMulai') ? document.getElementById('unduhanJurnalTglMulai').value : '';
+        var tS = document.getElementById('unduhanJurnalTglSelesai') ? document.getElementById('unduhanJurnalTglSelesai').value : '';
+        var kelas = kSel ? kSel.value : '';
+
+        var teacherInfo = getDailyExportTeacher('unduhanJurnalFilterGuru');
+
+        showToast('Menarik data jurnal ' + teacherInfo.nama + ' dari database...', 'info');
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (res && res.status === 'success' && res.data && res.data.length > 0) {
+                        var tableHtml = '<table><thead><tr>' +
+                            '<th style="width: 35px;">No</th>' +
+                            '<th style="width: 85px;">Tanggal</th>' +
+                            '<th style="width: 80px;">Kelas</th>' +
+                            '<th style="width: 100px;">Jam</th>' +
+                            '<th style="width: 160px; text-align: left;">Surah Muraja\'ah</th>' +
+                            '<th style="width: 140px; text-align: left;">Materi Wafa</th>' +
+                            '<th style="width: 150px; text-align: left;">Materi Tahfidz</th>' +
+                            '<th style="width: 130px; text-align: left;">Siswa Absen</th>' +
+                            '<th style="width: 180px; text-align: left;">Catatan / Evaluasi</th>' +
+                            '</tr></thead><tbody>';
+
+                        res.data.forEach(function (j, idx) {
+                            var displayK = formatClassDisplay(j.kelas);
+                            tableHtml += '<tr>' +
+                                '<td class="text-center">' + (idx + 1) + '</td>' +
+                                '<td style="mso-number-format:\'\\@\';" class="text-center">' + j.tanggal + '</td>' +
+                                '<td style="mso-number-format:\'\\@\';" class="class-cell">' + displayK + '</td>' +
+                                '<td style="mso-number-format:\'\\@\';" class="text-center">' + j.jam + '</td>' +
+                                '<td>' + j.murajaah + '</td>' +
+                                '<td>' + j.wafa + '</td>' +
+                                '<td>' + j.tahfidz + '</td>' +
+                                '<td>' + j.siswaAbsen + '</td>' +
+                                '<td>' + j.catatan + '</td>' +
+                                '</tr>';
+                        });
+                        tableHtml += '</tbody></table>';
+
+                        var filename = 'Rekap_Jurnal_' + teacherInfo.nama.replace(/[^a-zA-Z0-9]/g, '_') + '_' + (kelas ? kelas.replace(/[^a-zA-Z0-9]/g, '_') : 'Semua') + '.xls';
+
+                        var extraKop = '<tr><td colspan="9" style="text-align:center; font-size:11pt; font-weight:bold; color:#000000; padding:3px 0;">NAMA PENGAJAR : ' + teacherInfo.nama.toUpperCase() + '</td></tr>';
+                        var periodSub = 'Rentang Tanggal: ' + formatDisplayDateIndo(tM) + ' s.d ' + formatDisplayDateIndo(tS) + ' | Kelas: ' + (kelas ? formatClassDisplay(kelas) : 'Semua Kelas');
+
+                        triggerCleanExcelDownload(tableHtml, 'REKAPITULASI JURNAL MENGAJAR HARIAN', periodSub, filename, extraKop);
+                    } else {
+                        showToast('Data jurnal tidak ditemukan pada rentang filter ini.', 'error');
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    showToast('Kesalahan menarik data jurnal: ' + err.toString(), 'error');
+                })
+                .getJurnalPagination(1, 500, kelas, tM, teacherInfo.id, tS);
+        }
+    }
+
+    function unduhJurnalHarianPDF() {
+        var kSel = document.getElementById('unduhanJurnalFilterKelas');
+        var kelas = kSel ? kSel.value : '';
+        var tM = document.getElementById('unduhanJurnalTglMulai') ? document.getElementById('unduhanJurnalTglMulai').value : '';
+        var tS = document.getElementById('unduhanJurnalTglSelesai') ? document.getElementById('unduhanJurnalTglSelesai').value : '';
+        var teacherInfo = getDailyExportTeacher('unduhanJurnalFilterGuru');
+
+        showToast('Membuat dokumen PDF F4 resmi Jurnal Mengajar server ' + getBrandingSchoolNameUnduhan() + '...', 'info');
+
+        if (typeof google !== 'undefined' && google.script && google.script.run && typeof google.script.run.generateJurnalPDFServer === 'function') {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (res && res.status === 'success' && res.base64) {
+                        var link = document.createElement('a');
+                        link.href = 'data:application/pdf;base64,' + res.base64;
+                        link.download = res.filename || 'Rekap_Jurnal_Harian_F4.pdf';
+                        link.click();
+                        showToast('PDF F4 Jurnal Mengajar berhasil diunduh!', 'success');
+                    } else {
+                        showToast('Gagal mencetak PDF: ' + (res ? res.message : ''), 'error');
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    showToast('Kesalahan server saat membuat PDF: ' + err.toString(), 'error');
+                })
+                .generateJurnalPDFServer(kelas, tM, tS, initialData.settings || {}, teacherInfo.id, teacherInfo.nama);
+        }
+    }
+
+    function unduhCapaianHarianExcel() {
+        var kSel = document.getElementById('unduhanCapaianFilterKelas');
+        var tM = document.getElementById('unduhanCapaianTglMulai') ? document.getElementById('unduhanCapaianTglMulai').value : '';
+        var tS = document.getElementById('unduhanCapaianTglSelesai') ? document.getElementById('unduhanCapaianTglSelesai').value : '';
+        var kelas = kSel ? kSel.value : '';
+        var teacherInfo = getDailyExportTeacher('unduhanCapaianFilterGuru');
+
+        showToast('Menarik riwayat setoran siswa harian...', 'info');
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (res && res.status === 'success' && res.data && res.data.length > 0) {
+                        var tableHtml = '<table><thead><tr>' +
+                            '<th style="width: 35px;">No</th>' +
+                            '<th style="width: 85px;">Tanggal</th>' +
+                            '<th style="width: 200px; text-align: left;">Nama Siswa</th>' +
+                            '<th style="width: 70px;">Kelas</th>' +
+                            '<th style="width: 140px; text-align: left;">Capaian Wafa</th>' +
+                            '<th style="width: 50px;">Nilai</th>' +
+                            '<th style="width: 140px; text-align: left;">Capaian Tahfidz</th>' +
+                            '<th style="width: 50px;">Nilai</th>' +
+                            '<th style="width: 180px; text-align: left;">Catatan Pembimbing</th>' +
+                            '</tr></thead><tbody>';
+
+                        res.data.forEach(function (c, idx) {
+                            var displayK = formatClassDisplay(c.kelas);
+                            tableHtml += '<tr>' +
+                                '<td class="text-center">' + (idx + 1) + '</td>' +
+                                '<td style="mso-number-format:\'\\@\';" class="text-center">' + c.tanggal + '</td>' +
+                                '<td class="text-bold">' + c.namaSiswa + '</td>' +
+                                '<td style="mso-number-format:\'\\@\';" class="class-cell">' + displayK + '</td>' +
+                                '<td>' + c.wafa + '</td>' +
+                                '<td class="text-center text-bold">' + c.nilaiWafa + '</td>' +
+                                '<td>' + c.tahfidz + '</td>' +
+                                '<td class="text-center text-bold">' + c.nilaiTahfidz + '</td>' +
+                                '<td>' + c.catatan + '</td>' +
+                                '</tr>';
+                        });
+                        tableHtml += '</tbody></table>';
+
+                        var filename = 'Rekap_Capaian_Setoran_' + teacherInfo.nama.replace(/[^a-zA-Z0-9]/g, '_') + '_' + (kelas || 'Semua') + '.xls';
+                        var extraKop = '<tr><td colspan="9" style="text-align:center; font-size:11pt; font-weight:bold; color:#000000; padding:3px 0;">PEMBIMBING : ' + teacherInfo.nama.toUpperCase() + '</td></tr>';
+                        var periodSub = 'Rentang: ' + formatDisplayDateIndo(tM) + ' s.d ' + formatDisplayDateIndo(tS) + ' | Kelas: ' + (kelas ? formatClassDisplay(kelas) : 'Semua Kelas');
+
+                        triggerCleanExcelDownload(tableHtml, 'REKAPITULASI CAPAIAN SETORAN SISWA HARIAN', periodSub, filename, extraKop);
+                    } else {
+                        showToast('Data setoran tidak ditemukan pada filter ini.', 'error');
+                    }
+                })
+                .getCapaianPagination(1, 1000, kelas, '', tM, '', teacherInfo.id, tS);
+        }
+    }
+
+    function unduhCapaianHarianPDF() {
+        var kSel = document.getElementById('unduhanCapaianFilterKelas');
+        var tM = document.getElementById('unduhanCapaianTglMulai') ? document.getElementById('unduhanCapaianTglMulai').value : '';
+        var tS = document.getElementById('unduhanCapaianTglSelesai') ? document.getElementById('unduhanCapaianTglSelesai').value : '';
+        var kelas = kSel ? kSel.value : '';
+        var teacherInfo = getDailyExportTeacher('unduhanCapaianFilterGuru');
+
+        showToast('Membuat dokumen PDF F4 rekap capaian setoran...', 'info');
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (res && res.status === 'success' && res.base64) {
+                        var link = document.createElement('a');
+                        link.href = 'data:application/pdf;base64,' + res.base64;
+                        link.download = res.filename || 'Rekap_Capaian_Setoran_F4.pdf';
+                        link.click();
+                        showToast('PDF F4 rekap setoran berhasil diunduh!', 'success');
+                    } else {
+                        showToast('Gagal membuat PDF: ' + (res ? res.message : 'Terjadi kesalahan'), 'error');
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    showToast('Gagal memproses PDF server: ' + err.toString(), 'error');
+                })
+                .generateCapaianPDFServer(kelas, tM, tS, (typeof initialData !== 'undefined' ? initialData.settings : {}), teacherInfo.id, teacherInfo.nama);
+        } else {
+            showToast('Mode sandbox: PDF disimulasikan.', 'info');
+        }
+    }
+
+    function unduhPresensiHarianExcel() {
+        var kSel = document.getElementById('unduhanPresensiFilterKelas');
+        var tM = document.getElementById('unduhanPresensiTglMulai') ? document.getElementById('unduhanPresensiTglMulai').value : '';
+        var kelas = kSel ? kSel.value : '';
+        var teacherInfo = getDailyExportTeacher('unduhanPresensiFilterGuru');
+
+        showToast('Menarik rekap kehadiran presensi siswa...', 'info');
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (res && res.status === 'success' && res.data) {
+                        var tableHtml = '<table><thead><tr>' +
+                            '<th style="width: 35px;">No</th>' +
+                            '<th style="width: 220px; text-align: left;">Nama Siswa</th>' +
+                            '<th style="width: 90px;">Status Kehadiran</th>' +
+                            '<th style="width: 250px; text-align: left;">Keterangan Alasan</th>' +
+                            '</tr></thead><tbody>';
+
+                        if (res.data.length === 0) {
+                            tableHtml += '<tr><td colspan="4" class="text-center">Seluruh siswa hadir lengkap pada tanggal ini.</td></tr>';
+                        } else {
+                            res.data.forEach(function (th, idx) {
+                                tableHtml += '<tr>' +
+                                    '<td class="text-center">' + (idx + 1) + '</td>' +
+                                    '<td class="text-bold">' + th.namaSiswa + '</td>' +
+                                    '<td class="text-center text-bold">' + th.status + '</td>' +
+                                    '<td>' + (th.keterangan || '-') + '</td>' +
+                                    '</tr>';
+                            });
+                        }
+                        tableHtml += '</tbody></table>';
+
+                        var filename = 'Rekap_Presensi_' + teacherInfo.nama.replace(/[^a-zA-Z0-9]/g, '_') + '_' + (kelas || 'Semua') + '.xls';
+                        var extraKop = '<tr><td colspan="4" style="text-align:center; font-size:11pt; font-weight:bold; color:#000000; padding:3px 0;">PEMBIMBING : ' + teacherInfo.nama.toUpperCase() + '</td></tr>';
+                        var periodSub = 'Tanggal: ' + formatDisplayDateIndo(tM) + ' | ' + res.fullSummary;
+
+                        triggerCleanExcelDownload(tableHtml, 'REKAPITULASI PRESENSI KEHADIRAN SISWA', periodSub, filename, extraKop);
+                    }
+                })
+                .getSiswaTidakHadir(kelas, tM, teacherInfo.id);
+        }
+    }
+
+    function unduhPresensiHarianPDF() {
+        showToast('Gunakan berkas Excel tabel rapi untuk rekap presensi.', 'info');
+    }
+
+    /* ========================================================================== */
+    /* KATEGORI 3: EKSPOR ASESMEN PENJAMINAN MUTU (QA) AL-QUR'AN                  */
+    /* ========================================================================== */
+
+    function buildQAWorksheetXmlData(titleSheet, subTitleSheet, metaText, studentList) {
+        var rows = [];
+
+        var schoolNameQa = getBrandingSchoolNameUnduhan();
+
+        // 1. Kop Judul Rata Tengah (Merge Across 9 kolom A s.d. J)
+        rows.push({ height: 26, cells: [{ value: schoolNameQa.toUpperCase(), styleId: 'sKopTitle', mergeAcross: 9 }] });
+        rows.push({ height: 20, cells: [{ value: subTitleSheet, styleId: 'sKopSub', mergeAcross: 9 }] });
+        rows.push({ height: 18, cells: [{ value: metaText, styleId: 'sKopMeta', mergeAcross: 9 }] });
+        rows.push({ height: 8, cells: [{ value: '', mergeAcross: 9 }] }); // Baris jeda
+
+        // 2. Baris Kepala Tabel Tingkat 1 (Header 1)
+        rows.push({
+            height: 24,
+            cells: [
+                { value: 'No', styleId: 'sThRobbani' },
+                { value: 'Nama Siswa', styleId: 'sThRobbani' },
+                { value: 'Kelas', styleId: 'sThRobbani' },
+                { value: '5 Indikator Mutu Kelulusan ' + schoolNameQa + ' (0=Belum, 1=Proses, 2=Tercapai)', styleId: 'sThRobbani', mergeAcross: 4 },
+                { value: 'Total Skor', styleId: 'sThRobbani' },
+                { value: 'Keterangan', styleId: 'sThRobbani' }
+            ]
+        });
+
+        // 3. Baris Kepala Tabel Tingkat 2 (Header 2 Nama Indikator)
+        rows.push({
+            height: 22,
+            cells: [
+                { value: '', styleId: 'sThRobbani' },
+                { value: '', styleId: 'sThRobbani' },
+                { value: '', styleId: 'sThRobbani' },
+                { value: 'Indikator 1 (Tajwid & Wafa)', styleId: 'sThSubRobbani' },
+                { value: 'Indikator 2 (Tahfidz)', styleId: 'sThSubRobbani' },
+                { value: 'Indikator 3 (Khatam)', styleId: 'sThSubRobbani' },
+                { value: 'Indikator 4 (Menulis Wafa)', styleId: 'sThSubRobbani' },
+                { value: 'Indikator 5 (Hikmah & Pesan)', styleId: 'sThSubRobbani' },
+                { value: '', styleId: 'sThRobbani' },
+                { value: '', styleId: 'sThRobbani' }
+            ]
+        });
+
+        // 4. Baris Data Siswa
+        studentList.forEach(function (s, idx) {
+            var isAssessed = !!s.isAssessed;
+            var sc = s.scores || {};
+            var displayK = formatClassDisplay(s.kelas);
+
+            var s1 = (sc.ind1 !== undefined && sc.ind1 !== null && sc.ind1 !== '') ? parseInt(sc.ind1, 10) : (isAssessed ? 1 : 0);
+            var s2 = (sc.ind2 !== undefined && sc.ind2 !== null && sc.ind2 !== '') ? parseInt(sc.ind2, 10) : (isAssessed ? 1 : 0);
+            var s3 = (sc.ind3 !== undefined && sc.ind3 !== null && sc.ind3 !== '') ? parseInt(sc.ind3, 10) : (isAssessed ? 1 : 0);
+            var s4 = (sc.ind4 !== undefined && sc.ind4 !== null && sc.ind4 !== '') ? parseInt(sc.ind4, 10) : (isAssessed ? 1 : 0);
+            var s5 = (sc.ind5 !== undefined && sc.ind5 !== null && sc.ind5 !== '') ? parseInt(sc.ind5, 10) : (isAssessed ? 1 : 0);
+
+            var tot = isAssessed ? (s1 + s2 + s3 + s4 + s5) : 0;
+            var statusTuntas = 'Belum Dinilai';
+            if (isAssessed) {
+                statusTuntas = (tot >= 9) ? 'Tercapai Mutu' : (tot >= 5 ? 'Sedang Berproses' : 'Belum Memenuhi');
+            }
+
+            rows.push({
+                height: 20,
+                cells: [
+                    { value: idx + 1, type: 'Number', styleId: 'sCellCenter' },
+                    { value: s.namaSiswa || '-', type: 'String', styleId: 'sCellLeftBold' },
+                    { value: displayK, type: 'String', styleId: 'sCellCenterBold' },
+                    { value: s1, type: 'Number', styleId: 'sCellCenter' },
+                    { value: s2, type: 'Number', styleId: 'sCellCenter' },
+                    { value: s3, type: 'Number', styleId: 'sCellCenter' },
+                    { value: s4, type: 'Number', styleId: 'sCellCenter' },
+                    { value: s5, type: 'Number', styleId: 'sCellCenter' },
+                    { value: tot, type: 'Number', styleId: 'sCellCenterBold' },
+                    { value: statusTuntas, type: 'String', styleId: 'sCellCenter' }
+                ]
+            });
+        });
+
+        // Lebar kolom A s.d. J
+        var colWidths = [30, 160, 65, 95, 85, 80, 90, 95, 60, 85];
+
+        return {
+            name: titleSheet,
+            colWidths: colWidths,
+            rows: rows
+        };
+    }
+
+    function unduhQAExcelPusat() {
+        var gSel = document.getElementById('unduhanQAFilterGuru');
+        var kSel = document.getElementById('unduhanQAFilterKelas');
+        var bSel = document.getElementById('unduhanQAFilterBulan');
+
+        var guru = (currentUser && currentUser.role === 'guru') ? (currentUser.nama || 'Semua') : (gSel ? gSel.value : 'Semua');
+        var kelas = kSel ? kSel.value : 'Semua';
+        var bulan = bSel ? bSel.value : 'Semua';
+
+        var btn = document.getElementById('btnUnduhQAExcel');
+        var originalBtnHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-sm"></i> <span>Menyiapkan Dokumen Excel...</span>';
+        }
+
+        showToast('Menyiapkan laporan Excel Asesmen QA Al-Qur\'an...', 'info');
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = originalBtnHtml;
+                    }
+                    if (res && res.status === 'success' && res.data && res.data.length > 0) {
+                        // Urutkan siswa bertingkat: Kelas hierarkis (1 A, 1 B, 2 A, 2 B, 3) -> Nama abjad A-Z
+                        var sortedData = res.data.slice().sort(function (a, b) {
+                            var kA = String(a.kelas || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                            var kB = String(b.kelas || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                            if (kA !== kB) return kA.localeCompare(kB);
+                            return String(a.namaSiswa || '').localeCompare(String(b.namaSiswa || ''), 'id', { sensitivity: 'base' });
+                        });
+
+                        var dNow = new Date();
+                        var tglUnduhStr = dNow.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+                        var metaInfoGlobal = 'Periode: ' + (bulan || 'Semua') + ' | Pembimbing: ' + (guru || 'Semua Guru') + ' | Tanggal Unduh: ' + tglUnduhStr;
+
+                        // MULTI-SHEET DOKUMEN BERGARIS RESMI (JIKA FILTER KELAS = "Semua")
+                        if (!kelas || kelas === 'Semua') {
+                            var worksheets = [];
+
+                            // 1. Sheet Pertama: Rekap QA Semua Siswa
+                            var wsAll = buildQAWorksheetXmlData(
+                                'Rekap QA Semua',
+                                'LAPORAN ASESMEN PENJAMINAN MUTU (QA) AL-QUR\'AN - 5 INDIKATOR',
+                                metaInfoGlobal,
+                                sortedData
+                            );
+                            worksheets.push(wsAll);
+
+                            // 2. Kelompokkan Data Siswa Berdasarkan Kelas
+                            var classMap = {};
+                            sortedData.forEach(function (s) {
+                                var displayK = formatClassDisplay(s.kelas);
+                                if (!classMap[displayK]) classMap[displayK] = [];
+                                classMap[displayK].push(s);
+                            });
+
+                            // Urutan Baku Tab Lembar Kerja Kelas
+                            var tabOrder = ['Kelas 1 A', 'Kelas 1 B', 'Kelas 2 A', 'Kelas 2 B', 'Kelas 3'];
+                            tabOrder.forEach(function (kName) {
+                                if (classMap[kName] && classMap[kName].length > 0) {
+                                    var wsK = buildQAWorksheetXmlData(
+                                        kName,
+                                        'LAPORAN ASESMEN PENJAMINAN MUTU (QA) - ' + kName.toUpperCase(),
+                                        metaInfoGlobal + ' | ' + kName,
+                                        classMap[kName]
+                                    );
+                                    worksheets.push(wsK);
+                                }
+                            });
+
+                            // Masukkan kelas lain jika di luar urutan baku
+                            Object.keys(classMap).forEach(function (kName) {
+                                if (tabOrder.indexOf(kName) === -1 && classMap[kName].length > 0) {
+                                    var wsExtra = buildQAWorksheetXmlData(
+                                        kName,
+                                        'LAPORAN ASESMEN PENJAMINAN MUTU (QA) - ' + kName.toUpperCase(),
+                                        metaInfoGlobal + ' | ' + kName,
+                                        classMap[kName]
+                                    );
+                                    worksheets.push(wsExtra);
+                                }
+                            });
+
+                            var filenameMulti = 'Laporan_QA_Robbani_' + (bulan || 'Semua') + '.xls';
+                            generateRobbaniXmlWorkbook(worksheets, filenameMulti);
+                            return;
+                        }
+
+                        // SINGLE-SHEET DOKUMEN BERGARIS RESMI (JIKA MEMILIH SATU KELAS TERTENTU)
+                        var displaySingleK = formatClassDisplay(kelas);
+                        var wsSingle = buildQAWorksheetXmlData(
+                            displaySingleK,
+                            'LAPORAN ASESMEN PENJAMINAN MUTU (QA) - ' + displaySingleK.toUpperCase(),
+                            metaInfoGlobal + ' | ' + displaySingleK,
+                            sortedData
+                        );
+
+                        var filenameSingle = 'Laporan_QA_' + displaySingleK.replace(/\s+/g, '_') + '_' + (bulan || 'Semua') + '.xls';
+                        generateRobbaniXmlWorkbook([wsSingle], filenameSingle);
+                    } else {
+                        showToast('Data asesmen QA tidak ditemukan untuk kriteria filter ini.', 'error');
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = originalBtnHtml;
+                    }
+                    showToast('Gagal memuat data QA dari server: ' + err.toString(), 'error');
+                })
+                .getQAExportData(guru, kelas, bulan);
+        }
+    }
+</script>

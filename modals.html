@@ -1,0 +1,697 @@
+<!-- ============================================================ -->
+<!-- 1. HALAMAN LOGIN KACA BURAM (FULL SCREEN + MODE TAMU)        -->
+<!-- ============================================================ -->
+<div id="modalLoginUser"
+    class="fixed inset-0 z-50 overflow-y-auto no-print transition-opacity duration-300"
+    style="background: linear-gradient(135deg, #dff0fb 0%, #f1f7fc 50%, #e7f6e6 100%);">
+
+    <!-- Lapisan Gambar Background Halaman Login (Dari Pengaturan Identitas & Branding) -->
+    <img id="loginPageBgImg" src="" alt="Latar Belakang Halaman Login" referrerpolicy="no-referrer"
+        class="fixed inset-0 w-full h-full object-cover object-center md:object-fill pointer-events-none select-none z-0"
+        style="display:none;">
+    <div id="loginPageBgScrim"
+        class="fixed inset-0 bg-slate-900/10 md:bg-transparent pointer-events-none z-0"></div>
+
+    <!-- Container Responsif: Kiri di Desktop, Rata Tengah di HP & Tablet -->
+    <div class="relative z-10 min-h-full w-full flex items-center justify-center lg:justify-start px-4 py-6 sm:px-8 sm:py-10 lg:pl-14 xl:pl-20">
+        <div
+            class="w-full max-w-[420px] sm:max-w-[470px] rounded-[28px] sm:rounded-[32px] px-6 py-7 sm:px-10 sm:py-9 bg-white/40 border border-white/65 shadow-[0_24px_60px_-12px_rgba(0,65,115,0.25)] relative"
+            style="backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);">
+
+            <!-- Logo (Otomatis Mengikuti Logo Header) & Sambutan -->
+            <div class="text-center">
+                <img id="loginPageLogoImg"
+                    src="https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz"
+                    alt="Logo SDIT Robbani" referrerpolicy="no-referrer"
+                    class="h-14 sm:h-16 w-auto max-w-[190px] mx-auto object-contain mb-3 drop-shadow-xs">
+
+                <h2 class="text-2xl sm:text-[28px] font-black tracking-tight text-[#0b3b60] leading-tight">
+                    Selamat Datang
+                </h2>
+                <p class="text-xs sm:text-[13px] font-medium text-[#1e3a5f] mt-1 leading-snug">
+                    di Sistem Monitoring Al-Qur'an Terpadu<br>
+                    <strong class="font-extrabold text-[#0b3b60]">SDIT Robbani</strong>
+                </p>
+
+                <!-- Garis Pemisah Aksen -->
+                <div class="flex items-center justify-center gap-2 my-4">
+                    <span class="h-[1px] flex-1 bg-gradient-to-r from-transparent to-[#0077C5]/35"></span>
+                    <span class="w-2 h-2 rotate-45 bg-[#0077C5]/75 rounded-[1px]"></span>
+                    <span class="h-[1px] flex-1 bg-gradient-to-l from-transparent to-[#0077C5]/35"></span>
+                </div>
+            </div>
+
+            <form id="formLoginUser" onsubmit="event.preventDefault(); submitLoginUser();" class="space-y-3">
+                <div>
+                    <label for="loginUserSelect" class="sr-only">Pilih Pengguna</label>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0077C5] text-sm pointer-events-none">
+                            <i class="fa-solid fa-users"></i>
+                        </span>
+                        <select id="loginUserSelect" onchange="onLoginUserSelectChange()"
+                            class="w-full border border-white/80 rounded-xl pl-10 pr-3 py-3 text-xs sm:text-[13px] bg-white/85 focus:bg-white focus:ring-2 focus:ring-[#0077C5] outline-none font-bold text-slate-800 shadow-xs cursor-pointer"
+                            required>
+                            <option value="">Pilih Pengguna</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="loginPasswordInput" class="sr-only">Masukkan Kata Sandi</label>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0077C5] text-sm pointer-events-none">
+                            <i class="fa-solid fa-lock"></i>
+                        </span>
+                        <input type="password" id="loginPasswordInput" placeholder="Masukkan Kata Sandi"
+                            autocomplete="current-password"
+                            class="w-full border border-white/80 rounded-xl pl-10 pr-10 py-3 text-xs sm:text-[13px] bg-white/85 focus:bg-white focus:ring-2 focus:ring-[#0077C5] outline-none font-semibold text-slate-800 placeholder:text-slate-400 shadow-xs"
+                            required>
+                        <button type="button" onclick="togglePasswordVisibility('loginPasswordInput', this)"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs p-1 cursor-pointer"
+                            title="Tampilkan / Sembunyikan Kata Sandi">
+                            <i class="fa-solid fa-eye-slash"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Fitur Ingat Kata Sandi di Browser -->
+                <div class="flex items-center justify-between pt-0.5 px-0.5">
+                    <label class="flex items-center space-x-2 cursor-pointer select-none">
+                        <input type="checkbox" id="loginRememberMe"
+                            class="w-4 h-4 rounded text-[#0077C5] focus:ring-[#0077C5] border-slate-300 cursor-pointer"
+                            checked>
+                        <span class="text-[11px] sm:text-xs text-slate-800 font-semibold">Ingat Kata Sandi di Perangkat Ini</span>
+                    </label>
+                </div>
+
+                <div id="loginErrorMsg"
+                    class="hidden p-2.5 bg-rose-50/95 border border-rose-200 text-rose-700 rounded-xl text-xs font-medium text-left">
+                </div>
+
+                <div class="pt-1.5 space-y-2.5">
+                    <button type="submit" id="btnLoginSubmit"
+                        class="w-full bg-gradient-to-r from-[#0063b1] via-[#0077C5] to-[#008be3] hover:brightness-105 text-white text-xs sm:text-sm font-extrabold py-3 px-5 rounded-xl transition active:scale-[0.98] shadow-md flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        <span>Masuk</span>
+                    </button>
+
+                    <div class="flex items-center gap-2.5">
+                        <span class="h-[1px] flex-1 bg-slate-500/30"></span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-700">atau</span>
+                        <span class="h-[1px] flex-1 bg-slate-500/30"></span>
+                    </div>
+
+                    <button type="button" id="btnLoginGuest" onclick="enterGuestMode()"
+                        class="w-full bg-white/65 hover:bg-white/90 text-[#0b3b60] border border-white/80 text-xs font-extrabold py-2.5 px-4 rounded-xl transition active:scale-[0.98] shadow-xs flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-user-check text-robbaniGreenDark"></i>
+                        <span>Masuk sebagai Tamu (Tanpa Password)</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 2. PENGATURAN SISTEM DIPINDAHKAN KE FULL PAGE (view_pengaturan.html) -->
+<!-- ============================================================ -->
+
+<!-- ============================================================ -->
+<!-- 3. MODAL MASTER JADWAL MENGAJAR (DENGAN KOLOM AKSI HAPUS)     -->
+<!-- ============================================================ -->
+<div id="modalJadwal"
+    class="fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 hidden transition-opacity duration-300 no-print">
+    <div
+        class="bg-white rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden border border-gray-100 flex flex-col max-h-[90vh]">
+        <div
+            class="bg-gradient-to-r from-[#005a96] to-teal-700 p-4 sm:p-5 text-white flex items-center justify-between">
+            <div class="flex items-center space-x-2.5">
+                <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center text-sm shadow-2xs">
+                    <i class="fa-solid fa-calendar-days"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm sm:text-base leading-tight">Master Jadwal Mengajar</h3>
+                    <p class="text-[11px] text-teal-100 mt-0.5">Kelola sesi jadwal mengajar kelas</p>
+                </div>
+            </div>
+            <button onclick="closeModalJadwal()"
+                class="text-white/80 hover:text-white p-1.5 rounded-xl hover:bg-white/10 transition" title="Tutup">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+            <form id="formJadwal" onsubmit="event.preventDefault(); submitJadwal();"
+                class="bg-gray-50 border border-gray-200 rounded-xl p-3.5 space-y-3">
+                <input type="hidden" id="jadwalEditId" value="">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Kelas</label>
+                        <select id="jadwalKelasInput"
+                            class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-bold" required>
+                            <option value="">-- Pilih --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Hari</label>
+                        <select id="jadwalHariInput"
+                            class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-bold" required>
+                            <option value="Senin">Senin</option>
+                            <option value="Selasa">Selasa</option>
+                            <option value="Rabu">Rabu</option>
+                            <option value="Kamis">Kamis</option>
+                            <option value="Jumat">Jumat</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Jam Mulai</label>
+                        <input type="time" id="jadwalJamMulai"
+                            class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-medium" required>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Jam Selesai</label>
+                        <input type="time" id="jadwalJamSelesai"
+                            class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-medium" required>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 pt-1">
+                    <button type="submit" id="btnSubmitJadwal"
+                        class="flex-1 bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs py-2 rounded-xl transition active:scale-95 shadow-2xs">
+                        + Tambah Jadwal Baru
+                    </button>
+                    <button type="button" id="btnCancelEditJadwal" onclick="cancelEditJadwal()"
+                        class="hidden bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold text-xs px-3.5 py-2 rounded-xl transition active:scale-95 cursor-pointer">
+                        Batal
+                    </button>
+                </div>
+            </form>
+
+            <div class="border border-gray-200 rounded-xl overflow-hidden bg-white max-h-48 overflow-y-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-gray-50 border-b text-gray-600 font-bold text-[10px] uppercase">
+                        <tr>
+                            <th class="p-2.5">Kelas</th>
+                            <th class="p-2.5">Hari</th>
+                            <th class="p-2.5">Waktu Mengajar</th>
+                            <th class="p-2.5 text-center w-16">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableMasterJadwalBody" class="divide-y divide-gray-100 text-gray-700">
+                        <tr>
+                            <td colspan="4" class="p-4 text-center text-gray-400">Memuat data jadwal...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="p-3 sm:p-4 bg-gray-50 border-t border-gray-200 flex justify-end">
+            <button type="button" onclick="closeModalJadwal()"
+                class="bg-gray-800 text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer">
+                Tutup
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 4. MODAL EXPORT LAPORAN HARIAN                               -->
+<!-- ============================================================ -->
+<div id="modalExportHarian"
+    class="fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 hidden transition-opacity duration-300 no-print">
+    <div
+        class="bg-white rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden border border-gray-100 flex flex-col max-h-[92vh]">
+        <div
+            class="bg-gradient-to-r from-[#005a96] to-emerald-700 p-4 sm:p-5 text-white flex items-center justify-between">
+            <div class="flex items-center space-x-2.5">
+                <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center text-sm shadow-2xs">
+                    <i class="fa-solid fa-file-invoice"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm sm:text-base leading-tight">Rekapitulasi &amp; Cetak Dokumen Harian
+                    </h3>
+                    <p class="text-[11px] text-emerald-100 mt-0.5">Ekspor data jurnal, presensi, atau setoran harian ke
+                        PDF F4 / Excel</p>
+                </div>
+            </div>
+            <button onclick="closeModalExportHarian()"
+                class="text-white/80 hover:text-white p-1.5 rounded-xl hover:bg-white/10 transition" title="Tutup">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <div class="p-4 sm:p-5 space-y-3.5 overflow-y-auto flex-1">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Jenis Laporan</label>
+                    <select id="exportHarianJenisLaporan"
+                        class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-bold"
+                        onchange="fetchDailyReportPreview()">
+                        <option value="jurnal">Rekap Jurnal Mengajar</option>
+                        <option value="presensi">Rekap Presensi Kehadiran</option>
+                        <option value="capaian">Rekap Capaian Siswa</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Filter Kelas</label>
+                    <select id="exportHarianKelas"
+                        class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-bold"
+                        onchange="fetchDailyReportPreview()">
+                        <option value="">Semua Kelas</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Filter Bulan</label>
+                    <select id="exportHarianBulan"
+                        class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-bold"
+                        onchange="fetchDailyReportPreview()">
+                        <option value="">Semua Bulan</option>
+                        <option value="07">Juli</option>
+                        <option value="08">Agustus</option>
+                        <option value="09">September</option>
+                        <option value="10">Oktober</option>
+                        <option value="11">November</option>
+                        <option value="12">Desember</option>
+                        <option value="01">Januari</option>
+                        <option value="02">Februari</option>
+                        <option value="03">Maret</option>
+                        <option value="04">April</option>
+                        <option value="05">Mei</option>
+                        <option value="06">Juni</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Tanggal Mulai</label>
+                    <input type="date" id="exportHarianTglMulai"
+                        class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white"
+                        onchange="fetchDailyReportPreview()">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Tanggal Selesai</label>
+                    <input type="date" id="exportHarianTglSelesai"
+                        class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white"
+                        onchange="fetchDailyReportPreview()">
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs pt-1">
+                <span class="font-bold text-gray-700">Preview Data Laporan:</span>
+                <span id="exportHarianRecordCount"
+                    class="bg-emerald-100 text-emerald-800 font-extrabold px-2 py-0.5 rounded-md text-[10px]">0 Data
+                    Ditemukan</span>
+            </div>
+            <div id="exportHarianPreviewContainer"
+                class="border border-gray-200 rounded-xl overflow-hidden bg-white max-h-48 overflow-y-auto text-xs p-2">
+            </div>
+        </div>
+
+        <div class="p-3.5 sm:p-4 bg-gray-50 border-t border-gray-200 flex flex-wrap items-center justify-between gap-2">
+            <button type="button" onclick="closeModalExportHarian()"
+                class="bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold px-4 py-2 rounded-xl transition cursor-pointer">
+                Tutup
+            </button>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="downloadDailyExcelServer()"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-file-excel"></i> Excel
+                </button>
+                <button type="button" onclick="downloadDailyPDFServer()"
+                    class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-file-pdf"></i> Unduh PDF F4
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 5. MODAL BUAT KELOMPOK BARU                                  -->
+<!-- ============================================================ -->
+<div id="modalBuatKelompok"
+    class="fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 hidden transition-opacity duration-300">
+    <div
+        class="bg-white rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-3xl overflow-hidden border border-gray-100 flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-200">
+        <div
+            class="bg-gradient-to-r from-emerald-700 via-robbaniGreenDark to-robbaniGreen p-4 sm:p-5 text-white flex items-center justify-between">
+            <div class="flex items-center space-x-2.5">
+                <div
+                    class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-base flex-shrink-0 shadow-2xs">
+                    <i class="fa-solid fa-users-rectangle"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm sm:text-base leading-tight">Buat Kelompok Belajar Baru</h3>
+                    <p class="text-[11px] text-green-100 mt-0.5">Pilih manual atau tempel/impor dari Excel (hanya Nama Siswa &amp; Guru)</p>
+                </div>
+            </div>
+            <button onclick="closeModalBuatKelompok()"
+                class="text-white/80 hover:text-white p-1.5 rounded-xl hover:bg-white/10 transition" title="Tutup">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <!-- Tab Switcher Mode Penyusunan Kelompok -->
+        <div class="px-4 pt-2.5 bg-white border-b border-gray-200 flex items-center gap-2">
+            <button type="button" id="tabBtnKelompokManual" onclick="switchBuatKelompokMode('manual')"
+                class="px-3.5 py-2 text-xs font-extrabold border-b-2 border-robbaniGreen text-emerald-700 transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-list-check"></i>
+                <span>Pilih Manual (Centang)</span>
+            </button>
+            <button type="button" id="tabBtnKelompokSmart" onclick="switchBuatKelompokMode('smart')"
+                class="px-3.5 py-2 text-xs font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-700 transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-wand-magic-sparkles text-emerald-600"></i>
+                <span>Impor Cepat (Excel / Copy-Paste)</span>
+            </button>
+        </div>
+
+        <!-- PANE 1: MODE MANUAL (CENTANG) -->
+        <div id="paneKelompokManual" class="flex-1 flex flex-col min-h-0">
+            <div class="p-3.5 sm:p-4 bg-gray-50 border-b border-gray-200/80 space-y-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-600 uppercase tracking-wider mb-1">Pilih Guru
+                            Pembimbing *</label>
+                        <select id="newKelompokGuruSelect"
+                            class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white focus:ring-2 focus:ring-robbaniGreen outline-none font-semibold text-gray-800">
+                            <option value="">-- Pilih Guru --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-600 uppercase tracking-wider mb-1">Filter Kelas
+                            (Opsional)</label>
+                        <select id="newKelompokKelasSelect" onchange="onNewKelompokKelasChange()"
+                            class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white focus:ring-2 focus:ring-robbaniGreen outline-none font-semibold text-gray-800">
+                            <option value="Semua">-- Semua Kelas --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="relative pt-1">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-3.5 text-gray-400 text-xs"></i>
+                    <input type="text" id="searchNewKelompokSiswa" oninput="filterNewKelompokStudents()"
+                        placeholder="Cari nama siswa (langsung tanpa pilih kelas)..."
+                        class="w-full pl-8 pr-3 py-2 border border-gray-200 rounded-xl text-xs bg-white focus:ring-2 focus:ring-robbaniGreen outline-none font-medium text-gray-800">
+                </div>
+
+                <div class="flex items-center justify-between text-[11px] text-gray-500 pt-0.5 px-0.5">
+                    <label class="flex items-center gap-1.5 cursor-pointer select-none font-semibold text-gray-700">
+                        <input type="checkbox" id="checkAllNewKelompok" onchange="toggleSelectAllNewKelompok(this)"
+                            class="w-3.5 h-3.5 rounded text-robbaniGreen focus:ring-robbaniGreen cursor-pointer">
+                        <span>Pilih Semua Siswa</span>
+                    </label>
+                    <div id="countNewKelompokSelected" class="font-bold text-emerald-800 tabular-nums">0 Siswa Dicentang
+                    </div>
+                </div>
+            </div>
+
+            <div id="listNewKelompokSiswa"
+                class="p-3 sm:p-4 overflow-y-auto space-y-1.5 flex-1 max-h-[46vh] divide-y divide-gray-100">
+                <div class="p-6 text-center text-gray-400 text-xs font-medium">Memuat seluruh daftar siswa...</div>
+            </div>
+        </div>
+
+        <!-- PANE 2: MODE IMPOR CEPAT SMART MATCH (EXCEL / COPY-PASTE) -->
+        <div id="paneKelompokSmart" class="hidden flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3 custom-scrollbar">
+            <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 space-y-2">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="text-[11px] text-emerald-900 leading-relaxed">
+                        <span class="font-extrabold block text-emerald-950">Smart Match Lintas Kelas (Tanpa Kolom Kelas)</span>
+                        Tempel dari Excel berisi <b>2 kolom (Nama Siswa &amp; Nama Guru)</b>, atau <b>1 kolom (Nama Siswa saja)</b> jika Guru Default di bawah dipilih. Sistem mencocokkan ke seluruh siswa di database untuk Anda cek dulu sebelum disimpan.
+                    </div>
+                    <button type="button" onclick="downloadTemplateSmartKelompok()"
+                        class="shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-2xs self-start sm:self-center">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Template .xlsx</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <div>
+                        <label class="block text-[10px] font-bold text-emerald-900 uppercase tracking-wider mb-1">Guru Default (Opsional jika kolom guru kosong)</label>
+                        <select id="smartKelompokDefaultGuruSelect"
+                            class="w-full border border-emerald-200 rounded-xl px-3 py-1.5 text-xs bg-white focus:ring-2 focus:ring-robbaniGreen outline-none font-semibold text-gray-800">
+                            <option value="">-- Gunakan Guru per Baris Excel --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-emerald-900 uppercase tracking-wider mb-1">Atau Upload File Excel (.xlsx / .xls / .csv)</label>
+                        <div class="flex items-center gap-2">
+                            <input type="file" id="inputSmartKelompokFile" accept=".xlsx,.xls,.csv" class="hidden"
+                                onchange="handleSmartKelompokExcel(this)">
+                            <button type="button" onclick="document.getElementById('inputSmartKelompokFile').click()"
+                                class="w-full border border-dashed border-emerald-400 hover:border-emerald-600 bg-white hover:bg-emerald-50 text-emerald-800 font-bold text-xs px-3 py-1.5 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer truncate">
+                                <i class="fa-solid fa-file-excel text-emerald-600"></i>
+                                <span id="lblSmartKelompokFileName" class="truncate">Pilih Berkas Excel...</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <label class="text-[11px] font-bold text-gray-700">Tempel (Copy-Paste) Daftar Siswa &amp; Guru dari Excel:</label>
+                    <button type="button" onclick="clearSmartKelompokInput()"
+                        class="text-[10.5px] font-bold text-gray-400 hover:text-rose-500 cursor-pointer">Bersihkan</button>
+                </div>
+                <textarea id="textareaSmartKelompokPaste" rows="4"
+                    placeholder="Contoh paste dari Excel (2 kolom pakai Tab, titik koma, atau koma):&#10;Muhammad Revan Fakhrizi&#9;Irfan&#10;Kiarra Hanaya Maulana&#9;Rizqa&#10;&#10;Atau 1 kolom (Nama Siswa saja, lalu pilih Guru Default di atas):&#10;Muhammad Alfa Rizqy&#10;Almahyra Alisha Putri"
+                    class="w-full border border-gray-200 rounded-xl p-2.5 text-xs font-mono bg-slate-50 focus:bg-white focus:ring-2 focus:ring-robbaniGreen outline-none leading-relaxed"></textarea>
+                <div class="flex justify-end">
+                    <button type="button" onclick="parseSmartKelompokPaste()"
+                        class="bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs px-4 py-1.5 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-magnifying-glass-chart"></i>
+                        <span>Proses &amp; Cocokkan Nama</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tabel Pratinjau Hasil Pencocokan Sebelum Simpan -->
+            <div id="sectionSmartKelompokPreview" class="hidden space-y-2 pt-1 border-t border-gray-200">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5 text-[10.5px] font-bold">
+                        <span id="badgeSmartMatchExact" class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">0 Cocok</span>
+                        <span id="badgeSmartMatchReview" class="bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">0 Perlu Cek</span>
+                        <span id="badgeSmartMatchMissing" class="bg-rose-100 text-rose-800 px-2.5 py-0.5 rounded-full">0 Tidak Ketemu</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="flex items-center gap-1 text-[10.5px] font-semibold text-gray-600 cursor-pointer select-none">
+                            <input type="checkbox" id="chkFilterSmartOnlyIssues" onchange="renderSmartKelompokPreviewTable()"
+                                class="w-3.5 h-3.5 rounded text-amber-600 cursor-pointer">
+                            <span>Hanya tampilkan Perlu Cek / Tidak Ketemu</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="border border-gray-200 rounded-2xl overflow-x-auto max-h-[32vh] overflow-y-auto bg-white shadow-2xs">
+                    <table class="w-full text-left text-[11px] border-collapse">
+                        <thead class="bg-gray-50 border-b text-gray-600 uppercase text-[10px] font-bold sticky top-0 z-10">
+                            <tr>
+                                <th class="p-2 text-center w-9">
+                                    <input type="checkbox" id="checkAllSmartKelompokPreview" onchange="toggleAllSmartKelompokRows(this)"
+                                        class="w-3.5 h-3.5 rounded text-robbaniGreen cursor-pointer" title="Pilih/Batalkan semua">
+                                </th>
+                                <th class="p-2 min-w-[140px]">Nama di Excel</th>
+                                <th class="p-2 min-w-[200px]">Siswa di Database (Konfirmasi)</th>
+                                <th class="p-2 min-w-[160px]">Guru Pembimbing</th>
+                                <th class="p-2 text-center w-24">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodySmartKelompokPreview" class="divide-y divide-gray-100 text-gray-700">
+                        </tbody>
+                    </table>
+                </div>
+                <div id="smartKelompokSelectedSummary" class="text-[11px] font-bold text-emerald-800 text-right tabular-nums">
+                    0 Siswa siap disimpan ke database
+                </div>
+            </div>
+        </div>
+
+        <div class="p-3.5 sm:p-4 bg-gray-50 border-t border-gray-200/80 flex items-center justify-between">
+            <button type="button" onclick="closeModalBuatKelompok()"
+                class="bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold px-4 py-2.5 rounded-xl transition active:scale-95 cursor-pointer">
+                Batal
+            </button>
+            <div class="flex items-center gap-2">
+                <button type="button" id="btnSubmitBuatKelompok" onclick="submitBuatKelompokBaru()"
+                    class="bg-robbaniGreen hover:bg-robbaniGreenDark text-white text-xs font-extrabold px-5 py-2.5 rounded-xl transition active:scale-95 shadow-sm flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    <span>Simpan Kelompok Baru</span>
+                </button>
+                <button type="button" id="btnSubmitSmartKelompok" onclick="submitSmartKelompokImport()" disabled
+                    class="hidden bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-extrabold px-5 py-2.5 rounded-xl transition active:scale-95 shadow-sm flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <span>Simpan yang Disetujui ke Database</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 6. MODAL TUGASKAN GURU SATU SISWA                            -->
+<!-- ============================================================ -->
+<div id="modalAssignSingleTeacher"
+    class="fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 hidden transition-opacity duration-300">
+    <div
+        class="bg-white rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-gray-100 flex flex-col animate-in fade-in zoom-in-95 duration-200">
+        <div
+            class="bg-gradient-to-r from-[#005a96] to-robbaniBlue p-4 sm:p-5 text-white flex items-center justify-between">
+            <div class="flex items-center space-x-2.5">
+                <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center text-sm shadow-2xs">
+                    <i class="fa-solid fa-user-plus"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm sm:text-base leading-tight">Masukkan ke Kelompok</h3>
+                    <p class="text-[11px] text-blue-100 mt-0.5">Tugaskan guru pembimbing untuk siswa ini</p>
+                </div>
+            </div>
+            <button onclick="closeModalAssignSingleTeacher()"
+                class="text-white/80 hover:text-white p-1.5 rounded-xl hover:bg-white/10 transition" title="Tutup">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <div class="p-4 sm:p-5 space-y-3.5">
+            <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-3 text-xs">
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-500">Nama Siswa:</span>
+                <strong id="singleStudentTargetName"
+                    class="text-sm text-robbaniBlue block font-extrabold mt-0.5">-</strong>
+                <span id="singleStudentTargetKelas" class="text-[11px] text-gray-600 font-semibold block mt-0.5">Kelas
+                    -</span>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Pilih Guru Pembimbing *</label>
+                <select id="singleStudentGuruSelect"
+                    class="w-full border border-gray-200 rounded-xl p-2.5 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/50 font-semibold text-gray-800">
+                    <option value="">-- Pilih Guru Pembimbing --</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="p-3.5 sm:p-4 bg-gray-50 border-t border-gray-200/80 flex items-center justify-end gap-2">
+            <button type="button" onclick="closeModalAssignSingleTeacher()"
+                class="bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold px-4 py-2 rounded-xl transition active:scale-95 cursor-pointer">
+                Batal
+            </button>
+            <button type="button" id="btnSaveSingleAssign" onclick="saveSingleStudentAssignment()"
+                class="bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold px-4 py-2 rounded-xl transition active:scale-95 shadow-sm flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-check"></i>
+                <span>Simpan Penugasan</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 7. MODAL UBAH PESERTA KELOMPOK                               -->
+<!-- ============================================================ -->
+<div id="modalKelolaKelompok"
+    class="fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 hidden transition-opacity duration-300">
+    <div
+        class="bg-white rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden border border-gray-100 flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-200">
+        <div
+            class="bg-gradient-to-r from-[#005a96] via-robbaniBlue to-[#008be3] p-4 sm:p-5 text-white flex items-center justify-between">
+            <div class="flex items-center space-x-2.5">
+                <div
+                    class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-base flex-shrink-0 shadow-2xs">
+                    <i class="fa-solid fa-user-gear"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm sm:text-base leading-tight">Ubah Peserta Kelompok Belajar</h3>
+                    <p id="modalKelompokSub" class="text-[11px] text-blue-100 mt-0.5">Kelola penugasan siswa pada
+                        halaqah guru</p>
+                </div>
+            </div>
+            <button onclick="closeModalManageKelompok()"
+                class="text-white/80 hover:text-white p-1.5 rounded-xl hover:bg-white/10 transition" title="Tutup">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <div class="p-3.5 sm:p-4 bg-gray-50 border-b border-gray-200/80 space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Filter
+                        Berdasarkan Kelas</label>
+                    <select id="modalFilterKelas" onchange="filterModalCandidateStudents()"
+                        class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white focus:ring-2 focus:ring-robbaniBlue outline-none font-medium text-gray-700">
+                        <option value="Semua">-- Semua Kelas --</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Cari Nama
+                        Siswa (Live Search)</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-gray-400 text-xs"></i>
+                        <input type="text" id="modalSearchSiswa" oninput="filterModalCandidateStudents()"
+                            placeholder="Ketik nama siswa..."
+                            class="w-full pl-8 pr-3 py-2 border border-gray-200 rounded-xl text-xs bg-white focus:ring-2 focus:ring-robbaniBlue outline-none font-medium text-gray-800">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between text-[11px] text-gray-500 pt-0.5 px-0.5">
+                <div>Kelompok Target: <strong id="modalTargetGuruLabel" class="text-robbaniBlue font-bold">-</strong>
+                </div>
+                <div id="modalCandidateCount" class="font-bold text-gray-700 tabular-nums">0 Siswa ditemukan</div>
+            </div>
+        </div>
+
+        <div id="modalCandidateList"
+            class="p-3 sm:p-4 overflow-y-auto space-y-2 flex-1 max-h-[50vh] divide-y divide-gray-100"></div>
+
+        <div class="p-3.5 sm:p-4 bg-gray-50 border-t border-gray-200/80 flex items-center justify-between">
+            <span class="text-[11px] text-gray-400 italic flex items-center gap-1">
+                <i class="fa-solid fa-arrow-down-a-z text-xs"></i> Urutan otomatis A - Z
+            </span>
+            <button type="button" onclick="closeModalManageKelompok()"
+                class="bg-gray-800 hover:bg-gray-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition active:scale-95 shadow-xs cursor-pointer">
+                Selesai &amp; Tutup
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 8. MODAL KONFIRMASI KUSTOM (PENGGANTI POPUP BROWSER NATIVE)   -->
+<!-- ============================================================ -->
+<div id="modalConfirmAction"
+    class="fixed inset-0 bg-gray-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl shadow-2xl border border-gray-100 max-w-md w-full overflow-hidden p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
+        <div class="flex items-start gap-3.5">
+            <div id="modalConfirmIconBox" class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center text-xl shrink-0 shadow-2xs">
+                <i id="modalConfirmIcon" class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+                <h3 id="modalConfirmTitle" class="text-base font-black text-gray-900 leading-snug">Konfirmasi Aksi</h3>
+                <p id="modalConfirmMsg" class="text-xs text-gray-600 font-medium mt-1 leading-relaxed">Apakah Anda yakin ingin melanjutkan aksi ini?</p>
+            </div>
+        </div>
+        <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-gray-100">
+            <button type="button" id="btnModalConfirmCancel" onclick="closeConfirmAction(false)"
+                class="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 transition active:scale-95 cursor-pointer">
+                Batal
+            </button>
+            <button type="button" id="btnModalConfirmOk" onclick="closeConfirmAction(true)"
+                class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold px-5 py-2.5 rounded-xl shadow-xs transition active:scale-95 flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-trash-can"></i>
+                <span id="modalConfirmOkText">Ya, Hapus</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 9. TOAST NOTIFICATION POP-UP CONTAINER                       -->
+<!-- ============================================================ -->
+<div id="toast"
+    class="no-print fixed bottom-5 right-5 left-5 sm:left-auto transform translate-y-24 opacity-0 transition-all duration-300 bg-gray-900 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center space-x-3 z-50 max-w-sm">
+    <i id="toastIcon" class="fa-solid fa-circle-check text-robbaniGreen text-lg flex-shrink-0"></i>
+    <span id="toastMsg" class="text-xs font-semibold">Notifikasi</span>
+</div>

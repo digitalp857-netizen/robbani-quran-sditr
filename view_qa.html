@@ -1,0 +1,299 @@
+<!-- ======================================================== -->
+<!-- SEKSI: INPUT ASESMEN PENJAMINAN MUTU (QA) AL-QUR'AN      -->
+<!-- SDIT ROBBANI BANJARBARU - 5 INDIKATOR KELULUSAN          -->
+<!-- ======================================================== -->
+<section id="tabQA" class="space-y-4 sm:space-y-6 hidden w-full">
+
+    <!-- Header Banner Menu QA -->
+    <div
+        class="bg-gradient-to-r from-[#005a96] via-robbaniBlue to-[#008be3] p-4 sm:p-5 rounded-2xl text-white shadow-sm border border-blue-400/20 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
+        <div class="flex items-center space-x-3 min-w-0">
+            <div
+                class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-lg sm:text-xl shrink-0 shadow-2xs">
+                <i class="fa-solid fa-award text-amber-300"></i>
+            </div>
+            <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h2 class="text-base sm:text-lg font-black text-white tracking-tight leading-tight">
+                        Input Asesmen Penjaminan Mutu (QA) Al-Qur'an
+                    </h2>
+                    <span
+                        class="bg-amber-400/20 text-amber-200 border border-amber-300/30 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider hidden sm:inline">
+                        Standar Kelulusan Mutu
+                    </span>
+                </div>
+                <p class="text-xs text-blue-100/90 mt-0.5 font-medium leading-relaxed">
+                    Penilaian ketercapaian 5 indikator standar kelulusan Al-Qur'an siswa binaan halaqah
+                </p>
+            </div>
+        </div>
+
+        <!-- Filter Kelas & Bulan serta Tombol Cepat Global -->
+        <div class="flex flex-wrap items-center gap-2 self-start md:self-auto shrink-0">
+            <!-- Filter Kelas Binaan -->
+            <div class="bg-white/10 border border-white/20 rounded-xl px-2.5 py-1 flex items-center gap-1.5">
+                <label for="qaFilterKelasSelect" class="text-[10px] font-bold text-blue-100 uppercase">Kelas:</label>
+                <select id="qaFilterKelasSelect" onchange="onQAKelasChange()"
+                    class="bg-white text-gray-900 font-bold text-xs rounded-lg px-2.5 py-1 outline-none cursor-pointer">
+                    <!-- Diisi via JS -->
+                </select>
+            </div>
+
+            <!-- Filter Bulan Asesmen -->
+            <div class="bg-white/10 border border-white/20 rounded-xl px-2.5 py-1 flex items-center gap-1.5">
+                <label for="qaFilterBulanSelect" class="text-[10px] font-bold text-blue-100 uppercase">Bulan:</label>
+                <select id="qaFilterBulanSelect" onchange="onQABulanChange()"
+                    class="bg-white text-gray-900 font-bold text-xs rounded-lg px-2.5 py-1 outline-none cursor-pointer">
+                    <!-- Diisi via JS -->
+                </select>
+            </div>
+
+            <!-- Tombol Aksi Cepat Global (Set Semua 1 & Set Semua 2) -->
+            <div class="flex items-center gap-1.5 ml-1">
+                <button type="button" onclick="setAllQAGrades(1)"
+                    class="bg-white/20 hover:bg-white/30 text-white font-extrabold text-[11px] px-2.5 py-1.5 rounded-xl transition active:scale-95 shadow-2xs cursor-pointer flex items-center gap-1"
+                    title="Atur seluruh nilai indikator semua siswa ke skor 1 (Proses)">
+                    <i class="fa-solid fa-list-check text-[10px]"></i>
+                    <span>Set Semua 1 (Default)</span>
+                </button>
+                <button type="button" onclick="setAllQAGrades(2)"
+                    class="bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-[11px] px-2.5 py-1.5 rounded-xl transition active:scale-95 shadow-2xs cursor-pointer flex items-center gap-1"
+                    title="Atur seluruh nilai indikator semua siswa ke skor 2 (Tercapai)">
+                    <i class="fa-solid fa-check-double text-[10px]"></i>
+                    <span>Set Semua 2 (Tercapai)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BANNER DINAMIS: MATRIKS TARGET CAPAIAN SESUAI JENJANG -->
+    <div class="bg-white/95 backdrop-blur-sm rounded-2xl card-shadow border border-blue-200 overflow-hidden">
+        <div
+            class="bg-gradient-to-r from-blue-600 via-robbaniBlue to-blue-700 px-4 py-2.5 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-bullseye text-amber-300 text-sm"></i>
+                <h3 id="qaTargetJenjangLabel" class="text-xs sm:text-sm font-black tracking-wide uppercase">
+                    MATRIKS TARGET CAPAIAN QA: JENJANG 3 (KELAS 3)
+                </h3>
+            </div>
+            <span
+                class="text-[10px] font-bold bg-white/15 px-2 py-0.5 rounded-md border border-white/20 hidden sm:inline">
+                Standar Kelulusan SDIT Robbani
+            </span>
+        </div>
+
+        <!-- 5 Kotak Indikator Standar Mutu -->
+        <div class="grid grid-cols-1 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-gray-100 text-xs">
+            <!-- Indikator 1 -->
+            <div class="p-3 sm:p-3.5 space-y-1 bg-blue-50/20">
+                <span class="text-[10px] font-black text-robbaniBlue uppercase tracking-wider block">Indikator 1: Tajwid
+                    &amp; Wafa</span>
+                <p class="text-[11px] text-gray-500 font-semibold leading-tight">Mampu membaca Al-Qur'an dengan
+                    memperhatikan kaidah ilmu tajwid</p>
+                <div class="pt-1.5 border-t border-gray-100">
+                    <span class="text-[9px] font-extrabold uppercase text-gray-400 block">Target Jenjang:</span>
+                    <p id="qaTargetTeks1" class="text-[11px] font-bold text-gray-800 leading-snug">
+                        Mampu menyelesaikan buku belajar Al-Qur'an metode Wafa jilid 5 halaman 44
+                    </p>
+                </div>
+            </div>
+
+            <!-- Indikator 2 -->
+            <div class="p-3 sm:p-3.5 space-y-1">
+                <span class="text-[10px] font-black text-robbaniBlue uppercase tracking-wider block">Indikator 2:
+                    Hafalan Al-Qur'an</span>
+                <p class="text-[11px] text-gray-500 font-semibold leading-tight">Menyelesaikan hafalan Al-Qur'an (Juz 29
+                    dan 30)</p>
+                <div class="pt-1.5 border-t border-gray-100">
+                    <span class="text-[9px] font-extrabold uppercase text-gray-400 block">Target Jenjang:</span>
+                    <p id="qaTargetTeks2" class="text-[11px] font-bold text-gray-800 leading-snug">
+                        Mampu menyelesaikan hafalan Al-Qur'an surah Al-Muthaffifin sampai An-Naba'
+                    </p>
+                </div>
+            </div>
+
+            <!-- Indikator 3 -->
+            <div class="p-3 sm:p-3.5 space-y-1 bg-blue-50/20">
+                <span class="text-[10px] font-black text-robbaniBlue uppercase tracking-wider block">Indikator 3: Khatam
+                    Al-Qur'an</span>
+                <p class="text-[11px] text-gray-500 font-semibold leading-tight">Khatam Al-Qur'an minimal 1 kali</p>
+                <div class="pt-1.5 border-t border-gray-100">
+                    <span class="text-[9px] font-extrabold uppercase text-gray-400 block">Target Jenjang:</span>
+                    <p id="qaTargetTeks3" class="text-[11px] font-bold text-gray-800 leading-snug">-</p>
+                </div>
+            </div>
+
+            <!-- Indikator 4 -->
+            <div class="p-3 sm:p-3.5 space-y-1">
+                <span class="text-[10px] font-black text-robbaniBlue uppercase tracking-wider block">Indikator 4:
+                    Menulis Wafa</span>
+                <p class="text-[11px] text-gray-500 font-semibold leading-tight">Mampu menyelesaikan buku menulis Wafa
+                    jilid 6</p>
+                <div class="pt-1.5 border-t border-gray-100">
+                    <span class="text-[9px] font-extrabold uppercase text-gray-400 block">Target Jenjang:</span>
+                    <p id="qaTargetTeks4" class="text-[11px] font-bold text-gray-800 leading-snug">
+                        Mampu menyelesaikan buku menulis Wafa jilid 3
+                    </p>
+                </div>
+            </div>
+
+            <!-- Indikator 5 -->
+            <div class="p-3 sm:p-3.5 space-y-1 bg-blue-50/20">
+                <span class="text-[10px] font-black text-robbaniBlue uppercase tracking-wider block">Indikator 5: Pesan
+                    &amp; Hikmah</span>
+                <p class="text-[11px] text-gray-500 font-semibold leading-tight">Mampu menyebutkan pesan atau hikmah
+                    dari ayat Al-Qur'an</p>
+                <div class="pt-1.5 border-t border-gray-100">
+                    <span class="text-[9px] font-extrabold uppercase text-gray-400 block">Target Jenjang:</span>
+                    <p id="qaTargetTeks5" class="text-[11px] font-bold text-gray-800 leading-snug">
+                        Menjelaskan hikmah surah Al-Ma'un (tolong-menolong) &amp; Al-Kautsar (bersyukur)
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABEL SISWA ASESMEN QA LENGKAP DENGAN DROPDOWN ISI CEPAT DI HEADER -->
+    <div class="bg-white/95 backdrop-blur-sm rounded-2xl card-shadow overflow-hidden border border-gray-100">
+        <div class="p-3.5 sm:p-4 border-b border-gray-100 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div
+                    class="w-8 h-8 rounded-xl bg-blue-50 text-robbaniBlue flex items-center justify-center font-bold text-sm shadow-2xs">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+                <div>
+                    <h4 class="font-extrabold text-xs sm:text-sm text-gray-900 leading-tight">Daftar Penilaian Siswa
+                        Kelas Binaan</h4>
+                    <p class="text-[10px] text-gray-400">Skor: 0 = Belum Tercapai &bull; 1 = Sedang Berproses &bull; 2 =
+                        Tercapai</p>
+                </div>
+            </div>
+            <span id="qaSiswaCountBadge"
+                class="bg-blue-50 text-robbaniBlue border border-blue-200 font-extrabold text-xs px-2.5 py-1 rounded-xl shadow-2xs tabular-nums">
+                0 Siswa
+            </span>
+        </div>
+
+        <div class="overflow-x-auto sm:overflow-visible">
+            <table class="w-full text-left text-xs border-collapse block md:table">
+                <thead
+                    class="hidden md:table-header-group bg-gray-50 border-b text-gray-700 font-bold uppercase text-[10px]">
+                    <tr>
+                        <th class="p-3 w-10 text-center">No</th>
+                        <th class="p-3">Nama Siswa</th>
+
+                        <!-- INDIKATOR 1 -->
+                        <th class="p-2 sm:p-2.5 text-center w-28 sm:w-32 bg-blue-50/20 border-x border-gray-100">
+                            <div class="space-y-1">
+                                <span
+                                    class="block text-[10px] font-extrabold uppercase tracking-wider text-gray-700">Indikator
+                                    1</span>
+                                <span class="block text-[9px] text-gray-400 font-semibold truncate">Tajwid</span>
+                                <select onchange="quickFillColumnQA(1, this.value)"
+                                    class="w-full bg-white border border-gray-200 text-robbaniBlue font-bold text-[10px] rounded-lg px-1.5 py-1 outline-none cursor-pointer">
+                                    <option value="">Isi Kolom 1...</option>
+                                    <option value="1">Semua 1 (Proses)</option>
+                                    <option value="2">Semua 2 (Tercapai)</option>
+                                    <option value="0">Semua 0 (Belum)</option>
+                                </select>
+                            </div>
+                        </th>
+
+                        <!-- INDIKATOR 2 -->
+                        <th class="p-2 sm:p-2.5 text-center w-28 sm:w-32 border-r border-gray-100">
+                            <div class="space-y-1">
+                                <span
+                                    class="block text-[10px] font-extrabold uppercase tracking-wider text-gray-700">Indikator
+                                    2</span>
+                                <span class="block text-[9px] text-gray-400 font-semibold truncate">Tahfidz</span>
+                                <select onchange="quickFillColumnQA(2, this.value)"
+                                    class="w-full bg-white border border-gray-200 text-robbaniBlue font-bold text-[10px] rounded-lg px-1.5 py-1 outline-none cursor-pointer">
+                                    <option value="">Isi Kolom 2...</option>
+                                    <option value="1">Semua 1 (Proses)</option>
+                                    <option value="2">Semua 2 (Tercapai)</option>
+                                    <option value="0">Semua 0 (Belum)</option>
+                                </select>
+                            </div>
+                        </th>
+
+                        <!-- INDIKATOR 3 (KHATAM) -->
+                        <th class="p-2 sm:p-2.5 text-center w-28 sm:w-32 bg-blue-50/20 border-r border-gray-100">
+                            <div class="space-y-1">
+                                <span
+                                    class="block text-[10px] font-extrabold uppercase tracking-wider text-gray-700">Indikator
+                                    3</span>
+                                <span class="block text-[9px] text-gray-400 font-semibold truncate">Khatam</span>
+                                <select onchange="quickFillColumnQA(3, this.value)"
+                                    class="w-full bg-white border border-gray-200 text-robbaniBlue font-bold text-[10px] rounded-lg px-1.5 py-1 outline-none cursor-pointer">
+                                    <option value="">Isi Kolom 3...</option>
+                                    <option value="1">Semua 1 (Proses)</option>
+                                    <option value="2">Semua 2 (Tercapai)</option>
+                                    <option value="0">Semua 0 (Belum)</option>
+                                </select>
+                            </div>
+                        </th>
+
+                        <!-- INDIKATOR 4 -->
+                        <th class="p-2 sm:p-2.5 text-center w-28 sm:w-32 border-r border-gray-100">
+                            <div class="space-y-1">
+                                <span
+                                    class="block text-[10px] font-extrabold uppercase tracking-wider text-gray-700">Indikator
+                                    4</span>
+                                <span class="block text-[9px] text-gray-400 font-semibold truncate">Menulis</span>
+                                <select onchange="quickFillColumnQA(4, this.value)"
+                                    class="w-full bg-white border border-gray-200 text-robbaniBlue font-bold text-[10px] rounded-lg px-1.5 py-1 outline-none cursor-pointer">
+                                    <option value="">Isi Kolom 4...</option>
+                                    <option value="1">Semua 1 (Proses)</option>
+                                    <option value="2">Semua 2 (Tercapai)</option>
+                                    <option value="0">Semua 0 (Belum)</option>
+                                </select>
+                            </div>
+                        </th>
+
+                        <!-- INDIKATOR 5 -->
+                        <th class="p-2 sm:p-2.5 text-center w-28 sm:w-32 bg-blue-50/20 border-r border-gray-100">
+                            <div class="space-y-1">
+                                <span
+                                    class="block text-[10px] font-extrabold uppercase tracking-wider text-gray-700">Indikator
+                                    5</span>
+                                <span class="block text-[9px] text-gray-400 font-semibold truncate">Hikmah</span>
+                                <select onchange="quickFillColumnQA(5, this.value)"
+                                    class="w-full bg-white border border-gray-200 text-robbaniBlue font-bold text-[10px] rounded-lg px-1.5 py-1 outline-none cursor-pointer">
+                                    <option value="">Isi Kolom 5...</option>
+                                    <option value="1">Semua 1 (Proses)</option>
+                                    <option value="2">Semua 2 (Tercapai)</option>
+                                    <option value="0">Semua 0 (Belum)</option>
+                                </select>
+                            </div>
+                        </th>
+
+                        <th class="p-3 text-center w-24">Total Skor</th>
+                    </tr>
+                </thead>
+                <tbody id="tableQABody"
+                    class="block md:table-row-group divide-y md:divide-y-0 p-2.5 md:p-0 text-gray-700">
+                    <tr>
+                        <td colspan="8" class="p-6 text-center text-gray-400 font-medium block md:table-cell">
+                            Silakan pilih kelas terlebih dahulu untuk memuat siswa binaan Anda.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tombol Simpan Penilaian QA -->
+        <div
+            class="p-4 bg-gray-50 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="text-[11px] text-gray-500 font-medium text-center sm:text-left">
+                <i class="fa-solid fa-circle-info text-robbaniBlue mr-1"></i>
+                Nilai disimpan ke basis data Sheet <strong>Data_QA</strong> untuk periode bulan terpilih.
+            </div>
+            <button type="button" id="btnSaveQABatch" onclick="submitQABatch()"
+                class="w-full sm:w-auto bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold text-xs sm:text-sm px-6 py-2.5 rounded-xl transition active:scale-95 shadow-md flex items-center justify-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-floppy-disk text-base"></i>
+                <span>Simpan Penilaian QA</span>
+            </button>
+        </div>
+    </div>
+
+</section>

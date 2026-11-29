@@ -1,0 +1,6 @@
+**/**
+!appsscript.json
+!*.gs
+!*.html
+preview_app.html
+public/**

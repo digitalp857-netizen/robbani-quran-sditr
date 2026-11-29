@@ -1,0 +1,1149 @@
+<script>
+    /**
+     * ============================================================================
+     * SDIT ROBBANI BANJARBARU - SISTEM INTEGRASI MONITORING & JURNAL HARIAN
+     * File: js_harian.html (MODUL JS 2: OPERASIONAL HARIAN SISWA & PENGAJAR)
+     * Assistant: 🤖 ZettBOT 3.2 by Zettbos
+     * Robustness & Anti-Hanging Optimized:
+     *   - Resilient Teacher & Class Resolution (ID & Name 2-way Match)
+     *   - Fast Dashboard, Presensi, Jurnal & Rekap Capaian Hydration
+     * ============================================================================
+     */
+
+    var currentCapaianMode = 'all'; // 'all', 'wafa', 'tahfidz'
+    var selectedKelasCapaian = '';
+    var selectedKelasCapaianNama = '';
+
+    function getTodayDateStringClient() {
+        var now = new Date();
+        var year = now.getFullYear();
+        var month = String(now.getMonth() + 1).padStart(2, '0');
+        var day = String(now.getDate()).padStart(2, '0');
+        return year + '-' + month + '-' + day;
+    }
+
+    function formatClassClientDisplay(str) {
+        if (!str) return '-';
+        var s = String(str).trim();
+        var lower = s.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (lower === '3' || lower === 'k3a' || lower === '3a' || lower === 'kelas3' || lower === 'kelas3a') return 'Kelas 3';
+        if (lower === '1a' || lower === 'k1a' || lower === 'kelas1a') return 'Kelas 1 A';
+        if (lower === '1b' || lower === 'k1b' || lower === 'kelas1b') return 'Kelas 1 B';
+        if (lower === '2a' || lower === 'k2a' || lower === 'kelas2a') return 'Kelas 2 A';
+        if (lower === '2b' || lower === 'k2b' || lower === 'kelas2b') return 'Kelas 2 B';
+        return /^kelas/i.test(s) ? s : ('Kelas ' + s);
+    }
+
+    function normGuruKeyClient(str) {
+        if (!str) return '';
+        return String(str).toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function resolveGuruIdClient(str) {
+        if (!str) return '';
+        var raw = String(str).trim();
+        var norm = normGuruKeyClient(raw);
+
+        if (/^g\d{3}$/.test(norm)) return 'G-' + norm.substring(1).toUpperCase();
+        if (/^g-\d{3}$/i.test(raw)) return raw.toUpperCase();
+
+        if (norm.indexOf('azmal') !== -1) return 'G-001';
+        if (norm.indexOf('harist') !== -1) return 'G-002';
+        if (norm.indexOf('shufa') !== -1) return 'G-003';
+        if (norm.indexOf('duratul') !== -1) return 'G-004';
+
+        return raw;
+    }
+
+    function canonicalClassClient(str) {
+        if (!str) return '';
+        var s = String(str).trim().toLowerCase();
+        s = s.replace(/^kelas\s*/i, '');
+        s = s.replace(/^k[-_\s]*/i, '');
+        s = s.replace(/[^a-z0-9]/g, '');
+        if (s === '3a' || s === 'k3a' || s === '3') return '3';
+        return s;
+    }
+
+    function getActiveDailyGuruId() {
+        if (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin') {
+            var selDailyGuru = document.getElementById('dailyFilterGuruAdmin');
+            var valGuru = selDailyGuru ? selDailyGuru.value : '';
+            if (!valGuru || valGuru === 'Semua') {
+                return currentUser.idGuru || resolveGuruIdClient(currentUser.nama) || 'G-001';
+            }
+            return resolveGuruIdClient(valGuru);
+        } else {
+            return (typeof currentUser !== 'undefined' && currentUser && currentUser.idGuru) ? currentUser.idGuru : (resolveGuruIdClient(currentUser ? currentUser.nama : '') || 'G-001');
+        }
+    }
+
+    function getOperationalDailyGuruId() {
+        if (typeof currentUser === 'undefined' || !currentUser) return 'G-001';
+        if (currentUser.role === 'admin') {
+            var selDailyGuru = document.getElementById('dailyFilterGuruAdmin');
+            if (selDailyGuru && selDailyGuru.value && selDailyGuru.value !== 'Semua') {
+                return resolveGuruIdClient(selDailyGuru.value);
+            }
+        }
+        return currentUser.idGuru || resolveGuruIdClient(currentUser.nama) || 'G-001';
+    }
+
+    function getActiveDailyGuruName() {
+        if (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin') {
+            var selDailyGuru = document.getElementById('dailyFilterGuruAdmin');
+            if (selDailyGuru && selDailyGuru.selectedIndex >= 0 && selDailyGuru.options[selDailyGuru.selectedIndex] && selDailyGuru.value !== 'Semua') {
+                return selDailyGuru.options[selDailyGuru.selectedIndex].text;
+            }
+            return currentUser.nama || 'Muhammad Azmal Mushaffa, S.Pd., M.M.';
+        } else {
+            return (typeof currentUser !== 'undefined' && currentUser && currentUser.nama) ? currentUser.nama : 'Guru Pengajar';
+        }
+    }
+
+    /**
+     * Helper Pencocokan Fleksibel Siswa Binaan:
+     * Menjamin akun guru/admin dapat membaca siswa binaan tanpa false-negative
+     */
+    function isStudentOwnedByTeacherClient(studentObj, targetGuruRaw) {
+        if (!studentObj) return false;
+        if (!targetGuruRaw || targetGuruRaw === 'Semua') return true;
+
+        var targetId = resolveGuruIdClient(targetGuruRaw);
+        var targetNorm = normGuruKeyClient(targetGuruRaw);
+
+        var sIdGuru = resolveGuruIdClient(studentObj.idGuru || '');
+        var sNamaGuruId = resolveGuruIdClient(studentObj.namaGuru || '');
+        var sNormNama = normGuruKeyClient(studentObj.namaGuru || studentObj.idGuru || '');
+
+        if (targetId && (sIdGuru === targetId || sNamaGuruId === targetId)) {
+            return true;
+        }
+        if (targetNorm && sNormNama && (sNormNama.indexOf(targetNorm) !== -1 || targetNorm.indexOf(sNormNama) !== -1)) {
+            return true;
+        }
+        return false;
+    }
+
+    /* ========================================================================== */
+    /* 1. KONTROLER DASHBOARD HARIAN                                             */
+    /* ========================================================================== */
+
+    function onDailyAdminGroupChange() {
+        if (typeof syncKelasSelectForTeacher === 'function') {
+            syncKelasSelectForTeacher('dailyFilterKelas', getActiveDailyGuruId(), 'pilih');
+        }
+        loadDailyDashboard();
+    }
+    function onDailyFilterKelasChange() { loadDailyDashboard(); }
+
+    function loadDailyDashboard() {
+        var idGuru = getActiveDailyGuruId();
+        var guruNama = getActiveDailyGuruName();
+        var selKelas = document.getElementById('dailyFilterKelas');
+        var idKelas = selKelas ? selKelas.value : '';
+
+        var labelGroup = document.getElementById('dashDailyGroupLabel');
+        var kelasText = (selKelas && selKelas.selectedIndex >= 0 && selKelas.value) ? selKelas.options[selKelas.selectedIndex].text : '';
+
+        if (!idKelas) {
+            var elMurajaah = document.getElementById('dashMurajaah');
+            var elMurajaahPrev = document.getElementById('dashMurajaahSebelumnya');
+            var elTotalSiswa = document.getElementById('dashDailyTotalSiswa');
+            var elJurnalCount = document.getElementById('dashDailyJurnalToday');
+            var elJurnalStatus = document.getElementById('dashDailyJurnalStatus');
+
+            if (elMurajaah) elMurajaah.innerText = 'Al-Fatihah';
+            if (elMurajaahPrev) elMurajaahPrev.innerText = '-';
+            if (elTotalSiswa) elTotalSiswa.innerText = '0';
+            if (elJurnalCount) elJurnalCount.innerText = '0';
+            if (labelGroup) labelGroup.innerText = 'Silakan pilih kelas terlebih dahulu';
+            if (elJurnalStatus) elJurnalStatus.innerText = 'Pilih kelas binaan Anda pada filter';
+
+            renderDailyRankingCharts([], []);
+            renderDailyRecentTable([], []);
+            return;
+        }
+
+        var elMurajaahLoading = document.getElementById('dashMurajaah');
+        if (elMurajaahLoading) elMurajaahLoading.innerText = 'Memuat...';
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            var dailyDashDone = false;
+            var dailyDashTimer = setTimeout(function () {
+                if (!dailyDashDone) {
+                    dailyDashDone = true;
+                    showToast('Server membutuhkan waktu terlalu lama. Pastikan berkas harian.gs sudah tersimpan & di-deploy.', 'error');
+                    renderDailyDashboard({ murajaahHariIni: 'Al-Fatihah', totalSiswa: 0, todayJurnalCount: 0, wafaRanking: [], tahfidzRanking: [] }, guruNama, kelasText);
+                }
+            }, 15000);
+
+            try {
+                var runner = google.script.run
+                    .withSuccessHandler(function (res) {
+                        if (dailyDashDone) return;
+                        dailyDashDone = true;
+                        clearTimeout(dailyDashTimer);
+                        if (res && res.status === 'success') {
+                            renderDailyDashboard(res, guruNama, kelasText);
+                        } else {
+                            showToast('Gagal memuat dashboard harian: ' + (res ? res.message : ''), 'error');
+                            renderDailyDashboard({ murajaahHariIni: 'Al-Fatihah', totalSiswa: 0, todayJurnalCount: 0, wafaRanking: [], tahfidzRanking: [] }, guruNama, kelasText);
+                        }
+                    })
+                    .withFailureHandler(function (err) {
+                        if (dailyDashDone) return;
+                        dailyDashDone = true;
+                        clearTimeout(dailyDashTimer);
+                        showToast('Koneksi dashboard harian gagal: ' + (err ? err.toString() : 'Unknown error'), 'error');
+                        renderDailyDashboard({ murajaahHariIni: 'Al-Fatihah', totalSiswa: 0, todayJurnalCount: 0, wafaRanking: [], tahfidzRanking: [] }, guruNama, kelasText);
+                    });
+
+                if (typeof runner.getDailyDashboardData !== 'function') {
+                    throw new Error('Fungsi server getDailyDashboardData tidak ditemukan. Pastikan file harian.gs sudah terpasang di Google Apps Script & di-Deploy ulang.');
+                }
+                runner.getDailyDashboardData(idGuru, idKelas);
+            } catch (invokeErr) {
+                if (!dailyDashDone) {
+                    dailyDashDone = true;
+                    clearTimeout(dailyDashTimer);
+                    showToast('Modul Harian (harian.gs) belum aktif: ' + invokeErr.message, 'error');
+                    renderDailyDashboard({ murajaahHariIni: 'Al-Fatihah', totalSiswa: 0, todayJurnalCount: 0, wafaRanking: [], tahfidzRanking: [] }, guruNama, kelasText);
+                }
+            }
+        } else {
+            // Sandbox / Preview
+            renderDailyDashboard({
+                murajaahHariIni: 'Al-Fatihah',
+                murajaahSebelumnya: '-',
+                totalSiswa: 19,
+                todayJurnalCount: 1,
+                isKhatamSiklus: false,
+                wafaRanking: [{ id: 'S-001', nama: 'Faiq Rahmat', kelas: 'Kelas 3', score: 3015, display: 'Jilid 3 Hal. 15' }],
+                tahfidzRanking: [{ id: 'S-001', nama: 'Faiq Rahmat', kelas: 'Kelas 3', score: 1005, display: 'An-Naba\' (1-5)' }]
+            }, guruNama, kelasText);
+        }
+    }
+
+    function renderDailyDashboard(res, guruNama, kelasText) {
+        if (!res) return;
+
+        var elMurajaah = document.getElementById('dashMurajaah');
+        var elMurajaahPrev = document.getElementById('dashMurajaahSebelumnya');
+        var elTotalSiswa = document.getElementById('dashDailyTotalSiswa');
+        var elJurnalCount = document.getElementById('dashDailyJurnalToday');
+        var elJurnalStatus = document.getElementById('dashDailyJurnalStatus');
+        var badgeKhatam = document.getElementById('dashKhatamBadge');
+        var labelGroup = document.getElementById('dashDailyGroupLabel');
+
+        if (elMurajaah) elMurajaah.innerText = res.murajaahHariIni || 'Al-Fatihah';
+        if (elMurajaahPrev) elMurajaahPrev.innerText = res.murajaahSebelumnya || '-';
+        if (elTotalSiswa) elTotalSiswa.innerText = res.totalSiswa || 0;
+        if (elJurnalCount) elJurnalCount.innerText = res.todayJurnalCount || 0;
+
+        if (labelGroup) {
+            var displaySub = guruNama ? ('Kelompok ' + guruNama) : 'Kelompok Pengajar';
+            if (kelasText) displaySub += ' (' + kelasText + ')';
+            labelGroup.innerText = displaySub;
+            labelGroup.title = displaySub;
+        }
+
+        if (elJurnalStatus) {
+            elJurnalStatus.innerText = (res.todayJurnalCount > 0) ? 'Jurnal hari ini telah terisi' : 'Belum ada sesi hari ini';
+        }
+
+        if (badgeKhatam) {
+            if (res.isKhatamSiklus) badgeKhatam.classList.remove('hidden');
+            else badgeKhatam.classList.add('hidden');
+        }
+
+        renderDailyRankingCharts(res.wafaRanking || [], res.tahfidzRanking || []);
+        renderDailyRecentTable(res.wafaRanking || [], res.tahfidzRanking || []);
+    }
+
+    function formatChartStudentName(nama, maxLen) {
+        if (!nama) return '-';
+        var clean = String(nama).trim();
+        var limit = maxLen || 15;
+        if (clean.length <= limit) return clean;
+        return clean.substring(0, limit).trim() + '...';
+    }
+
+    function renderDailyRankingCharts(wafaRank, tahfidzRank) {
+        var isCompactCanvas = (window.innerWidth < 1100);
+        var rightPadWafa = isCompactCanvas ? 114 : 134;
+        var rightPadTahfidz = isCompactCanvas ? 108 : 125;
+        var fontSizeTick = isCompactCanvas ? 10 : 11;
+        var fontSizeValue = 'bold 10px "Plus Jakarta Sans", sans-serif';
+
+        var cW = document.getElementById('chartWafaDaily');
+        if (cW) {
+            if (chartWafaDaily) chartWafaDaily.destroy();
+            var topW = (wafaRank || []).slice(0, 15);
+            var countW = topW.length;
+            var targetHeightW = Math.max(countW * 38 + 24, 260);
+            if (cW.parentElement) {
+                cW.parentElement.style.height = targetHeightW + 'px';
+                cW.parentElement.style.maxHeight = '480px';
+            }
+
+            var maxScoreW = 100;
+            topW.forEach(function (s) { if (s.score > maxScoreW) maxScoreW = s.score; });
+            var maxAxisW = maxScoreW * 1.35;
+
+            var labelPluginWafa = {
+                id: 'wafaBarPositionLabel',
+                afterDatasetsDraw: function (chart) {
+                    var ctx = chart.ctx;
+                    var meta = chart.getDatasetMeta(0);
+                    if (!meta || !meta.data) return;
+                    meta.data.forEach(function (bar, index) {
+                        var item = topW[index];
+                        if (!item || !item.display) return;
+                        var barX = (typeof bar.x !== 'undefined') ? bar.x : (bar._model ? bar._model.x : 0);
+                        var barY = (typeof bar.y !== 'undefined') ? bar.y : (bar._model ? bar._model.y : 0);
+                        ctx.save();
+                        ctx.font = fontSizeValue;
+                        ctx.fillStyle = '#1e293b';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(item.display, barX + 6, barY);
+                        ctx.restore();
+                    });
+                }
+            };
+
+            chartWafaDaily = new Chart(cW.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: topW.map(function (s) { return formatChartStudentName(s.nama); }),
+                    datasets: [{
+                        data: topW.map(function (s) { return s.score; }),
+                        backgroundColor: '#8EC63F',
+                        borderRadius: 6,
+                        barThickness: 16,
+                        maxBarThickness: 18
+                    }]
+                },
+                plugins: [labelPluginWafa],
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 8, bottom: 8, left: 6, right: rightPadWafa } },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: function (ctxList) { return ctxList && ctxList.length ? topW[ctxList[0].dataIndex].nama : ''; },
+                                label: function (ctx) { return ' Posisi Setoran: ' + topW[ctx.dataIndex].display; }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { display: false, grid: { display: false }, max: maxAxisW },
+                        y: {
+                            grid: { display: false },
+                            ticks: {
+                                autoSkip: false,
+                                crossAlign: 'far',
+                                font: { size: fontSizeTick, weight: 'bold' },
+                                color: '#334155'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        var cT = document.getElementById('chartTahfidzDaily');
+        if (cT) {
+            if (chartTahfidzDaily) chartTahfidzDaily.destroy();
+            var topT = (tahfidzRank || []).slice(0, 15);
+            var countT = topT.length;
+            var targetHeightT = Math.max(countT * 38 + 24, 260);
+            if (cT.parentElement) {
+                cT.parentElement.style.height = targetHeightT + 'px';
+                cT.parentElement.style.maxHeight = '480px';
+            }
+
+            var maxScoreT = 100;
+            topT.forEach(function (s) { if (s.score > maxScoreT) maxScoreT = s.score; });
+            var maxAxisT = maxScoreT * 1.35;
+
+            var labelPluginTahfidz = {
+                id: 'tahfidzBarPositionLabel',
+                afterDatasetsDraw: function (chart) {
+                    var ctx = chart.ctx;
+                    var meta = chart.getDatasetMeta(0);
+                    if (!meta || !meta.data) return;
+                    meta.data.forEach(function (bar, index) {
+                        var item = topT[index];
+                        if (!item || !item.display) return;
+                        var barX = (typeof bar.x !== 'undefined') ? bar.x : (bar._model ? bar._model.x : 0);
+                        var barY = (typeof bar.y !== 'undefined') ? bar.y : (bar._model ? bar._model.y : 0);
+                        ctx.save();
+                        ctx.font = fontSizeValue;
+                        ctx.fillStyle = '#1e293b';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(item.display, barX + 6, barY);
+                        ctx.restore();
+                    });
+                }
+            };
+
+            chartTahfidzDaily = new Chart(cT.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: topT.map(function (s) { return formatChartStudentName(s.nama); }),
+                    datasets: [{
+                        data: topT.map(function (s) { return s.score; }),
+                        backgroundColor: '#0077C5',
+                        borderRadius: 6,
+                        barThickness: 16,
+                        maxBarThickness: 18
+                    }]
+                },
+                plugins: [labelPluginTahfidz],
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 8, bottom: 8, left: 6, right: rightPadTahfidz } },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: function (ctxList) { return ctxList && ctxList.length ? topT[ctxList[0].dataIndex].nama : ''; },
+                                label: function (ctx) { return ' Posisi Hafalan: ' + topT[ctx.dataIndex].display; }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { display: false, grid: { display: false }, max: maxAxisT },
+                        y: {
+                            grid: { display: false },
+                            ticks: {
+                                autoSkip: false,
+                                crossAlign: 'far',
+                                font: { size: fontSizeTick, weight: 'bold' },
+                                color: '#334155'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    function renderDailyRecentTable(wafaRank, tahfidzRank) {
+        var tbody = document.getElementById('tbodyDailyRecentCapaian');
+        if (!tbody) return;
+        var selKelas = document.getElementById('dailyFilterKelas');
+        if (!selKelas || !selKelas.value) {
+            tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">Silakan pilih kelas pada filter di atas untuk memuat data aktivitas siswa.</td></tr>';
+            return;
+        }
+        if (!wafaRank || wafaRank.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">Belum ada catatan setoran harian terkini pada kelompok kelas ini.</td></tr>';
+            return;
+        }
+        var todayStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+        var html = '';
+        wafaRank.slice(0, 8).forEach(function (s) {
+            var tItem = tahfidzRank ? tahfidzRank.find(function (t) { return t.id === s.id; }) : null;
+            var tDisplay = tItem ? tItem.display : 'Belum Setor';
+            html += '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row p-3 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b">' +
+                '<td class="p-2.5 sm:p-3 text-[11px] sm:text-xs text-gray-500 block sm:table-cell flex items-center justify-between sm:table-cell"><span>' + todayStr + '</span><span class="sm:hidden bg-blue-50 text-robbaniBlue font-bold text-[10px] px-2 py-0.5 rounded-lg border border-blue-200">Kelas ' + s.kelas + '</span></td>' +
+                '<td class="p-2.5 sm:p-3 font-bold text-gray-900 block sm:table-cell text-xs sm:text-sm">' + s.nama + '</td>' +
+                '<td class="p-2.5 sm:p-3 text-center text-gray-600 hidden sm:table-cell">' + s.kelas + '</td>' +
+                '<td class="p-2.5 sm:p-3 text-emerald-800 font-bold block sm:table-cell flex items-center justify-between sm:table-cell"><span class="flex items-center gap-1.5"><span class="sm:hidden text-gray-400 font-bold uppercase text-[9px]">Wafa:</span>' + s.display + '</span><span class="sm:hidden bg-green-100 text-green-800 font-bold px-2 py-0.5 rounded text-[10px]">B</span></td>' +
+                '<td class="p-2.5 sm:p-3 text-center hidden sm:table-cell"><span class="bg-green-100 text-green-800 font-bold px-2 py-0.5 rounded text-[11px]">B</span></td>' +
+                '<td class="p-2.5 sm:p-3 text-blue-800 font-bold block sm:table-cell flex items-center justify-between sm:table-cell"><span class="flex items-center gap-1.5"><span class="sm:hidden text-gray-400 font-bold uppercase text-[9px]">Tahfidz:</span>' + tDisplay + '</span><span class="sm:hidden bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded text-[10px]">B</span></td>' +
+                '<td class="p-2.5 sm:p-3 text-center hidden sm:table-cell"><span class="bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded text-[11px]">B</span></td>' +
+                '<td class="p-2.5 sm:p-3 text-gray-500 text-[11px] block sm:table-cell"><span class="sm:hidden text-gray-400 font-bold uppercase text-[9px] mr-1">Catatan:</span>Aktif tartil talaqqi</td>' +
+                '</tr>';
+        });
+        tbody.innerHTML = html;
+    }
+
+    /* ========================================================================== */
+    /* 2. KONTROLER PRESENSI SISWA HARIAN                                         */
+    /* ========================================================================== */
+
+    function initPresensiTab() {
+        var tgl = document.getElementById('presensiTanggal');
+        if (tgl && !tgl.value) tgl.value = getTodayDateStringClient();
+        renderPresensiSiswaList();
+    }
+
+    function renderPresensiSiswaList() {
+        var selK = document.getElementById('presensiKelasSelect');
+        var tglInput = document.getElementById('presensiTanggal');
+        var tbody = document.getElementById('tablePresensiBody');
+        if (!selK || !tbody) return;
+        var kelas = selK.value;
+        var tgl = tglInput ? tglInput.value : getTodayDateStringClient();
+        if (!kelas) {
+            tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">Silakan pilih kelas terlebih dahulu untuk memuat siswa.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-400 font-medium block sm:table-cell"><i class="fa-solid fa-spinner fa-spin text-robbaniBlue"></i> Memeriksa data presensi siswa...</td></tr>';
+        var idGuru = getOperationalDailyGuruId();
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            var presensiDone = false;
+            var presensiTimer = setTimeout(function () {
+                if (!presensiDone) {
+                    presensiDone = true;
+                    displayPresensiRows([], kelas);
+                }
+            }, 15000);
+
+            try {
+                var pRunner = google.script.run
+                    .withSuccessHandler(function (res) {
+                        if (presensiDone) return;
+                        presensiDone = true;
+                        clearTimeout(presensiTimer);
+                        displayPresensiRows(res ? res.data : [], kelas);
+                    })
+                    .withFailureHandler(function (err) {
+                        if (presensiDone) return;
+                        presensiDone = true;
+                        clearTimeout(presensiTimer);
+                        displayPresensiRows([], kelas);
+                    });
+
+                if (typeof pRunner.getSiswaTidakHadir !== 'function') {
+                    throw new Error('Fungsi getSiswaTidakHadir (harian.gs) tidak ditemukan di server.');
+                }
+                pRunner.getSiswaTidakHadir(kelas, tgl, idGuru);
+            } catch (pErr) {
+                if (!presensiDone) {
+                    presensiDone = true;
+                    clearTimeout(presensiTimer);
+                    showToast('Catatan Presensi: ' + pErr.message + ' Memuat daftar siswa langsung...', 'error');
+                    displayPresensiRows([], kelas);
+                }
+            }
+        } else {
+            displayPresensiRows([], kelas);
+        }
+    }
+
+    function displayPresensiRows(tidakHadirList, kelas) {
+        var tbody = document.getElementById('tablePresensiBody');
+        if (!tbody) return;
+        var idGuru = getOperationalDailyGuruId();
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (!res) {
+                        tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">Tidak ada data siswa ditemukan.</td></tr>';
+                        return;
+                    }
+                    var rawList = (res.members && res.members.length > 0) ? res.members : (res.candidates || []);
+                    var members = rawList.filter(function (s) {
+                        var matchK = (canonicalClassClient(s.idKelas) === canonicalClassClient(kelas) || s.idKelas === kelas || String(s.idKelas || '').indexOf(kelas) !== -1);
+                        return matchK && isStudentOwnedByTeacherClient(s, idGuru);
+                    });
+
+                    // Fallback jika mode supervisi admin
+                    if (members.length === 0 && rawList.length > 0) {
+                        members = rawList.filter(function (s) {
+                            return (canonicalClassClient(s.idKelas) === canonicalClassClient(kelas) || s.idKelas === kelas);
+                        });
+                    }
+
+                    if (members.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-amber-800 bg-amber-50/60 font-semibold block sm:table-cell">Tidak ada siswa yang terdaftar di kelas ini.</td></tr>';
+                        return;
+                    }
+                    members.sort(function (a, b) { return (a.namaSiswa || '').localeCompare(b.namaSiswa || '', 'id', { sensitivity: 'base' }); });
+                    var mapStatus = {};
+                    (tidakHadirList || []).forEach(function (th) { mapStatus[th.idSiswa] = th; });
+
+                    var html = '';
+                    members.forEach(function (s, idx) {
+                        var curTh = mapStatus[s.idSiswa];
+                        var status = curTh ? curTh.status : 'Hadir';
+                        var ket = curTh ? curTh.keterangan : '';
+                        html += '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row p-3.5 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b" data-siswa-id="' + s.idSiswa + '">' +
+                            '<td class="p-3 text-center font-bold text-gray-500 hidden sm:table-cell">' + (idx + 1) + '</td>' +
+                            '<td class="p-2.5 sm:p-3 font-bold text-gray-800 block sm:table-cell">' + s.namaSiswa + '</td>' +
+                            '<td class="p-2.5 sm:p-3 text-center block sm:table-cell">' +
+                            '<div class="grid grid-cols-4 w-full sm:w-auto sm:inline-flex rounded-xl p-0.5 bg-gray-100 border border-gray-200">' +
+                            '<button type="button" onclick="setRowAttendance(this, \'Hadir\')" class="py-1.5 px-2 text-xs font-bold rounded-lg transition ' + (status === 'Hadir' ? 'bg-emerald-600 text-white shadow-2xs' : 'text-gray-600') + '">Hadir</button>' +
+                            '<button type="button" onclick="setRowAttendance(this, \'Sakit\')" class="py-1.5 px-2 text-xs font-bold rounded-lg transition ' + (status === 'Sakit' ? 'bg-amber-600 text-white shadow-2xs' : 'text-gray-600') + '">Sakit</button>' +
+                            '<button type="button" onclick="setRowAttendance(this, \'Izin\')" class="py-1.5 px-2 text-xs font-bold rounded-lg transition ' + (status === 'Izin' ? 'bg-blue-600 text-white shadow-2xs' : 'text-gray-600') + '">Izin</button>' +
+                            '<button type="button" onclick="setRowAttendance(this, \'Alpa\')" class="py-1.5 px-2 text-xs font-bold rounded-lg transition ' + (status === 'Alpa' ? 'bg-rose-600 text-white shadow-2xs' : 'text-gray-600') + '">Alpa</button>' +
+                            '</div>' +
+                            '<input type="hidden" class="input-row-status" value="' + status + '">' +
+                            '</td>' +
+                            '<td class="p-2.5 sm:p-3 block sm:table-cell"><input type="text" class="input-row-ket w-full border border-gray-200 rounded-xl px-3 py-1.5 text-xs bg-gray-50/50 outline-none" placeholder="Alasan..." value="' + (ket || '') + '"></td>' +
+                            '</tr>';
+                    });
+                    tbody.innerHTML = html;
+                })
+                .withFailureHandler(function (err) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-rose-600 font-semibold block sm:table-cell">Gagal memuat presensi: ' + err.toString() + '</td></tr>';
+                })
+                .getKelompokBelajarData(idGuru, kelas);
+        }
+    }
+
+    function setRowAttendance(btn, status) {
+        var row = btn.closest('tr');
+        if (!row) return;
+        row.querySelector('.input-row-status').value = status;
+        row.querySelectorAll('button').forEach(function (b) {
+            b.className = 'py-1.5 px-2 text-xs font-bold rounded-lg transition text-gray-600 hover:text-gray-900';
+        });
+        if (status === 'Hadir') btn.className = 'py-1.5 px-2 text-xs font-bold rounded-lg transition bg-emerald-600 text-white shadow-2xs';
+        else if (status === 'Sakit') btn.className = 'py-1.5 px-2 text-xs font-bold rounded-lg transition bg-amber-600 text-white shadow-2xs';
+        else if (status === 'Izin') btn.className = 'py-1.5 px-2 text-xs font-bold rounded-lg transition bg-blue-600 text-white shadow-2xs';
+        else if (status === 'Alpa') btn.className = 'py-1.5 px-2 text-xs font-bold rounded-lg transition bg-rose-600 text-white shadow-2xs';
+    }
+
+    function setAllAttendance(status) {
+        var idxMap = { 'Hadir': 0, 'Sakit': 1, 'Izin': 2, 'Alpa': 3 };
+        var targetIdx = idxMap[status] || 0;
+        document.querySelectorAll('#tablePresensiBody tr[data-siswa-id]').forEach(function (r) {
+            var btns = r.querySelectorAll('button');
+            if (btns && btns[targetIdx]) setRowAttendance(btns[targetIdx], status);
+        });
+    }
+
+    function submitPresensiBatch() {
+        var selK = document.getElementById('presensiKelasSelect');
+        var tgl = document.getElementById('presensiTanggal').value;
+        var rows = document.querySelectorAll('#tablePresensiBody tr[data-siswa-id]');
+        if (!selK || !selK.value || !tgl || rows.length === 0) {
+            showToast('Pilih kelas dan tanggal presensi.', 'error');
+            return;
+        }
+        var idGuru = getOperationalDailyGuruId();
+        var payloadList = [];
+        rows.forEach(function (r) {
+            payloadList.push({
+                tanggal: tgl,
+                idSiswa: r.getAttribute('data-siswa-id'),
+                status: r.querySelector('.input-row-status').value,
+                keterangan: r.querySelector('.input-row-ket').value,
+                kelas: selK.value,
+                idGuru: idGuru
+            });
+        });
+
+        var btn = document.getElementById('btnSavePresensi');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+        }
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> <span>Simpan Presensi Kelas</span>';
+                    }
+                    showToast(res.message || 'Presensi disimpan!', 'success');
+                    var qBtn = document.getElementById('btnQuickNavJurnal');
+                    if (qBtn) qBtn.classList.remove('hidden');
+                })
+                .withFailureHandler(function (err) {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> <span>Simpan Presensi Kelas</span>';
+                    }
+                    showToast('Gagal menyimpan presensi: ' + err.toString(), 'error');
+                })
+                .savePresensiBatch(payloadList, idGuru, selK.value);
+        }
+    }
+
+    function quickNavigateToJurnal() {
+        var selPresensiK = document.getElementById('presensiKelasSelect');
+        var tglPresensi = document.getElementById('presensiTanggal');
+        switchTab('jurnal');
+        if (selPresensiK && selPresensiK.value) {
+            var selJurnalK = document.getElementById('jurnalKelas');
+            if (selJurnalK) {
+                selJurnalK.value = selPresensiK.value;
+                onJurnalKelasChange();
+            }
+        }
+        if (tglPresensi && tglPresensi.value) {
+            var tglJurnal = document.getElementById('jurnalTanggal');
+            if (tglJurnal) tglJurnal.value = tglPresensi.value;
+        }
+    }
+
+    /* ========================================================================== */
+    /* 3. KONTROLER JURNAL MENGAJAR                                              */
+    /* ========================================================================== */
+
+    function initJurnalTab() {
+        var tgl = document.getElementById('jurnalTanggal');
+        if (tgl && !tgl.value) tgl.value = getTodayDateStringClient();
+        initSurahSelectionMenu();
+        populateJurnalTahfidzSurahDropdown();
+        renderJurnalJamOptions();
+        loadJurnalTable(1);
+    }
+
+    function populateJurnalTahfidzSurahDropdown() {
+        var listSurah = [
+            'Al-Fatihah', 'An-Nas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Masad', 'An-Nasr',
+            'Al-Kafirun', 'Al-Kautsar', 'Al-Ma\'un', 'Quraisy', 'Al-Fil', 'Al-Humazah',
+            'Al-\'Asr', 'At-Takatsur', 'Al-Qari\'ah', 'Al-\'Adiyat', 'Az-Zalzalah',
+            'Al-Bayyinah', 'Al-Qadr', 'Al-\'Alaq', 'At-Tin', 'Asy-Syarh', 'Ad-Duha',
+            'Al-Lail', 'Asy-Syams', 'Al-Balad', 'Al-Fajr', 'Al-Ghasyiyah', 'Al-A\'la',
+            'At-Tariq', 'Al-Buruj', 'Al-Insyiqaq', 'Al-Muthaffifin', 'Al-Infithar',
+            'At-Takwir', '\'Abasa', 'An-Nazi\'at', 'An-Naba\''
+        ];
+
+        var selJ = document.getElementById('jurnalTahfidzSurah');
+        if (selJ && selJ.options.length <= 1) {
+            var html = '<option value="">-- Pilih --</option>';
+            listSurah.forEach(function (s) { html += '<option value="' + s + '">' + s + '</option>'; });
+            selJ.innerHTML = html;
+        }
+
+        var selCap = document.getElementById('capaianTahfidzSurah');
+        if (selCap && selCap.options.length <= 1) {
+            var htmlC = '<option value="">-- Pilih Surah --</option>';
+            listSurah.forEach(function (s) { htmlC += '<option value="' + s + '">' + s + '</option>'; });
+            selCap.innerHTML = htmlC;
+        }
+    }
+
+    function setSurahSelectValueFlexible(selEl, targetSurah) {
+        if (!selEl || !targetSurah) return;
+        var raw = String(targetSurah).trim();
+        if (!raw || raw === '-') return;
+
+        for (var i = 0; i < selEl.options.length; i++) {
+            if (selEl.options[i].value === raw) {
+                selEl.value = raw;
+                return;
+            }
+        }
+
+        var cleanTarget = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!cleanTarget) return;
+
+        for (var j = 0; j < selEl.options.length; j++) {
+            var optVal = selEl.options[j].value;
+            var cleanOpt = String(optVal || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (cleanOpt === cleanTarget) {
+                selEl.value = optVal;
+                return;
+            }
+        }
+
+        var optExtra = document.createElement('option');
+        optExtra.value = raw;
+        optExtra.text = raw;
+        selEl.appendChild(optExtra);
+        selEl.value = raw;
+    }
+
+    function renderJurnalJamOptions() {
+        var selJam = document.getElementById('jurnalJamNgajar');
+        var selKelas = document.getElementById('jurnalKelas');
+        var tglInput = document.getElementById('jurnalTanggal');
+        if (!selJam) return;
+        var idGuru = getOperationalDailyGuruId();
+        var kelas = selKelas ? selKelas.value : '';
+        var hari = getIndoDayNameFromDate(tglInput ? tglInput.value : '');
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (res && res.options && res.options.length > 0) {
+                        var html = '<option value="">-- Pilih Jam / Sesi --</option>';
+                        res.options.forEach(function (o) { html += '<option value="' + o.value + '">' + o.label + '</option>'; });
+                        selJam.innerHTML = html;
+                        if (res.autoMatchedJam) selJam.value = res.autoMatchedJam;
+                    } else {
+                        selJam.innerHTML = '<option value="07:30 - 08:40">07:30 - 08:40 (Default)</option><option value="08:40 - 09:50">08:40 - 09:50</option><option value="10:15 - 11:25">10:15 - 11:25</option>';
+                    }
+                })
+                .getJamMengajarOptions(idGuru, kelas, hari);
+        }
+    }
+
+    function getIndoDayNameFromDate(dtStr) {
+        if (!dtStr) return '';
+        var d = new Date(dtStr);
+        var days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        return isNaN(d.getTime()) ? '' : days[d.getDay()];
+    }
+
+    function onJurnalKelasChange() {
+        syncSiswaTidakHadir();
+        renderJurnalJamOptions();
+        checkLastJurnalKelas();
+    }
+
+    function checkLastJurnalKelas() {
+        var selK = document.getElementById('jurnalKelas');
+        var box = document.getElementById('infoJurnalTerakhirKelas');
+        if (!selK || !selK.value || !box) {
+            if (box) box.classList.add('hidden');
+            return;
+        }
+        var idGuru = getOperationalDailyGuruId();
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (res && res.status === 'success' && res.data) {
+                        var d = res.data;
+                        var safeJson = JSON.stringify(d).replace(/'/g, "&#39;");
+                        box.innerHTML = '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
+                            '<div><i class="fa-solid fa-clock-rotate-left text-emerald-600 mr-1.5"></i><strong>Jurnal Terakhir (' + d.tanggal + '):</strong> Muraja\'ah: <span class="font-bold">' + (d.murajaah || '-') + '</span> &bull; Wafa: <span class="font-bold">' + (d.wafaJilid || '-') + ' Hal. ' + (d.wafaHalaman || '-') + '</span> &bull; Tahfidz: <span class="font-bold">' + (d.tahfidzSurah || '-') + ' (' + (d.tahfidzAyat || '-') + ')</span></div>' +
+                            '<button type="button" onclick=\'applyLanjutanJurnalAuto(' + safeJson + ')\' class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] px-3 py-1 rounded-lg transition active:scale-95 shrink-0 cursor-pointer flex items-center gap-1"><i class="fa-solid fa-play text-[9px]"></i> Gunakan Lanjutan</button>' +
+                            '</div>';
+                        box.classList.remove('hidden');
+                    } else {
+                        box.classList.add('hidden');
+                    }
+                })
+                .getLastJurnalByKelas(selK.value, idGuru);
+        }
+    }
+
+    function applyLanjutanJurnalAuto(last) {
+        if (!last) return;
+        if (last.wafaJilid) document.getElementById('jurnalWafaJilid').value = last.wafaJilid;
+        if (last.wafaHalaman) document.getElementById('jurnalWafaHalaman').value = calculateNextWafaPage(last.wafaHalaman);
+        if (last.tahfidzJuz) document.getElementById('jurnalTahfidzJuz').value = last.tahfidzJuz;
+        if (last.tahfidzSurah) {
+            populateJurnalTahfidzSurahDropdown();
+            setSurahSelectValueFlexible(document.getElementById('jurnalTahfidzSurah'), last.tahfidzSurah);
+        }
+        if (last.tahfidzAyat) document.getElementById('jurnalTahfidzAyat').value = last.tahfidzAyat;
+        showToast('Materi lanjutan jurnal diterapkan!', 'info');
+    }
+
+    function syncSiswaTidakHadir() {
+        var selK = document.getElementById('jurnalKelas');
+        var tgl = document.getElementById('jurnalTanggal');
+        var txt = document.getElementById('textSiswaAbsen');
+        var panel = document.getElementById('panelAksiAbsen');
+        var stat = document.getElementById('textStatKehadiran');
+        var hidAbsen = document.getElementById('jurnalSiswaAbsenHidden');
+        var hidFull = document.getElementById('jurnalFullSummaryHidden');
+
+        if (!selK || !selK.value || !tgl || !tgl.value) {
+            if (txt) txt.innerText = 'Pilih kelas dan tanggal untuk memeriksa siswa tidak hadir.';
+            if (panel) panel.classList.add('hidden');
+            return;
+        }
+
+        var idGuru = getOperationalDailyGuruId();
+        if (txt) txt.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-robbaniBlue"></i> Memeriksa presensi kelas...';
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            var syncDone = false;
+            var syncTimer = setTimeout(function () {
+                if (!syncDone) {
+                    syncDone = true;
+                    if (txt) txt.innerHTML = '<span class="text-amber-700 font-semibold">Pemeriksaan presensi timeout. Klik Cek Presensi atau pastikan harian.gs terpasang.</span>';
+                }
+            }, 15000);
+
+            try {
+                var sRunner = google.script.run
+                    .withSuccessHandler(function (res) {
+                        if (syncDone) return;
+                        syncDone = true;
+                        clearTimeout(syncTimer);
+                        if (res && res.status === 'success') {
+                            var list = res.data || [];
+                            if (list.length === 0) {
+                                if (txt) txt.innerHTML = '<span class="text-emerald-700 font-bold"><i class="fa-solid fa-circle-check"></i> Semua Siswa Hadir</span>';
+                                if (hidAbsen) hidAbsen.value = 'Nihil (Semua Hadir)';
+                            } else {
+                                var names = list.map(function (x) { return x.namaSiswa + ' (' + x.status + ')'; }).join(', ');
+                                if (txt) txt.innerHTML = '<span class="text-rose-700 font-bold">Tidak Hadir:</span> ' + names;
+                                if (hidAbsen) hidAbsen.value = names;
+                            }
+                            if (stat) stat.innerText = res.statText || res.fullSummary || '';
+                            if (hidFull) hidFull.value = res.fullSummary || '';
+                            if (panel) {
+                                panel.classList.remove('hidden');
+                                panel.classList.add('flex');
+                            }
+                        } else {
+                            if (txt) txt.innerHTML = '<span class="text-rose-600 font-semibold">Gagal memuat presensi: ' + (res ? res.message : 'Respon kosong') + '</span>';
+                        }
+                    })
+                    .withFailureHandler(function (err) {
+                        if (syncDone) return;
+                        syncDone = true;
+                        clearTimeout(syncTimer);
+                        if (txt) txt.innerHTML = '<span class="text-rose-600 font-semibold">Gagal memeriksa presensi: ' + (err ? err.toString() : 'Error') + '</span>';
+                    });
+
+                if (typeof sRunner.getSiswaTidakHadir !== 'function') {
+                    throw new Error('Fungsi getSiswaTidakHadir (harian.gs) tidak ditemukan di server.');
+                }
+                sRunner.getSiswaTidakHadir(selK.value, tgl.value, idGuru);
+            } catch (syncErr) {
+                if (!syncDone) {
+                    syncDone = true;
+                    clearTimeout(syncTimer);
+                    if (txt) txt.innerHTML = '<span class="text-rose-600 font-semibold">Modul harian.gs belum aktif: ' + syncErr.message + '</span>';
+                }
+            }
+        }
+    }
+
+    function sisipAbsenKeCatatan() {
+        var hidAbsen = document.getElementById('jurnalSiswaAbsenHidden');
+        var cat = document.getElementById('jurnalCatatan');
+        if (!cat || !hidAbsen) return;
+        var info = 'Presensi: ' + (hidAbsen.value || 'Semua Hadir') + '. ';
+        cat.value = cat.value ? (cat.value + ' | ' + info) : info;
+    }
+
+    function initSurahSelectionMenu() {
+        var container = document.getElementById('multiSelectOptionsList');
+        if (!container) return;
+        var daftarSurah = [
+            'Al-Fatihah', 'An-Nas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Masad', 'An-Nasr',
+            'Al-Kafirun', 'Al-Kautsar', 'Al-Ma\'un', 'Quraisy', 'Al-Fil', 'Al-Humazah',
+            'Al-\'Asr', 'At-Takatsur', 'Al-Qari\'ah', 'Al-\'Adiyat', 'Az-Zalzalah',
+            'Al-Bayyinah', 'Al-Qadr', 'Al-\'Alaq', 'At-Tin', 'Asy-Syarh', 'Ad-Duha',
+            'Al-Lail', 'Asy-Syams', 'Al-Balad', 'Al-Fajr', 'Al-Ghasyiyah', 'Al-A\'la',
+            'At-Tariq', 'Al-Buruj', 'Al-Insyiqaq', 'Al-Muthaffifin', 'Al-Infithar',
+            'At-Takwir', '\'Abasa', 'An-Nazi\'at', 'An-Naba\''
+        ];
+
+        var html = '';
+        daftarSurah.forEach(function (s) {
+            var safeS = s.replace(/'/g, "\\'");
+            html += '<button type="button" data-surah="' + s + '" onclick="toggleSurahItem(\'' + safeS + '\')" class="surah-option-btn text-left px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-emerald-50 transition cursor-pointer truncate">' + s + '</button>';
+        });
+        container.innerHTML = html;
+        populateJurnalTahfidzSurahDropdown();
+    }
+
+    function toggleMultiSelectMurajaahDropdown() {
+        var menu = document.getElementById('multiSelectMurajaahMenu');
+        if (menu) menu.classList.toggle('hidden');
+    }
+
+    function toggleSurahItem(surahName) {
+        var idx = selectedSurahList.indexOf(surahName);
+        if (idx === -1) selectedSurahList.push(surahName);
+        else selectedSurahList.splice(idx, 1);
+        renderSelectedSurahTags();
+    }
+
+    function renderSelectedSurahTags() {
+        var tagBox = document.getElementById('selectedSurahTags');
+        var hiddenInput = document.getElementById('jurnalSurahMurajaah');
+        var countTxt = document.getElementById('textTotalSurahTerpilih');
+
+        if (hiddenInput) hiddenInput.value = selectedSurahList.join(', ');
+        if (countTxt) countTxt.innerText = selectedSurahList.length + ' surah dipilih';
+
+        if (tagBox) {
+            if (selectedSurahList.length === 0) {
+                tagBox.innerHTML = '<span class="text-gray-400">-- Klik untuk pilih satu/beberapa surah --</span>';
+            } else {
+                var html = '';
+                selectedSurahList.forEach(function (s) {
+                    var safeS = s.replace(/'/g, "\\'");
+                    html += '<span class="surah-tag" onclick="event.stopPropagation(); toggleSurahItem(\'' + safeS + '\')">' + s + ' <i class="fa-solid fa-xmark text-[10px]"></i></span>';
+                });
+                tagBox.innerHTML = html;
+            }
+        }
+
+        document.querySelectorAll('.surah-option-btn').forEach(function (btn) {
+            var sName = btn.getAttribute('data-surah');
+            if (selectedSurahList.indexOf(sName) !== -1) {
+                btn.className = 'surah-option-btn text-left px-2.5 py-1.5 rounded-lg border border-emerald-500 bg-emerald-100 text-emerald-900 text-xs font-bold transition cursor-pointer truncate';
+            } else {
+                btn.className = 'surah-option-btn text-left px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-emerald-50 transition cursor-pointer truncate';
+            }
+        });
+    }
+
+    function resetMultiSelectMurajaah() {
+        selectedSurahList = [];
+        renderSelectedSurahTags();
+    }
+
+    function filterMultiSelectSurah(query) {
+        var q = String(query || '').toLowerCase().trim();
+        document.querySelectorAll('.surah-option-btn').forEach(function (btn) {
+            var sName = String(btn.getAttribute('data-surah') || '').toLowerCase();
+            btn.style.display = (!q || sName.indexOf(q) !== -1) ? 'block' : 'none';
+        });
+    }
+
+    function submitJurnal() {
+        var editId = document.getElementById('editJurnalId').value;
+        var payload = {
+            id: editId,
+            tanggal: document.getElementById('jurnalTanggal').value,
+            kelas: document.getElementById('jurnalKelas').value,
+            jamNgajar: document.getElementById('jurnalJamNgajar').value,
+            surahMurajaah: document.getElementById('jurnalSurahMurajaah').value || (selectedSurahList.join(', ')),
+            wafaJilid: document.getElementById('jurnalWafaJilid').value,
+            wafaHalaman: document.getElementById('jurnalWafaHalaman').value,
+            tahfidzJuz: document.getElementById('jurnalTahfidzJuz').value,
+            tahfidzSurah: document.getElementById('jurnalTahfidzSurah').value,
+            tahfidzAyat: document.getElementById('jurnalTahfidzAyat').value,
+            siswaAbsen: document.getElementById('jurnalSiswaAbsenHidden').value || '-',
+            catatan: document.getElementById('jurnalCatatan').value,
+            idGuru: getOperationalDailyGuruId()
+        };
+
+        var btn = document.getElementById('btnSubmitJurnal');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+        }
+
+        var action = editId ? 'updateJurnal' : 'saveJurnal';
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fa-solid fa-floppy-disk text-sm"></i> <span>Simpan Jurnal Mengajar</span>';
+                    }
+                    if (res && res.status === 'success') {
+                        showToast(res.message || 'Jurnal berhasil disimpan!', 'success');
+                        cancelEditJurnal();
+                        loadJurnalTable(1);
+                        if (typeof loadDailyDashboard === 'function') loadDailyDashboard();
+                    } else {
+                        showToast('Gagal menyimpan jurnal: ' + (res ? res.message : ''), 'error');
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fa-solid fa-floppy-disk text-sm"></i> <span>Simpan Jurnal Mengajar</span>';
+                    }
+                    showToast('Error: ' + err.toString(), 'error');
+                })[action](payload);
+        }
+    }
+
+    function loadJurnalTable(page) {
+        var tbody = document.getElementById('tableRiwayatJurnalBody');
+        if (!tbody) return;
+        var filterK = document.getElementById('filterJurnalKelas') ? document.getElementById('filterJurnalKelas').value : '';
+        var idGuru = getOperationalDailyGuruId();
+
+        tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-gray-400 font-medium block sm:table-cell"><i class="fa-solid fa-spinner fa-spin text-robbaniBlue"></i> Memuat riwayat jurnal...</td></tr>';
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            var jurnalDone = false;
+            var jurnalTimer = setTimeout(function () {
+                if (!jurnalDone) {
+                    jurnalDone = true;
+                    tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-amber-700 font-semibold block sm:table-cell">Server terlalu lama merespons. Pastikan file harian.gs sudah tersimpan & di-deploy ulang.</td></tr>';
+                }
+            }, 15000);
+
+            try {
+                var jRunner = google.script.run
+                    .withSuccessHandler(function (res) {
+                        if (jurnalDone) return;
+                        jurnalDone = true;
+                        clearTimeout(jurnalTimer);
+                        if (res && res.status === 'error') {
+                            tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-rose-500 font-semibold block sm:table-cell">Gagal memuat jurnal: ' + (res.message || 'Kesalahan server') + '</td></tr>';
+                            return;
+                        }
+                        var list = (res && res.data) ? res.data : [];
+                        if (list.length === 0) {
+                            tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">Belum ada riwayat jurnal mengajar.</td></tr>';
+                            return;
+                        }
+                        var html = '';
+                        list.forEach(function (r) {
+                            var safeJson = JSON.stringify(r).replace(/'/g, "&#39;");
+                            html += '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row p-3 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b">' +
+                                '<td class="p-2.5 sm:p-3 text-gray-600 block sm:table-cell">' + r.tanggal + '</td>' +
+                                '<td class="p-2.5 sm:p-3 font-bold text-gray-900 block sm:table-cell">' + r.kelas + '</td>' +
+                                '<td class="p-2.5 sm:p-3 text-gray-600 block sm:table-cell">' + r.jam + '</td>' +
+                                '<td class="p-2.5 sm:p-3 text-emerald-800 font-semibold block sm:table-cell">' + r.murajaah + '</td>' +
+                                '<td class="p-2.5 sm:p-3 font-semibold text-gray-800 block sm:table-cell">' + r.wafa + '</td>' +
+                                '<td class="p-2.5 sm:p-3 font-semibold text-blue-800 block sm:table-cell">' + r.tahfidz + '</td>' +
+                                '<td class="p-2.5 sm:p-3 text-gray-600 block sm:table-cell">' + r.siswaAbsen + '</td>' +
+                                '<td class="p-2.5 sm:p-3 text-gray-600 block sm:table-cell">' + r.catatan + '</td>' +
+                                '<td class="p-2.5 sm:p-3 text-center block sm:table-cell">' +
+                                '<button type="button" onclick=\'editJurnalRow(' + safeJson + ')\' class="p-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg font-bold text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>' +
+                                '</td>' +
+                                '</tr>';
+                        });
+                        tbody.innerHTML = html;
+                    })
+                    .withFailureHandler(function (err) {
+                        if (jurnalDone) return;
+                        jurnalDone = true;
+                        clearTimeout(jurnalTimer);
+                        tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-rose-500 font-medium block sm:table-cell">Gagal memuat jurnal: ' + (err ? err.toString() : 'Error') + '</td></tr>';
+                    });
+
+                if (typeof jRunner.getJurnalPagination !== 'function') {
+                    throw new Error('Fungsi getJurnalPagination (harian.gs) tidak ditemukan di server.');
+                }
+                jRunner.getJurnalPagination(page || 1, 15, filterK, '', idGuru, '');
+            } catch (jErr) {
+                if (!jurnalDone) {
+                    jurnalDone = true;
+                    clearTimeout(jurnalTimer);
+                    tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-rose-600 font-semibold block sm:table-cell">Modul Jurnal (harian.gs) belum terpasang di server: ' + jErr.message + '</td></tr>';
+                }
+            }
+        }
+    }
+
+    function editJurnalRow(row) {
+        document.getElementById('editJurnalId').value = row.id;
+        document.getElementById('jurnalTanggal').value = row.tanggal;
+        document.getElementById('jurnalKelas').value = canonicalClassClient(row.kelas) || row.kelas;
+        renderJurnalJamOptions();
+        setTimeout(function () {
+            document.getElementById('jurnalJamNgajar').value = row.jam;
+        }, 300);
+
+        selectedSurahList = row.murajaah && row.murajaah !== '-' ? row.murajaah.split(',').map(function (s) { return s.trim(); }) : [];
+        renderSelectedSurahTags();
+
+        if (row.wafaJilid) document.getElementById('jurnalWafaJilid').value = row.wafaJilid;
+        document.getElementById('jurnalWafaHalaman').value = row.wafaHalaman || '';
+        if (row.tahfidzJuz) document.getElementById('jurnalTahfidzJuz').value = row.tahfidzJuz;
+        populateJurnalTahfidzSurahDropdown();
+        if (row.tahfidzSurah) setSurahSelectValueFlexible(document.getElementById('jurnalTahfidzSurah'), row.tahfidzSurah);
+        document.getElementById('jurnalTahfidzAyat').value = row.tahfidzAyat || '';
+        document.getElementById('jurnalCatatan').value = (row.catatan && row.catatan !== '-') ? row.catatan : '';
+
+        document.getElementById('bannerEditJurnal').classList.remove('hidden');
+        document.getElementById('textEditJurnalInfo').innerText = row.kelas + ' (' + row.tanggal + ')';
+        document.getElementById('cardFormJurnal').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cancelEditJurnal() {
+        document.getElementById('editJurnalId').value = '';
+        document.getElementById('bannerEditJurnal').classList.add('hidden');
+        document.getElementById('jurnalWafaHalaman').value = '';
+        document.getElementById('jurnalTahfidzAyat').value = '';
+        document.getElementById('jurnalCatatan').value = '';
+        resetMultiSelectMurajaah();
+    }
+
+</script>

@@ -1,0 +1,1691 @@
+<!-- ======================================================== -->
+<!-- SEKSI: RAPORT AL-QUR'AN & TAHFIDZ (METODE WAFA - F4)     -->
+<!-- SDIT ROBBANI BANJARBARU - FORMAT RESMI KURIKULUM         -->
+<!-- ======================================================== -->
+<section id="tabRaport" class="space-y-4 sm:space-y-6 hidden w-full">
+
+    <!-- 1. HEADER BANNER UTAMA RAPORT (DENGAN 3 SUB-TAB NAVIGASI) -->
+    <div id="raportHeaderBanner"
+        class="no-print bg-gradient-to-r from-[#005a96] via-robbaniBlue to-[#008be3] p-4 sm:p-5 rounded-2xl text-white shadow-sm border border-blue-400/20 flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
+        <div class="flex items-center space-x-3 min-w-0">
+            <div
+                class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-lg sm:text-xl shrink-0 shadow-2xs">
+                <i class="fa-solid fa-file-invoice text-rose-300"></i>
+            </div>
+            <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h2 class="text-base sm:text-lg font-black text-white tracking-tight leading-tight">
+                        Raport Pembelajaran Al-Qur'an &amp; Tahfidz
+                    </h2>
+                    <span
+                        class="bg-rose-500/25 text-rose-100 border border-rose-300/30 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider hidden sm:inline">
+                        Standar Cetak F4
+                    </span>
+                </div>
+                <p class="text-xs text-blue-100/90 mt-0.5 font-medium leading-relaxed">
+                    Input nilai per siswa / cepat, papan rekapan kelengkapan nilai, serta pencetakan lembar rapor F4
+                    resmi SDIT Robbani
+                </p>
+            </div>
+        </div>
+
+        <!-- Pilihan 3 Sub-Tab Navigasi Terpadu -->
+        <div
+            class="grid grid-cols-3 xl:inline-flex rounded-xl p-1 bg-white/15 border border-white/20 w-full xl:w-auto shrink-0 shadow-2xs gap-1 xl:gap-0">
+            <button type="button" id="btnSubTabRaportInput" onclick="switchRaportSubTab('input')"
+                class="px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-black transition active:scale-95 cursor-pointer flex items-center justify-center gap-1 sm:gap-1.5 bg-white text-robbaniBlue shadow-2xs">
+                <i class="fa-solid fa-pen-to-square text-xs"></i>
+                <span class="sm:hidden">1. Input</span>
+                <span class="hidden sm:inline">1. Input Nilai</span>
+            </button>
+            <button type="button" id="btnSubTabRaportRekap" onclick="switchRaportSubTab('rekap')"
+                class="px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-white hover:bg-white/10 transition active:scale-95 cursor-pointer flex items-center justify-center gap-1 sm:gap-1.5">
+                <i class="fa-solid fa-table-list text-xs"></i>
+                <span class="sm:hidden">2. Rekap</span>
+                <span class="hidden sm:inline">2. Rekapan Nilai</span>
+            </button>
+            <button type="button" id="btnSubTabRaportPreview" onclick="switchRaportSubTab('preview')"
+                class="px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-white hover:bg-white/10 transition active:scale-95 cursor-pointer flex items-center justify-center gap-1 sm:gap-1.5">
+                <i class="fa-solid fa-print text-xs"></i>
+                <span class="sm:hidden">3. Cetak</span>
+                <span class="hidden sm:inline">3. Cetak Rapor F4</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. BILAH FILTER KELAS, GURU, SEMESTER & TAHUN AJARAN -->
+    <div id="raportFilterBar"
+        class="no-print bg-white/95 backdrop-blur-sm p-3.5 sm:p-4 rounded-2xl card-shadow border border-gray-100 flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
+        <div class="flex items-center space-x-2.5 text-robbaniBlue font-black text-xs sm:text-sm shrink-0">
+            <div class="w-8 h-8 rounded-xl bg-blue-50 flex items-center justify-center text-robbaniBlue border border-blue-100 shadow-2xs">
+                <i class="fa-solid fa-sliders"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="tracking-tight text-gray-900 font-extrabold">Filter Data Raport</span>
+                    <span id="raportFilterRoleHint"
+                        class="hidden text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md font-bold border border-amber-200">
+                        Akun Terkunci
+                    </span>
+                </div>
+                <p class="text-[10.5px] font-medium text-gray-400">Pilih periode semester, tahun ajaran, rombel &amp; guru binaan</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 w-full xl:w-auto">
+            <!-- Filter Semester -->
+            <div class="flex flex-col gap-1">
+                <label for="raportFilterSemester" class="text-[10px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1">
+                    <i class="fa-solid fa-calendar-week text-robbaniBlue text-[9px]"></i> Semester:
+                </label>
+                <select id="raportFilterSemester" onchange="onRaportFilterChange()"
+                    class="border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/70 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue cursor-pointer">
+                    <option value="Ganjil">Semester Ganjil</option>
+                    <option value="Genap" selected>Semester Genap</option>
+                </select>
+            </div>
+
+            <!-- Filter Tahun Pelajaran (5 Tahun Ke Depan) -->
+            <div class="flex flex-col gap-1">
+                <label for="raportFilterTahunAjaran" class="text-[10px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1">
+                    <i class="fa-regular fa-calendar text-robbaniBlue text-[9px]"></i> Tahun Ajaran:
+                </label>
+                <select id="raportFilterTahunAjaran" onchange="onRaportFilterChange()"
+                    class="border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/70 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue cursor-pointer">
+                    <option value="2024/2025">2024/2025</option>
+                    <option value="2025/2026" selected>2025/2026</option>
+                    <option value="2026/2027">2026/2027</option>
+                    <option value="2027/2028">2027/2028</option>
+                    <option value="2028/2029">2028/2029</option>
+                    <option value="2029/2030">2029/2030</option>
+                    <option value="2030/2031">2030/2031</option>
+                </select>
+            </div>
+
+            <!-- Filter Kelas / Jenjang -->
+            <div class="flex flex-col gap-1">
+                <label id="lblRaportFilterKelas" for="raportFilterKelas" class="text-[10px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1">
+                    <i class="fa-solid fa-chalkboard-user text-robbaniBlue text-[9px]"></i> <span id="lblRaportFilterKelasText">Jenjang:</span>
+                </label>
+                <select id="raportFilterKelas" onchange="onRaportFilterChange()"
+                    class="border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/70 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue cursor-pointer">
+                    <!-- Diisi otomatis via JS -->
+                </select>
+            </div>
+
+            <!-- Filter Guru Pengajar -->
+            <div class="flex flex-col gap-1">
+                <label for="raportFilterGuru" class="text-[10px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1">
+                    <i class="fa-solid fa-user-tie text-robbaniBlue text-[9px]"></i> Pengajar:
+                </label>
+                <select id="raportFilterGuru" onchange="onRaportFilterChange()"
+                    class="border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/70 font-semibold text-gray-700 outline-none focus:ring-2 focus:ring-robbaniBlue cursor-pointer">
+                    <!-- Diisi otomatis via JS -->
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- SUB-TAB 1: FORMULIR INPUT NILAI (PER SISWA & ISI CEPAT)  -->
+    <!-- ======================================================== -->
+    <div id="subTabRaportInput" class="no-print space-y-4 w-full">
+
+        <!-- Bilah Pilihan Mode Input Nilai & Info Target -->
+        <div
+            class="bg-white/95 backdrop-blur-sm p-3 sm:p-4 rounded-2xl card-shadow border border-gray-100 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full lg:w-auto">
+                <span class="text-[10.5px] sm:text-xs font-bold text-gray-500 uppercase tracking-wider shrink-0">Metode Pengisian:</span>
+                <div class="grid grid-cols-2 lg:inline-flex rounded-xl p-1 bg-gray-100 border border-gray-200 w-full lg:w-auto gap-1 lg:gap-0">
+                    <button type="button" id="btnInputModePerSiswa" onclick="switchRaportInputMode('perSiswa')"
+                        class="px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs font-black transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 bg-white text-robbaniBlue shadow-2xs">
+                        <i class="fa-solid fa-user-pen"></i>
+                        <span class="sm:hidden">Per Siswa</span>
+                        <span class="hidden sm:inline">Mode Per Siswa (Kartu Lega)</span>
+                    </button>
+                    <button type="button" id="btnInputModeQuickFill" onclick="switchRaportInputMode('quickFill')"
+                        class="px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:text-gray-900 transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-bolt"></i>
+                        <span class="sm:hidden">Isi Cepat</span>
+                        <span class="hidden sm:inline">Mode Pengisian Cepat (Quick Fill)</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[11px] text-gray-500 font-medium shrink-0">Target Surah:</span>
+                <span id="raportInfoTargetSurahText"
+                    class="text-[11px] sm:text-xs font-extrabold text-robbaniBlue bg-blue-50 px-2.5 py-1 rounded-xl border border-blue-200 truncate">
+                    Q.S. Al-Ghasyiah s.d. Q.S. Al-Infithar
+                </span>
+            </div>
+        </div>
+
+        <!-- -------------------------------------------------------- -->
+        <!-- METODE A: FORMULIR INPUT PER SISWA (KARTU SANGAT LEGA)   -->
+        <!-- -------------------------------------------------------- -->
+        <div id="panelInputPerSiswa" class="space-y-4">
+
+            <!-- Navigasi Pemilih Siswa Aktif -->
+            <div
+                class="bg-white/95 backdrop-blur-sm p-3.5 sm:p-4 rounded-2xl card-shadow border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                    <div
+                        class="w-10 h-10 rounded-2xl bg-blue-50 text-robbaniBlue flex items-center justify-center text-lg font-black shrink-0">
+                        <i class="fa-solid fa-user-graduate"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                            <label for="selInputPerSiswa" class="text-[10px] font-bold uppercase text-gray-400">Pilih
+                                Siswa:</label>
+                            <button type="button" onclick="openModalCurrentStudentNis()"
+                                class="text-robbaniBlue hover:underline text-[11px] font-bold flex items-center gap-1 cursor-pointer">
+                                <i class="fa-solid fa-id-card"></i> Edit NIS/NISN
+                            </button>
+                        </div>
+                        <select id="selInputPerSiswa" onchange="onPerSiswaSelectChange()"
+                            class="w-full border border-gray-200 rounded-xl px-3 py-2 md:py-1.5 text-base md:text-sm bg-white font-extrabold text-gray-900 outline-none focus:ring-2 focus:ring-robbaniBlue cursor-pointer mt-0.5 min-h-[44px] md:min-h-[40px] lg:min-h-0">
+                            <!-- Diisi otomatis via JS -->
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                    <button type="button" onclick="pullMonthlyCapaianCurrentStudent()"
+                        class="px-3 py-2 md:py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold transition active:scale-95 cursor-pointer flex items-center gap-1.5 shadow-2xs min-h-[40px] lg:min-h-0"
+                        title="Tarik capaian Wafa &amp; Tahfidz dari monitoring bulanan terakhir siswa ini">
+                        <i class="fa-solid fa-arrows-rotate text-xs text-robbaniGreenDark"></i>
+                        <span class="hidden sm:inline">Tarik Capaian Bulanan Siswa</span>
+                        <span class="sm:hidden">Tarik Bulanan</span>
+                    </button>
+                    <span id="textPerSiswaCounter"
+                        class="bg-blue-50 text-robbaniBlue font-extrabold text-xs px-3 py-2 rounded-xl tabular-nums border border-blue-200">
+                        Siswa 1 dari 1
+                    </span>
+                    <div class="inline-flex rounded-xl p-0.5 bg-gray-100 border border-gray-200">
+                        <button type="button" onclick="prevPerSiswa()"
+                            class="p-2.5 md:p-2 text-xs font-bold rounded-lg hover:bg-white text-gray-700 transition active:scale-95 cursor-pointer min-w-[38px]"
+                            title="Siswa Sebelumnya">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <button type="button" onclick="nextPerSiswa()"
+                            class="p-2.5 md:p-2 text-xs font-bold rounded-lg hover:bg-white text-gray-700 transition active:scale-95 cursor-pointer min-w-[38px]"
+                            title="Siswa Selanjutnya">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grid 2 Kolom (Laptop & Tablet Landscape berdampingan; Tablet Portrait & HP 1 kolom lega anti-sempit) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+                <!-- KOTAK 1: PENILAIAN AL-QUR'AN (WAFA) -->
+                <div
+                    class="bg-white/95 backdrop-blur-sm p-4 sm:p-5 rounded-2xl card-shadow border border-emerald-100 space-y-4">
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                        <div class="flex items-center gap-2">
+                            <div
+                                class="w-8 h-8 rounded-xl bg-emerald-100 text-robbaniGreen flex items-center justify-center font-bold text-sm shrink-0">
+                                <i class="fa-solid fa-book-open"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-gray-900">Penilaian Al-Qur'an (Wafa)
+                                </h4>
+                                <p class="text-[10px] text-gray-400">Jilid, nilai harian, dan 4 aspek ulangan</p>
+                            </div>
+                        </div>
+                        <!-- Kotak Nilai Rapor Biru Robbani Otomatis -->
+                        <div class="text-right">
+                            <span class="text-[9px] font-bold text-robbaniBlue uppercase block">Rapor Wafa</span>
+                            <span id="perSiswaNilaiRaporWafa"
+                                class="font-black text-base text-white bg-robbaniBlue px-3 py-1 rounded-xl border border-blue-900 tabular-nums shadow-2xs inline-block mt-0.5">
+                                -
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Input Jilid, Halaman & Nilai Harian -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        <div class="col-span-2 sm:col-span-1">
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Jilid Wafa</label>
+                            <select id="perSiswaWafaJilid" onchange="onPerSiswaInputChange()"
+                                class="w-full border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
+                                <option value="Wafa 1">Wafa 1</option>
+                                <option value="Wafa 2">Wafa 2</option>
+                                <option value="Wafa 3">Wafa 3</option>
+                                <option value="Wafa 4">Wafa 4</option>
+                                <option value="Wafa 5">Wafa 5</option>
+                                <option value="Tajwid">Tajwid</option>
+                                <option value="Ghorib">Ghorib</option>
+                            </select>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase">Halaman</label>
+                                <button type="button" onclick="toggleHalamanDrill('perSiswaWafaHal')"
+                                    class="text-[9.5px] font-black text-robbaniBlue bg-blue-50 hover:bg-blue-100 border border-blue-200 px-1.5 py-0.2 rounded cursor-pointer transition active:scale-95 shadow-2xs"
+                                    title="Tambah atau hapus kata Drill">
+                                    + Drill
+                                </button>
+                            </div>
+                            <input type="text" id="perSiswaWafaHal" oninput="onPerSiswaInputChange()"
+                                placeholder="misal: 44"
+                                class="w-full border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-gray-50/50 font-bold text-center tabular-nums outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Nilai Harian</label>
+                            <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" id="perSiswaWafaHarian"
+                                oninput="recalcPerSiswaLive()" placeholder="87"
+                                class="w-full border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-white font-black text-center text-emerald-800 tabular-nums outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
+                        </div>
+                    </div>
+
+                    <!-- 4 Nilai Ulangan Wafa (HP: 2x2 lega, Tablet: 2x2 nyaman, Desktop: 4 kolom) -->
+                    <div class="space-y-1.5">
+                        <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Nilai 4 Aspek
+                            Ulangan Wafa:</span>
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-2">
+                            <div>
+                                <span
+                                    class="block text-[10px] lg:text-[9.5px] text-gray-500 font-semibold mb-0.5 text-center">Fashahah</span>
+                                <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" id="perSiswaWafaFashahah"
+                                    oninput="recalcPerSiswaLive()" placeholder="85"
+                                    class="w-full border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-white font-bold text-center tabular-nums outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
+                            </div>
+                            <div>
+                                <span
+                                    class="block text-[10px] lg:text-[9.5px] text-gray-500 font-semibold mb-0.5 text-center">Tajwid</span>
+                                <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" id="perSiswaWafaTajwid"
+                                    oninput="recalcPerSiswaLive()" placeholder="85"
+                                    class="w-full border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-white font-bold text-center tabular-nums outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
+                            </div>
+                            <div>
+                                <span
+                                    class="block text-[10px] lg:text-[9.5px] text-gray-500 font-semibold mb-0.5 text-center">Kelancaran</span>
+                                <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" id="perSiswaWafaKelancaran"
+                                    oninput="recalcPerSiswaLive()" placeholder="85"
+                                    class="w-full border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-white font-bold text-center tabular-nums outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
+                            </div>
+                            <div>
+                                <span
+                                    class="block text-[10px] lg:text-[9.5px] text-gray-500 font-semibold mb-0.5 text-center">Irama</span>
+                                <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" id="perSiswaWafaIrama"
+                                    oninput="recalcPerSiswaLive()" placeholder="85"
+                                    class="w-full border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-white font-bold text-center tabular-nums outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dropdown Capaian Kompetensi Wafa -->
+                    <div class="space-y-2 pt-1 border-t border-gray-100">
+                        <div>
+                            <label class="block text-[10px] font-bold text-emerald-800 uppercase mb-1">
+                                <i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>Penguasaan Sangat Baik
+                                (Dropdown):
+                            </label>
+                            <select id="perSiswaWafaBaik" onchange="onPerSiswaInputChange()"
+                                class="w-full border border-emerald-300 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-white font-semibold text-emerald-950 outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
+                                <!-- Diisi via JS -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-rose-600 uppercase mb-1 flex items-center gap-1.5">
+                                <i class="fa-solid fa-triangle-exclamation text-rose-500"></i>
+                                <span>Perlu Bimbingan (Dropdown):</span>
+                            </label>
+                            <select id="perSiswaWafaBimbingan" onchange="onPerSiswaInputChange()"
+                                class="w-full border border-rose-300 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-white font-semibold text-rose-950 outline-none focus:ring-2 focus:ring-rose-500 min-h-[44px] md:min-h-[40px] lg:min-h-0">
+                                <!-- Diisi via JS -->
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KOTAK 2: PENILAIAN TAHFIDZ (HAFALAN) -->
+                <div
+                    class="bg-white/95 backdrop-blur-sm p-4 sm:p-5 rounded-2xl card-shadow border border-blue-100 space-y-4">
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                        <div class="flex items-center gap-2">
+                            <div
+                                class="w-8 h-8 rounded-xl bg-blue-100 text-robbaniBlue flex items-center justify-center font-bold text-sm shrink-0">
+                                <i class="fa-solid fa-quran"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-gray-900">Penilaian Tahfidz (Hafalan)
+                                </h4>
+                                <p class="text-[10px] text-gray-400">Target, capaian, dan nilai ulangan surah</p>
+                            </div>
+                        </div>
+                        <!-- Kotak Nilai Rapor Biru Robbani Otomatis -->
+                        <div class="text-right">
+                            <span class="text-[9px] font-bold text-robbaniBlue uppercase block">Rapor Tahfidz</span>
+                            <span id="perSiswaNilaiRaporTahfidz"
+                                class="font-black text-base text-white bg-robbaniBlue px-3 py-1 rounded-xl border border-blue-900 tabular-nums shadow-2xs inline-block mt-0.5">
+                                -
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Target & Capaian Hafalan -->
+                    <div class="space-y-2.5">
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase">Surah Yang Diujikan</label>
+                                <span id="badgeTargetSurahCount" class="hidden text-[9.5px] font-extrabold text-robbaniBlue bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">0 dipilih</span>
+                            </div>
+                            <input type="text" id="perSiswaTahfidzTarget" oninput="onPerSiswaInputChange()"
+                                placeholder="misal: Q.S. An-Nas s.d. Q.S. Al-Ikhlas"
+                                class="w-full border border-gray-200 rounded-xl p-2 text-xs bg-gray-50/50 font-semibold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue truncate">
+
+                            <!-- Pemilih Juz (30-26) & Multi-Pilih Surah Otomatis -->
+                            <div class="bg-slate-50/90 border border-slate-200/90 rounded-xl p-2 space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-[9.5px] font-bold text-slate-600 uppercase">Pilih Juz:</span>
+                                        <select id="perSiswaTahfidzTargetJuz" onchange="onTahfidzTargetJuzChange()"
+                                            class="border border-slate-200 rounded-lg px-2 py-1 text-[11px] bg-white font-bold text-blue-900 outline-none focus:ring-2 focus:ring-robbaniBlue cursor-pointer">
+                                            <option value="Juz 30">Juz 30</option>
+                                            <option value="Juz 29">Juz 29</option>
+                                            <option value="Juz 28">Juz 28</option>
+                                            <option value="Juz 27">Juz 27</option>
+                                            <option value="Juz 26">Juz 26</option>
+                                        </select>
+                                    </div>
+                                    <button type="button" onclick="resetTahfidzTargetSurahSelection()"
+                                        class="text-[10px] font-bold text-slate-600 hover:text-rose-600 bg-white hover:bg-rose-50 border border-slate-200 px-2 py-0.5 rounded-lg transition cursor-pointer">
+                                        Reset Pilihan
+                                    </button>
+                                </div>
+                                <div id="perSiswaTahfidzTargetSurahList"
+                                    class="max-h-24 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-1 pr-0.5">
+                                    <!-- Diisi otomatis via JS -->
+                                </div>
+                                <p class="text-[9.5px] text-slate-500">Centang 1 atau lebih surah untuk mengisi otomatis format <em>Q.S. ... s.d. Q.S. ...</em></p>
+                            </div>
+                        </div>
+
+                        <!-- Capaian Hafalan Berjenjang (Juz -> Surah -> Ayat / Selesai) -->
+                        <div class="space-y-1.5 bg-blue-50/40 p-2.5 rounded-xl border border-blue-100">
+                            <div class="flex items-center justify-between">
+                                <label class="block text-[10px] font-bold text-blue-900 uppercase">
+                                    Capaian Hafalan Siswa:
+                                </label>
+                                <span id="lblPreviewCapaianRapor" class="text-[10px] font-extrabold text-blue-900 bg-white px-2 py-0.5 rounded-md border border-blue-200 shadow-2xs truncate max-w-[200px]" title="Hasil Capaian Rapor">
+                                    Selesai Sesuai Target
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                <div class="sm:col-span-4">
+                                    <span class="block text-[9px] text-gray-500 font-bold mb-0.5">Pilih Juz</span>
+                                    <select id="perSiswaTahfidzJuz" onchange="onTahfidzJuzChange()"
+                                        class="w-full border border-gray-200 rounded-xl p-1.5 text-xs bg-white font-bold text-blue-900 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                        <option value="Juz 30">Juz 30</option>
+                                        <option value="Juz 29">Juz 29</option>
+                                        <option value="Juz 28">Juz 28</option>
+                                        <option value="Juz 27">Juz 27</option>
+                                        <option value="Juz 26">Juz 26</option>
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-4">
+                                    <span class="block text-[9px] text-gray-500 font-bold mb-0.5">Nama Surah</span>
+                                    <select id="perSiswaTahfidzSurah" onchange="onTahfidzSurahChange()"
+                                        class="w-full border border-gray-200 rounded-xl p-1.5 text-xs bg-white font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                        <!-- Diisi dinamis via JS -->
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-4">
+                                    <div class="flex items-center justify-between mb-0.5">
+                                        <span class="text-[9px] text-gray-500 font-bold">Ayat / Status</span>
+                                        <button type="button" onclick="setTahfidzCapaianSelesai()" class="text-[9px] text-emerald-800 bg-emerald-100 hover:bg-emerald-200 px-1.5 py-0.2 rounded font-black transition active:scale-95 cursor-pointer shadow-2xs" title="Tandai Selesai">+ Selesai</button>
+                                    </div>
+                                    <input type="text" id="perSiswaTahfidzAyat" oninput="onTahfidzAyatInput()" placeholder="misal: 1-15 atau Selesai"
+                                        class="w-full border border-gray-200 rounded-xl p-1.5 text-xs bg-white font-bold text-center text-blue-900 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                </div>
+                            </div>
+                            <input type="hidden" id="perSiswaTahfidzCapaian" value="Selesai Sesuai Target">
+                        </div>
+                    </div>
+
+                    <!-- Nilai Harian & Nilai Ulangan Surah (Dinamis Mengikuti Jumlah Bagian Jenjang) -->
+                    <div class="space-y-1.5">
+                        <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Nilai Proses
+                            &amp; Ulangan Surah:</span>
+                        <div id="perSiswaTahfidzScoresGrid" class="grid grid-cols-3 gap-2">
+                            <!-- Diisi dinamis via JS mengikuti jumlah bagian jenjang -->
+                        </div>
+                    </div>
+
+                    <!-- Dropdown Capaian Kompetensi Tahfidz -->
+                    <div class="space-y-2 pt-1 border-t border-gray-100">
+                        <div>
+                            <label class="block text-[10px] font-bold text-blue-900 uppercase mb-1">
+                                <i class="fa-solid fa-circle-check text-robbaniBlue mr-1"></i>Hafalan Baik (Dropdown):
+                            </label>
+                            <select id="perSiswaTahfidzBaik" onchange="onPerSiswaInputChange()"
+                                class="w-full border border-blue-300 rounded-xl p-2 text-xs bg-white font-semibold text-blue-950 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                <!-- Diisi via JS sesuai jenjang kelas -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-rose-600 uppercase mb-1 flex items-center gap-1.5">
+                                <i class="fa-solid fa-triangle-exclamation text-rose-500"></i>
+                                <span>Perlu Bimbingan (Dropdown):</span>
+                            </label>
+                            <select id="perSiswaTahfidzBimbingan" onchange="onPerSiswaInputChange()"
+                                class="w-full border border-rose-300 rounded-xl p-2 text-xs bg-white font-semibold text-rose-950 outline-none focus:ring-2 focus:ring-rose-500">
+                                <!-- Diisi via JS sesuai jenjang kelas -->
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- KOTAK 3: CATATAN GURU PENGAJAR & TOMBOL AKSI SIMPAN -->
+            <div
+                class="bg-white/95 backdrop-blur-sm p-4 sm:p-5 rounded-2xl card-shadow border border-gray-100 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2.5">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-comment-dots text-robbaniBlue"></i>
+                        <span class="text-xs sm:text-sm font-bold text-gray-800">Catatan Motivasi Guru Pengajar
+                            Al-Qur'an</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="perSiswaCatatanTemplateSelect" onchange="applySelectedNoteTemplate('perSiswa', this.value)"
+                            class="border border-blue-200 rounded-lg px-2 py-1 text-[11px] font-bold text-blue-950 bg-blue-50/70 hover:bg-blue-50 outline-none focus:ring-2 focus:ring-robbaniBlue cursor-pointer max-w-[200px]">
+                            <option value="">-- Pilih Template Catatan --</option>
+                        </select>
+                        <button type="button" id="btnRefineNoteAIPerSiswa" onclick="refineCatatanWithAI('perSiswa')"
+                            class="text-[11px] font-bold bg-gradient-to-r from-indigo-600 to-robbaniBlue hover:from-indigo-700 hover:to-robbaniBlueDark text-white px-2.5 py-1 rounded-lg shadow-2xs transition active:scale-95 flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-robot text-[10px]"></i>
+                            <span>Sempurnakan dengan AI</span>
+                        </button>
+                        <button type="button" onclick="applyDefaultNoteToCurrentStudent()"
+                            class="text-[11px] font-bold text-robbaniBlue hover:underline flex items-center gap-1 cursor-pointer">
+                            <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i> Gunakan Kalimat Standar
+                        </button>
+                    </div>
+                </div>
+
+                <textarea id="perSiswaCatatanGuru" oninput="onPerSiswaInputChange()" rows="3"
+                    placeholder="Ketik catatan lengkap atau cukup tulis poin singkat (misal: suara pelan, tajwid masih kurang, sering bermain saat belajar), lalu klik 'Sempurnakan dengan AI'..."
+                    class="w-full border border-gray-200 rounded-xl p-3 text-base md:text-sm lg:text-xs bg-white outline-none focus:ring-2 focus:ring-robbaniBlue font-medium text-gray-800 leading-relaxed"></textarea>
+
+                <!-- Tombol Aksi Simpan Per Siswa -->
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2 flex-wrap">
+                    <div class="text-[11px] text-gray-500 font-medium min-w-0 flex-1">
+                        <i class="fa-solid fa-shield-check text-robbaniGreen mr-1"></i>
+                        Data otomatis diperbarui ke tabel rapor &amp; siap disimpan ke Google Sheets.
+                    </div>
+                    <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full md:w-auto max-w-full shrink-0">
+                        <button type="button" onclick="saveAllRaportData()"
+                            class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-3.5 sm:px-4 py-2.5 rounded-xl transition active:scale-95 shadow-sm flex items-center justify-center gap-1.5 cursor-pointer min-h-[42px] lg:min-h-0 whitespace-nowrap">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Simpan Database</span>
+                        </button>
+                        <button type="button" onclick="nextPerSiswa()"
+                            class="bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold text-xs px-3.5 sm:px-4 py-2.5 rounded-xl transition active:scale-95 shadow-sm flex items-center justify-center gap-1.5 cursor-pointer min-h-[42px] lg:min-h-0 whitespace-nowrap">
+                            <span>Siswa Berikutnya</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bar Sticky Navigasi & Simpan Khusus HP (< 768px) -->
+            <div id="mobileStickyPerSiswaBar"
+                class="md:hidden sticky bottom-2 z-30 bg-white/95 backdrop-blur-md border border-blue-200 rounded-2xl p-2 shadow-lg flex items-center justify-between gap-1.5">
+                <button type="button" onclick="prevPerSiswa()"
+                    class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-gray-800 font-extrabold text-xs active:scale-95 transition flex items-center gap-1 cursor-pointer min-h-[42px]">
+                    <i class="fa-solid fa-chevron-left"></i>
+                    <span>Prev</span>
+                </button>
+                <span id="textPerSiswaCounterSticky"
+                    class="text-[11px] font-black text-robbaniBlue bg-blue-50 border border-blue-200 px-2.5 py-2 rounded-xl tabular-nums shrink-0">
+                    1/1
+                </span>
+                <button type="button" onclick="saveAllRaportData()"
+                    class="flex-1 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs active:scale-95 transition flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer min-h-[42px]">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    <span>Simpan</span>
+                </button>
+                <button type="button" onclick="nextPerSiswa()"
+                    class="px-3 py-2.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold text-xs active:scale-95 transition flex items-center gap-1 cursor-pointer min-h-[42px]">
+                    <span>Next</span>
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
+
+        </div>
+
+        <!-- -------------------------------------------------------- -->
+        <!-- METODE B: PENGISIAN CEPAT (QUICK FILL) & TABEL RINGKAS   -->
+        <!-- -------------------------------------------------------- -->
+        <div id="panelInputQuickFill" class="space-y-4 hidden">
+
+            <!-- Banner Sinkronisasi Capaian Bulanan 1 Kelas -->
+            <div class="bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-200/80 p-3 sm:p-3.5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-2xs">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center text-sm shrink-0 shadow-2xs">
+                        <i class="fa-solid fa-cloud-arrow-down"></i>
+                    </div>
+                    <div>
+                        <h5 class="font-extrabold text-xs text-gray-900 flex items-center gap-1.5">
+                            <span>Tarik Capaian Bulanan Terakhir (1 Kelas)</span>
+                            <span class="text-[9px] bg-emerald-100 text-emerald-800 font-black px-1.5 py-0.2 rounded border border-emerald-300">Otomatis</span>
+                        </h5>
+                        <p class="text-[10px] text-gray-500">Isi otomatis Jilid &amp; Hal Wafa serta Surah &amp; Ayat Tahfidz seluruh siswa sesuai catatan monitoring bulanan terbaru.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="pullMonthlyCapaianAllStudents()"
+                    class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs shrink-0">
+                    <i class="fa-solid fa-arrows-rotate text-xs"></i>
+                    <span>Tarik Capaian 1 Kelas</span>
+                </button>
+            </div>
+
+            <!-- Panel Input Massal Atas (Laptop & Tablet Landscape 2 Kolom; Tablet Portrait & HP 1 Kolom nyaman sentuh) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+
+                <!-- Quick Fill Wafa -->
+                <div
+                    class="bg-emerald-50/50 border border-emerald-200/90 rounded-2xl p-3.5 sm:p-4 space-y-2.5 shadow-2xs">
+                    <div class="flex items-center justify-between border-b border-emerald-200/80 pb-2">
+                        <span
+                            class="text-xs font-black uppercase tracking-wider text-emerald-950 flex items-center gap-1.5">
+                            <i class="fa-solid fa-bolt text-robbaniGreen"></i>
+                            <span>Isi Cepat Al-Qur'an (Wafa)</span>
+                        </span>
+                        <span
+                            class="text-[10px] font-bold text-emerald-800 bg-white px-2 py-0.5 rounded-md border border-emerald-300">Nilai
+                            &amp; Capaian</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Jilid Wafa</label>
+                            <select id="quickRaportWafaJilid"
+                                class="w-full border border-gray-200 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-semibold text-gray-800 min-h-[42px] md:min-h-[38px] lg:min-h-0">
+                                <option value="Wafa 1">Wafa 1</option>
+                                <option value="Wafa 2" selected>Wafa 2</option>
+                                <option value="Wafa 3">Wafa 3</option>
+                                <option value="Wafa 4">Wafa 4</option>
+                                <option value="Wafa 5">Wafa 5</option>
+                                <option value="Tajwid">Tajwid</option>
+                                <option value="Ghorib">Ghorib</option>
+                            </select>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-0.5">
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase">Halaman</label>
+                                <button type="button" onclick="toggleHalamanDrill('quickRaportWafaHal')"
+                                    class="text-[9px] font-black text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 px-1 py-0.2 rounded cursor-pointer transition active:scale-95 shadow-2xs"
+                                    title="Tambah atau hapus kata Drill">+ Drill</button>
+                            </div>
+                            <input type="text" id="quickRaportWafaHal" value="44" placeholder="Hal..."
+                                class="w-full border border-gray-200 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-bold text-center tabular-nums min-h-[42px] md:min-h-[38px] lg:min-h-0">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Nilai
+                                Harian</label>
+                            <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" id="quickRaportWafaHarian" value="87"
+                                placeholder="87"
+                                class="w-full border border-gray-200 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-bold text-center tabular-nums min-h-[42px] md:min-h-[38px] lg:min-h-0">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Nilai
+                                Ulangan</label>
+                            <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" id="quickRaportWafaUlangan" value="85"
+                                placeholder="85"
+                                class="w-full border border-gray-200 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-bold text-center tabular-nums min-h-[42px] md:min-h-[38px] lg:min-h-0">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Penguasaan Baik
+                                (Dropdown)</label>
+                            <select id="quickRaportWafaBaik"
+                                class="w-full border border-emerald-300 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-semibold text-emerald-950 min-h-[42px] md:min-h-[38px] lg:min-h-0">
+                                <option value="Fashahah" selected>Fashahah</option>
+                                <option value="Tajwid">Tajwid</option>
+                                <option value="Kelancaran">Kelancaran</option>
+                                <option value="Irama">Irama</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-rose-600 uppercase mb-0.5 flex items-center gap-1">
+                                <i class="fa-solid fa-triangle-exclamation text-rose-500 text-[9px]"></i>
+                                <span>Perlu Bimbingan (Dropdown)</span>
+                            </label>
+                            <select id="quickRaportWafaBimbingan"
+                                class="w-full border border-rose-300 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-semibold text-rose-950 outline-none focus:ring-2 focus:ring-rose-500 min-h-[42px] md:min-h-[38px] lg:min-h-0">
+                                <option value="Tajwid" selected>Tajwid</option>
+                                <option value="Fashahah">Fashahah</option>
+                                <option value="Kelancaran">Kelancaran</option>
+                                <option value="Irama">Irama</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1.5 border-t border-emerald-200/60">
+                        <label
+                            class="flex items-center gap-1.5 cursor-pointer select-none text-[11px] sm:text-[10.5px] font-bold text-emerald-950">
+                            <input type="checkbox" id="quickWafaExcludeNote" checked
+                                class="w-4 h-4 sm:w-3.5 sm:h-3.5 rounded text-robbaniGreen cursor-pointer">
+                            <span>Pertahankan catatan siswa</span>
+                        </label>
+                        <div class="grid grid-cols-2 sm:flex items-center gap-1.5 w-full sm:w-auto">
+                            <button type="button" onclick="applyQuickFillWafa('selected')"
+                                class="text-[11px] font-bold bg-white border border-emerald-300 text-emerald-900 px-3 py-2 sm:py-1.5 rounded-xl hover:bg-emerald-100 transition active:scale-95 cursor-pointer shadow-2xs min-h-[40px] sm:min-h-0">
+                                Ke Siswa Dicentang
+                            </button>
+                            <button type="button" onclick="applyQuickFillWafa('all')"
+                                class="text-[11px] font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 sm:py-1.5 rounded-xl transition active:scale-95 cursor-pointer shadow-2xs min-h-[40px] sm:min-h-0">
+                                Terapkan ke Semua
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Fill Tahfidz -->
+                <div class="bg-blue-50/50 border border-blue-200/90 rounded-2xl p-3.5 sm:p-4 space-y-2.5 shadow-2xs">
+                    <div class="flex items-center justify-between border-b border-blue-200/80 pb-2">
+                        <span
+                            class="text-xs font-black uppercase tracking-wider text-blue-950 flex items-center gap-1.5">
+                            <i class="fa-solid fa-bolt text-robbaniBlue"></i>
+                            <span>Isi Cepat Tahfidz (Hafalan)</span>
+                        </span>
+                        <span
+                            class="text-[10px] font-bold text-blue-800 bg-white px-2 py-0.5 rounded-md border border-blue-300">Nilai
+                            &amp; Surah</span>
+                    </div>
+
+                    <!-- Surah Yang Diujikan (Metode Pilihan Seperti Per Siswa) -->
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase">Surah Yang Diujikan</label>
+                            <span id="badgeQuickTargetSurahCount" class="hidden text-[9.5px] font-extrabold text-robbaniBlue bg-white border border-blue-200 px-2 py-0.5 rounded-full">0 dipilih</span>
+                        </div>
+                        <input type="text" id="quickRaportTahfidzTarget"
+                            placeholder="Kosongkan jika tidak diubah, atau centang surah di bawah..."
+                            class="w-full border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-semibold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue truncate">
+
+                        <div class="bg-white/90 border border-blue-200/80 rounded-xl p-2 space-y-1.5">
+                            <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[9.5px] font-bold text-slate-600 uppercase">Pilih Juz:</span>
+                                    <select id="quickRaportTahfidzTargetJuz" onchange="onQuickTahfidzTargetJuzChange()"
+                                        class="border border-slate-200 rounded-lg px-2 py-0.5 text-[11px] bg-slate-50 font-bold text-blue-900 outline-none focus:ring-2 focus:ring-robbaniBlue cursor-pointer">
+                                        <option value="Juz 30">Juz 30</option>
+                                        <option value="Juz 29">Juz 29</option>
+                                        <option value="Juz 28">Juz 28</option>
+                                        <option value="Juz 27">Juz 27</option>
+                                        <option value="Juz 26">Juz 26</option>
+                                    </select>
+                                </div>
+                                <button type="button" onclick="resetQuickTahfidzTargetSurahSelection()"
+                                    class="text-[10px] font-bold text-slate-600 hover:text-rose-600 bg-slate-50 hover:bg-rose-50 border border-slate-200 px-2 py-0.5 rounded-lg transition cursor-pointer">
+                                    Reset Pilihan
+                                </button>
+                            </div>
+                            <div id="quickRaportTahfidzTargetSurahList"
+                                class="max-h-20 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-1 pr-0.5">
+                                <!-- Diisi otomatis via JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Capaian Hafalan (Dropdown Juz -> Surah -> Ayat / Selesai) -->
+                    <div class="space-y-1.5 bg-white/85 p-2 rounded-xl border border-blue-200/80">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="block text-[10px] font-bold text-blue-900 uppercase">
+                                Capaian Hafalan:
+                            </label>
+                            <span id="lblQuickPreviewCapaianRapor" class="text-[10px] font-extrabold text-slate-500 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-200 truncate max-w-[200px]" title="Hasil Capaian Rapor">
+                                Tidak diubah
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5">
+                            <div class="sm:col-span-4">
+                                <span class="block text-[9px] text-gray-500 font-bold mb-0.5">Pilih Juz</span>
+                                <select id="quickRaportTahfidzJuz" onchange="onQuickTahfidzJuzChange()"
+                                    class="w-full border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-bold text-blue-900 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                    <option value="Juz 30">Juz 30</option>
+                                    <option value="Juz 29">Juz 29</option>
+                                    <option value="Juz 28">Juz 28</option>
+                                    <option value="Juz 27">Juz 27</option>
+                                    <option value="Juz 26">Juz 26</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-4">
+                                <span class="block text-[9px] text-gray-500 font-bold mb-0.5">Nama Surah</span>
+                                <select id="quickRaportTahfidzSurah" onchange="onQuickTahfidzSurahChange()"
+                                    class="w-full border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                    <!-- Diisi dinamis via JS -->
+                                </select>
+                            </div>
+                            <div class="sm:col-span-4">
+                                <div class="flex items-center justify-between mb-0.5">
+                                    <span class="text-[9px] text-gray-500 font-bold">Ayat / Status</span>
+                                    <button type="button" onclick="setQuickTahfidzCapaianSelesai()" class="text-[9px] text-emerald-800 bg-emerald-100 hover:bg-emerald-200 px-1.5 py-0.2 rounded font-black transition active:scale-95 cursor-pointer shadow-2xs" title="Tandai Selesai">+ Selesai</button>
+                                </div>
+                                <input type="text" id="quickRaportTahfidzAyat" oninput="onQuickTahfidzAyatInput()" placeholder="Selesai / Ayat"
+                                    class="w-full border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-bold text-center text-blue-900 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                            </div>
+                        </div>
+                        <input type="hidden" id="quickRaportTahfidzCapaian" value="">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Nilai
+                                Harian</label>
+                            <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" id="quickRaportTahfidzHarian" value="87"
+                                placeholder="87"
+                                class="w-full border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-bold text-center tabular-nums">
+                        </div>
+                        <div>
+                            <label id="lblQuickTahfidzUlangan" class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Nilai Ulangan
+                                Bagian</label>
+                            <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" id="quickRaportTahfidzUlangan" value="85"
+                                placeholder="85"
+                                class="w-full border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-bold text-center tabular-nums">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Hafalan Baik
+                                (Dropdown)</label>
+                            <select id="quickRaportTahfidzBaik"
+                                class="w-full border border-blue-300 rounded-lg p-1.5 text-xs bg-white font-semibold text-blue-950">
+                                <!-- Diisi otomatis via JS -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-rose-600 uppercase mb-0.5 flex items-center gap-1">
+                                <i class="fa-solid fa-triangle-exclamation text-rose-500 text-[9px]"></i>
+                                <span>Perlu Bimbingan (Dropdown)</span>
+                            </label>
+                            <select id="quickRaportTahfidzBimbingan"
+                                class="w-full border border-rose-300 rounded-lg p-1.5 text-xs bg-white font-semibold text-rose-950 outline-none focus:ring-2 focus:ring-rose-500">
+                                <!-- Diisi otomatis via JS -->
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1.5 border-t border-blue-200/60">
+                        <label
+                            class="flex items-center gap-1.5 cursor-pointer select-none text-[11px] sm:text-[10.5px] font-bold text-blue-950">
+                            <input type="checkbox" id="quickTahfidzExcludeNote" checked
+                                class="w-4 h-4 sm:w-3.5 sm:h-3.5 rounded text-robbaniBlue cursor-pointer">
+                            <span>Pertahankan catatan siswa</span>
+                        </label>
+                        <div class="grid grid-cols-2 sm:flex items-center gap-1.5 w-full sm:w-auto">
+                            <button type="button" onclick="applyQuickFillTahfidz('selected')"
+                                class="text-[11px] font-bold bg-white border border-blue-300 text-blue-900 px-3 py-2 sm:py-1.5 rounded-xl hover:bg-blue-100 transition active:scale-95 cursor-pointer shadow-2xs min-h-[40px] sm:min-h-0">
+                                Ke Siswa Dicentang
+                            </button>
+                            <button type="button" onclick="applyQuickFillTahfidz('all')"
+                                class="text-[11px] font-extrabold bg-robbaniBlue hover:bg-robbaniBlueDark text-white px-3.5 py-2 sm:py-1.5 rounded-xl transition active:scale-95 cursor-pointer shadow-2xs min-h-[40px] sm:min-h-0">
+                                Terapkan ke Semua
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Tabel Ringkas (Tablet & Desktop) + Kartu Mobile (HP < 768px) -->
+            <div class="bg-white/95 backdrop-blur-sm rounded-2xl card-shadow overflow-hidden border border-gray-100">
+                <div
+                    class="p-3 bg-gray-50 border-b border-gray-200/80 flex flex-wrap items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
+                        <span class="text-xs font-bold text-gray-600 hidden sm:inline">Tampilkan:</span>
+                        <div class="grid grid-cols-2 sm:inline-flex rounded-xl p-0.5 bg-gray-200 border border-gray-300 w-full sm:w-auto gap-0.5">
+                            <button type="button" id="btnQuickTableWafa" onclick="switchQuickTableView('wafa')"
+                                class="px-3 py-2 sm:py-1 rounded-lg text-xs font-black bg-white text-emerald-800 shadow-2xs cursor-pointer text-center">
+                                Al-Qur'an (Wafa)
+                            </button>
+                            <button type="button" id="btnQuickTableTahfidz" onclick="switchQuickTableView('tahfidz')"
+                                class="px-3 py-2 sm:py-1 rounded-lg text-xs font-bold text-gray-600 hover:text-gray-900 cursor-pointer text-center">
+                                Tahfidz (Hafalan)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+                        <label class="md:hidden flex items-center gap-1.5 text-xs font-bold text-gray-700 cursor-pointer select-none">
+                            <input type="checkbox" id="checkAllQuickMobile" onchange="toggleSelectAllQuickStudents(this.checked)"
+                                class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+                            <span>Pilih Semua</span>
+                        </label>
+                        <button type="button" onclick="saveAllRaportData()"
+                            class="bg-robbaniGreen hover:bg-robbaniGreenDark text-white font-extrabold text-xs px-4 py-2 rounded-xl transition active:scale-95 shadow-sm flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Simpan Nilai Rapor</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAMPILAN KHUSUS HP (< 768px): KARTU INPUT TANPA GESER SAMPING -->
+                <div id="quickCardsWafaMobile" class="md:hidden p-2.5 space-y-2.5 bg-slate-50/70">
+                    <!-- Diisi otomatis via JS -->
+                </div>
+                <div id="quickCardsTahfidzMobile" class="md:hidden hidden p-2.5 space-y-2.5 bg-slate-50/70">
+                    <!-- Diisi otomatis via JS -->
+                </div>
+
+                <!-- TAMPILAN TABLET & DESKTOP (>= 768px): TABEL RINGKAS -->
+                <div id="quickTableWafaContainer" class="hidden md:block overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead class="bg-emerald-50/70 border-b text-emerald-950 font-bold uppercase text-[10px]">
+                            <tr>
+                                <th class="p-2.5 w-10 text-center">No</th>
+                                <th class="p-2.5 w-44 md:sticky md:left-0 bg-emerald-50 z-10">Nama Siswa</th>
+                                <th class="p-2.5 w-24">Jilid &amp; Hal</th>
+                                <th class="p-2.5 w-16 text-center">Harian</th>
+                                <th class="p-2.5 w-14 text-center">Fashahah</th>
+                                <th class="p-2.5 w-14 text-center">Tajwid</th>
+                                <th class="p-2.5 w-14 text-center">Kelancaran</th>
+                                <th class="p-2.5 w-14 text-center">Irama</th>
+                                <th class="p-2.5 w-16 text-center bg-robbaniBlue font-black text-white">Rapor Wafa</th>
+                                <th class="p-2.5">Capaian Kompetensi (Baik &amp; Bimbingan)</th>
+                                <th class="p-2.5 w-28 text-center">Catatan Guru</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyQuickWafa" class="divide-y divide-gray-100 text-gray-700">
+                            <!-- Diisi otomatis via JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="quickTableTahfidzContainer" class="hidden overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead class="bg-blue-50/70 border-b text-blue-950 font-bold uppercase text-[10px]">
+                            <tr id="trHeadQuickTahfidz">
+                                <th class="p-2.5 w-10 text-center">No</th>
+                                <th class="p-2.5 w-44 md:sticky md:left-0 bg-blue-50 z-10">Nama Siswa</th>
+                                <th class="p-2.5 w-48">Target &amp; Capaian Hafalan</th>
+                                <th class="p-2.5 w-16 text-center">Harian</th>
+                                <th class="p-2.5 w-20 text-center" id="thQuickUlangan1">Ulangan 1</th>
+                                <th class="p-2.5 w-20 text-center" id="thQuickUlangan2">Ulangan 2</th>
+                                <th class="p-2.5 w-16 text-center bg-robbaniBlue font-black text-white">Rapor Tahfidz</th>
+                                <th class="p-2.5">Capaian Kompetensi (Baik &amp; Bimbingan)</th>
+                                <th class="p-2.5 w-28 text-center">Catatan Guru</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyQuickTahfidz" class="divide-y divide-gray-100 text-gray-700">
+                            <!-- Diisi otomatis via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Bar Sticky Simpan Khusus HP pada Mode Pengisian Cepat -->
+            <div id="mobileStickyQuickFillBar"
+                class="md:hidden sticky bottom-2 z-30 bg-white/95 backdrop-blur-md border border-emerald-200 rounded-2xl p-2 shadow-lg flex items-center justify-between gap-2">
+                <span id="quickMobileTotalInfo" class="text-[11px] font-extrabold text-gray-700 px-2 shrink-0">0 Siswa</span>
+                <button type="button" onclick="saveAllRaportData()"
+                    class="flex-1 bg-robbaniGreen hover:bg-robbaniGreenDark text-white font-extrabold text-xs px-4 py-2.5 rounded-xl transition active:scale-95 shadow-sm flex items-center justify-center gap-1.5 cursor-pointer min-h-[42px]">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    <span>Simpan Nilai Rapor</span>
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- SUB-TAB 2: REKAPAN NILAI (MONITORING KELENGKAPAN NILAI)  -->
+    <!-- ======================================================== -->
+    <div id="subTabRaportRekap" class="no-print space-y-4 hidden w-full">
+
+        <!-- 4 Kartu Metrik Kelengkapan Nilai Siswa -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <div
+                class="bg-white/95 backdrop-blur-sm p-3.5 sm:p-4 rounded-2xl card-shadow border border-gray-100 flex items-center justify-between">
+                <div>
+                    <span class="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block">Total Siswa</span>
+                    <h3 id="rekapCardTotalSiswa"
+                        class="text-xl sm:text-2xl font-black text-gray-900 mt-0.5 tabular-nums">0</h3>
+                    <p class="text-[10px] text-gray-400">Kelas terpilih</p>
+                </div>
+                <div
+                    class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg shrink-0">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+            </div>
+
+            <div
+                class="bg-white/95 backdrop-blur-sm p-3.5 sm:p-4 rounded-2xl card-shadow border border-emerald-100 flex items-center justify-between">
+                <div>
+                    <span class="text-[9.5px] font-bold text-emerald-800 uppercase tracking-wider block">Nilai Wafa
+                        Lengkap</span>
+                    <h3 id="rekapCardWafaLengkap"
+                        class="text-xl sm:text-2xl font-black text-emerald-700 mt-0.5 tabular-nums">0</h3>
+                    <p id="rekapCardWafaRatio" class="text-[10px] text-emerald-600 font-semibold">0% Lengkap</p>
+                </div>
+                <div
+                    class="w-10 h-10 rounded-xl bg-green-50 text-robbaniGreen flex items-center justify-center text-lg shrink-0">
+                    <i class="fa-solid fa-book-open"></i>
+                </div>
+            </div>
+
+            <div
+                class="bg-white/95 backdrop-blur-sm p-3.5 sm:p-4 rounded-2xl card-shadow border border-blue-100 flex items-center justify-between">
+                <div>
+                    <span class="text-[9.5px] font-bold text-blue-800 uppercase tracking-wider block">Nilai Tahfidz
+                        Lengkap</span>
+                    <h3 id="rekapCardTahfidzLengkap"
+                        class="text-xl sm:text-2xl font-black text-blue-700 mt-0.5 tabular-nums">0</h3>
+                    <p id="rekapCardTahfidzRatio" class="text-[10px] text-blue-600 font-semibold">0% Lengkap</p>
+                </div>
+                <div
+                    class="w-10 h-10 rounded-xl bg-blue-50 text-robbaniBlue flex items-center justify-center text-lg shrink-0">
+                    <i class="fa-solid fa-quran"></i>
+                </div>
+            </div>
+
+            <div
+                class="bg-white/95 backdrop-blur-sm p-3.5 sm:p-4 rounded-2xl card-shadow border border-rose-100 flex items-center justify-between">
+                <div>
+                    <span class="text-[9.5px] font-bold text-rose-800 uppercase tracking-wider block">Masih
+                        Kosong</span>
+                    <h3 id="rekapCardBelumLengkap"
+                        class="text-xl sm:text-2xl font-black text-rose-600 mt-0.5 tabular-nums">0</h3>
+                    <p class="text-[10px] text-rose-500 font-semibold">Perlu input nilai</p>
+                </div>
+                <div
+                    class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tombol Pemisah Rekap: Al-Qur'an (Wafa) vs Tahfidz (Hafalan) -->
+        <div
+            class="bg-white/95 backdrop-blur-sm p-3.5 rounded-2xl card-shadow border border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-gray-600">Pilih Tabel Rekapan:</span>
+                <div class="inline-flex rounded-xl p-0.5 bg-gray-100 border border-gray-200">
+                    <button type="button" id="btnRekapSubWafa" onclick="switchRekapSubProgram('wafa')"
+                        class="px-4 py-1.5 rounded-lg text-xs font-black bg-white text-emerald-800 shadow-2xs transition active:scale-95 cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-book-open text-xs"></i>
+                        <span>Rekap Nilai Al-Qur'an (Wafa)</span>
+                    </button>
+                    <button type="button" id="btnRekapSubTahfidz" onclick="switchRekapSubProgram('tahfidz')"
+                        class="px-4 py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:text-gray-900 transition active:scale-95 cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-quran text-xs"></i>
+                        <span>Rekap Nilai Tahfidz (Hafalan)</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="loadRaportData()"
+                    class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1 shadow-2xs">
+                    <i class="fa-solid fa-rotate text-xs"></i> Segarkan Data
+                </button>
+            </div>
+        </div>
+
+        <!-- TABEL REKAP 1: AL-QUR'AN / WAFA -->
+        <div id="containerRekapWafa"
+            class="bg-white/95 backdrop-blur-sm rounded-2xl card-shadow overflow-hidden border border-emerald-100">
+            <div class="bg-robbaniGreenDark px-4 py-2.5 text-white font-bold text-xs flex items-center justify-between">
+                <span class="flex items-center gap-2">
+                    <i class="fa-solid fa-book-open"></i>
+                    <span>Tabel Monitoring Status Kelengkapan Nilai Wafa Siswa</span>
+                </span>
+                <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-md">Wafa 1 s.d. Ghorib</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-gray-50 border-b text-gray-600 font-bold uppercase text-[10px]">
+                        <tr>
+                            <th class="p-2.5 w-10 text-center">No</th>
+                            <th class="p-2.5 w-48">Nama Siswa</th>
+                            <th class="p-2.5 w-24">Jilid &amp; Hal</th>
+                            <th class="p-2.5 w-16 text-center">Harian</th>
+                            <th class="p-2.5 w-14 text-center">Fashahah</th>
+                            <th class="p-2.5 w-14 text-center">Tajwid</th>
+                            <th class="p-2.5 w-14 text-center">Kelancaran</th>
+                            <th class="p-2.5 w-14 text-center">Irama</th>
+                            <th class="p-2.5 w-16 text-center bg-robbaniBlue font-black text-white">Rapor</th>
+                            <th class="p-2.5 w-24 text-center">Status</th>
+                            <th class="p-2.5 w-20 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyRaportRekapWafa" class="divide-y divide-gray-100 text-gray-700">
+                        <!-- Diisi otomatis via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TABEL REKAP 2: TAHFIDZ (HAFALAN) -->
+        <div id="containerRekapTahfidz"
+            class="bg-white/95 backdrop-blur-sm rounded-2xl card-shadow overflow-hidden border border-blue-100 hidden">
+            <div class="bg-robbaniBlue px-4 py-2.5 text-white font-bold text-xs flex items-center justify-between">
+                <span class="flex items-center gap-2">
+                    <i class="fa-solid fa-quran"></i>
+                    <span>Tabel Monitoring Status Kelengkapan Nilai Tahfidz Siswa</span>
+                </span>
+                <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-md">Juz 30 &amp; 29</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-gray-50 border-b text-gray-600 font-bold uppercase text-[10px]">
+                        <tr id="trHeadRekapTahfidz">
+                            <th class="p-2.5 w-10 text-center">No</th>
+                            <th class="p-2.5 w-48">Nama Siswa</th>
+                            <th class="p-2.5 w-48">Target &amp; Capaian</th>
+                            <th class="p-2.5 w-16 text-center">Harian</th>
+                            <th class="p-2.5 w-20 text-center" id="thRekapTahfidzU1">Ulangan 1</th>
+                            <th class="p-2.5 w-20 text-center" id="thRekapTahfidzU2">Ulangan 2</th>
+                            <th class="p-2.5 w-16 text-center bg-robbaniBlue font-black text-white">Rapor</th>
+                            <th class="p-2.5 w-24 text-center">Status</th>
+                            <th class="p-2.5 w-20 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyRaportRekapTahfidz" class="divide-y divide-gray-100 text-gray-700">
+                        <!-- Diisi otomatis via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- SUB-TAB 3: PRATINJAU & LEMBAR CETAK RAPOR F4 SIAP CETAK  -->
+    <!-- ======================================================== -->
+    <div id="subTabRaportPreview" class="space-y-4 hidden w-full">
+
+        <style>
+            .raport-wm-canvas { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+            .raport-wm-box { position: absolute; pointer-events: none; user-select: none; box-sizing: border-box; }
+            .raport-wm-img { display: block; width: 100%; height: auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .raport-kop-canvas { position: relative; width: 100%; box-sizing: border-box; }
+            .raport-kop-title-text { font-family: 'Arial Narrow', Arial, sans-serif; font-weight: bold; white-space: nowrap; letter-spacing: 0.2px; line-height: 1.2; }
+            .raport-layout-editing .raport-kop-canvas { outline: 1.5px dashed rgba(37, 99, 235, 0.45); background: rgba(239, 246, 255, 0.28); }
+            .raport-layout-editing .raport-drag-item { cursor: move; user-select: none; touch-action: none; outline: 1.5px dashed rgba(100, 116, 139, 0.55); border-radius: 3px; }
+            .raport-layout-editing .raport-drag-item:hover { outline-color: #2563eb; background: rgba(59, 130, 246, 0.06); }
+            .raport-layout-editing .raport-drag-item.is-selected { outline: 2px solid #2563eb; background: rgba(59, 130, 246, 0.08); z-index: 30 !important; }
+            .raport-layout-editing[data-selected-el="watermark"] .raport-wm-canvas { z-index: 25; }
+            .raport-layout-editing[data-selected-el="watermark"] .raport-wm-box { pointer-events: auto; cursor: move; touch-action: none; outline: 2px dashed #0284c7; background: rgba(14, 165, 233, 0.06); }
+            .raport-layout-guide { display: none; position: absolute; top: 0; bottom: 0; left: 50%; width: 0; border-left: 1px dashed rgba(239, 68, 68, 0.55); pointer-events: none; z-index: 15; }
+            .raport-layout-editing .raport-layout-guide { display: block; }
+            .raport-resize-handle { display: none; position: absolute; right: -6px; bottom: -6px; width: 13px; height: 13px; background: #2563eb; border: 2px solid #fff; border-radius: 3px; cursor: nwse-resize; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); z-index: 40; touch-action: none; }
+            .raport-layout-editing .raport-drag-item.is-selected .raport-resize-handle,
+            .raport-layout-editing[data-selected-el="watermark"] .raport-wm-box .raport-resize-handle { display: block; }
+            .raport-layout-label { display: none; position: absolute; left: 0; top: -18px; background: #1e40af; color: #fff; font-family: system-ui, sans-serif !important; font-size: 9px !important; font-weight: 700; padding: 1px 6px; border-radius: 4px; white-space: nowrap; pointer-events: none; z-index: 40; }
+            .raport-layout-editing .raport-drag-item.is-selected .raport-layout-label,
+            .raport-layout-editing[data-selected-el="watermark"] .raport-wm-box .raport-layout-label { display: block; }
+            .raport-kop-bottom-handle { display: none; position: absolute; left: 50%; margin-left: -28px; bottom: -6px; width: 56px; height: 10px; background: #2563eb; border: 2px solid #fff; border-radius: 999px; cursor: ns-resize; z-index: 35; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); touch-action: none; }
+            .raport-layout-editing .raport-kop-bottom-handle { display: block; }
+            @media print {
+                .raport-layout-guide, .raport-resize-handle, .raport-layout-label, .raport-kop-bottom-handle { display: none !important; }
+                .raport-layout-editing .raport-kop-canvas, .raport-layout-editing .raport-drag-item, .raport-layout-editing .raport-wm-box { outline: none !important; background: transparent !important; }
+                .raport-wm-canvas { z-index: 0 !important; }
+            }
+        </style>
+
+        <!-- Bilah Navigasi Siswa & Tombol Cetak PDF F4 -->
+        <div
+            class="bg-white/95 backdrop-blur-sm p-4 rounded-2xl card-shadow border border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-3 no-print">
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center gap-1.5">
+                    <label for="selPreviewStudent" class="text-xs font-bold text-gray-600">Siswa:</label>
+                    <select id="selPreviewStudent" onchange="onPreviewStudentChange()"
+                        class="border border-gray-200 rounded-xl px-3 py-2 text-xs bg-gray-50 font-bold text-gray-900 outline-none focus:ring-2 focus:ring-robbaniBlue cursor-pointer">
+                        <!-- Diisi via JS -->
+                    </select>
+                </div>
+
+                <div class="inline-flex rounded-xl p-0.5 bg-gray-100 border border-gray-200">
+                    <button type="button" id="btnPrevPreviewStudent" onclick="prevRaportStudent()"
+                        class="p-2 text-xs font-bold rounded-lg hover:bg-white text-gray-700 transition active:scale-95 cursor-pointer"
+                        title="Siswa Sebelumnya">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    <span id="textPreviewIndex"
+                        class="px-3 py-1.5 text-xs font-bold text-gray-600 tabular-nums flex items-center">
+                        1 / 1
+                    </span>
+                    <button type="button" id="btnNextPreviewStudent" onclick="nextRaportStudent()"
+                        class="p-2 text-xs font-bold rounded-lg hover:bg-white text-gray-700 transition active:scale-95 cursor-pointer"
+                        title="Siswa Selanjutnya">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Cetak Browser & Unduh PDF Resmi F4 (Dikelompokkan dengan Pop-up Pilihan) -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btnToggleRaportLayoutEdit" onclick="toggleRaportLayoutEditMode()"
+                    class="hidden bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-extrabold text-xs px-3.5 py-2.5 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer"
+                    title="Khusus Admin: Geser &amp; ubah ukuran logo kop, judul, dan watermark langsung di lembar preview">
+                    <i class="fa-solid fa-up-down-left-right"></i>
+                    <span>Atur Tata Letak</span>
+                </button>
+                <button type="button" id="btnPrintBrowserMenu" onclick="openRaportActionModal('print')"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer"
+                    title="Pilih Cetak Printer Browser (Halaman Ini atau 1 Kelas)">
+                    <i class="fa-solid fa-print"></i>
+                    <span>Print Browser</span>
+                    <i class="fa-solid fa-chevron-down text-[10px] opacity-80 ml-0.5"></i>
+                </button>
+                <button type="button" id="btnDownloadPdfMenu" onclick="openRaportActionModal('pdf')"
+                    class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer"
+                    title="Pilih Unduh File PDF Resmi Ukuran F4 (Halaman Ini atau 1 Kelas)">
+                    <i class="fa-solid fa-file-pdf"></i>
+                    <span>Unduh PDF F4</span>
+                    <i class="fa-solid fa-chevron-down text-[10px] opacity-80 ml-0.5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- TOOLBAR EDITOR TATA LETAK LANGSUNG DI PREVIEW (KHUSUS ADMIN) -->
+        <div id="raportLayoutEditorToolbar"
+            class="hidden no-print bg-indigo-50/90 border border-indigo-200 rounded-2xl p-3.5 shadow-2xs space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[11px] font-black text-indigo-900 mr-1 uppercase tracking-wide flex items-center gap-1">
+                        <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i> Pilih Elemen:
+                    </span>
+                    <button type="button" id="btnSelLayoutLogoSekolah" onclick="selectRaportLayoutElement('logoSekolah')"
+                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white shadow-2xs cursor-pointer transition">Logo SDIT</button>
+                    <button type="button" id="btnSelLayoutJudul" onclick="selectRaportLayoutElement('judul')"
+                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white text-indigo-800 border border-indigo-200 hover:bg-indigo-100 cursor-pointer transition">Judul Rapor</button>
+                    <button type="button" id="btnSelLayoutLogoWafa" onclick="selectRaportLayoutElement('logoWafa')"
+                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white text-indigo-800 border border-indigo-200 hover:bg-indigo-100 cursor-pointer transition">Logo Wafa</button>
+                    <button type="button" id="btnSelLayoutWatermark" onclick="selectRaportLayoutElement('watermark')"
+                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white text-indigo-800 border border-indigo-200 hover:bg-indigo-100 cursor-pointer transition">Watermark</button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" onclick="centerSelectedRaportLayoutEl()"
+                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer transition flex items-center gap-1"
+                        title="Posisikan elemen terpilih tepat di tengah kertas secara horizontal">
+                        <i class="fa-solid fa-align-center text-indigo-600"></i> Tengah
+                    </button>
+                    <button type="button" onclick="resetRaportLayoutDefaults()"
+                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white text-amber-800 border border-amber-200 hover:bg-amber-50 cursor-pointer transition flex items-center gap-1">
+                        <i class="fa-solid fa-rotate-left"></i> Reset Default
+                    </button>
+                    <button type="button" id="btnSaveRaportLayout" onclick="saveRaportLayoutFromPreview()"
+                        class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs cursor-pointer transition flex items-center gap-1">
+                        <i class="fa-solid fa-floppy-disk"></i> Simpan Tata Letak
+                    </button>
+                    <button type="button" onclick="toggleRaportLayoutEditMode(false)"
+                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white text-gray-600 border border-gray-200 hover:bg-gray-100 cursor-pointer transition">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-indigo-200/70 text-[11px]">
+                <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-indigo-200/80">
+                    <span id="layoutLabelX" class="font-bold text-gray-600">Kiri (%):</span>
+                    <button type="button" onclick="nudgeRaportLayout('x', -0.5)" class="w-5 h-5 rounded bg-gray-100 hover:bg-gray-200 font-bold cursor-pointer">-</button>
+                    <input type="number" id="layoutInputX" step="0.5" oninput="onRaportLayoutInputChange()"
+                        class="w-14 text-center font-mono font-bold text-indigo-950 outline-none bg-transparent">
+                    <button type="button" onclick="nudgeRaportLayout('x', 0.5)" class="w-5 h-5 rounded bg-gray-100 hover:bg-gray-200 font-bold cursor-pointer">+</button>
+                </div>
+
+                <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-indigo-200/80">
+                    <span id="layoutLabelY" class="font-bold text-gray-600">Atas (px):</span>
+                    <button type="button" onclick="nudgeRaportLayout('y', -1)" class="w-5 h-5 rounded bg-gray-100 hover:bg-gray-200 font-bold cursor-pointer">-</button>
+                    <input type="number" id="layoutInputY" step="1" oninput="onRaportLayoutInputChange()"
+                        class="w-14 text-center font-mono font-bold text-indigo-950 outline-none bg-transparent">
+                    <button type="button" onclick="nudgeRaportLayout('y', 1)" class="w-5 h-5 rounded bg-gray-100 hover:bg-gray-200 font-bold cursor-pointer">+</button>
+                </div>
+
+                <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-indigo-200/80">
+                    <span id="layoutLabelSize" class="font-bold text-gray-600">Tinggi (px):</span>
+                    <button type="button" onclick="nudgeRaportLayout('size', -1)" class="w-5 h-5 rounded bg-gray-100 hover:bg-gray-200 font-bold cursor-pointer">-</button>
+                    <input type="number" id="layoutInputSize" step="1" oninput="onRaportLayoutInputChange()"
+                        class="w-14 text-center font-mono font-bold text-indigo-950 outline-none bg-transparent">
+                    <button type="button" onclick="nudgeRaportLayout('size', 1)" class="w-5 h-5 rounded bg-gray-100 hover:bg-gray-200 font-bold cursor-pointer">+</button>
+                </div>
+
+                <div id="layoutWrapOpacity" class="hidden flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-indigo-200/80">
+                    <span class="font-bold text-gray-600">Transparansi (%):</span>
+                    <input type="number" id="layoutInputOpacity" min="4" max="35" step="1" oninput="onRaportLayoutInputChange()"
+                        class="w-12 text-center font-mono font-bold text-indigo-950 outline-none bg-transparent">
+                </div>
+
+                <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-indigo-200/80">
+                    <span class="font-bold text-gray-600">Tinggi Kop (px):</span>
+                    <input type="number" id="layoutInputKopH" min="55" max="180" step="2" oninput="onRaportLayoutInputChange()"
+                        class="w-12 text-center font-mono font-bold text-indigo-950 outline-none bg-transparent">
+                </div>
+
+                <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-indigo-200/80">
+                    <span class="font-bold text-gray-600">Jarak Bawah Kop (px):</span>
+                    <input type="number" id="layoutInputKopGap" min="0" max="40" step="1" oninput="onRaportLayoutInputChange()"
+                        class="w-12 text-center font-mono font-bold text-indigo-950 outline-none bg-transparent">
+                </div>
+            </div>
+            <p class="text-[10px] text-indigo-800/85 font-medium">
+                Tips: Klik &amp; tarik elemen langsung di kertas untuk menggeser, tarik kotak biru sudut kanan-bawah untuk memperbesar/memperkecil, atau gunakan tombol panah keyboard (tahan Shift untuk geser lebih cepat).
+            </p>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- LEMBAR FISIK RAPOR UKURAN F4 (100% PERSIS FORMAT ASLI)    -->
+        <!-- Ukuran: 215mm x 330mm Portrait                           -->
+        <!-- ======================================================== -->
+        <div id="raportSinglePreviewWrapper" class="flex justify-center p-0 sm:p-2 print:block print:p-0 print:m-0">
+            <div id="raportPaperPreview"
+                class="raport-f4-sheet relative bg-white text-black shadow-lg border border-gray-300 w-full max-w-[215mm] sm:min-h-[330mm] p-0 flex flex-col justify-between overflow-hidden print:shadow-none print:border-none print:p-0 print:m-0 print:w-full print:max-w-none"
+                style="box-sizing: border-box; font-family: 'Arial Narrow', Arial, sans-serif; font-size: 12pt; line-height: 1.35;">
+
+                <!-- LAYER WATERMARK TENGAH RAPOR (BEBAS GESER & RESIZE KHUSUS ADMIN) -->
+                <div class="raport-wm-canvas" aria-hidden="true">
+                    <div class="raport-layout-guide no-print"></div>
+                    <div id="raportWatermarkBox" class="raport-wm-box" data-layout-el="watermark"
+                        style="left: 14%; top: 18%; width: 72%;">
+                        <span class="raport-layout-label no-print">Watermark</span>
+                        <img id="raportWatermarkImg" src="https://lh3.googleusercontent.com/d/1QsdW3esSeOzxUl4fLzPv7HBCWzBb0Zj9"
+                            referrerpolicy="no-referrer"
+                            class="raport-wm-img"
+                            style="opacity: 0.12;"
+                            alt="">
+                        <div class="raport-resize-handle no-print" data-resize-el="watermark" title="Tarik untuk ubah ukuran Watermark"></div>
+                    </div>
+                </div>
+
+                <!-- KONTEN UTAMA RAPOR (DENGAN MARGIN KERTAS ATAS/KIRI/KANAN) -->
+                <div id="raportPaperInner" class="raport-f4-inner relative z-[1] px-6 pt-6 pb-2 sm:px-10 sm:pt-10 sm:pb-3 flex-grow">
+
+                <!-- 1. KOP SURAT RESMI (KANVAS BEBAS GESER & RESIZE KHUSUS ADMIN) -->
+                <div id="raportKopCanvas" class="raport-kop-canvas" style="height: 84px; margin-bottom: 14px;">
+                    <div class="raport-layout-guide no-print"></div>
+                    <div id="raportDragLogoSekolah" class="raport-drag-item" data-layout-el="logoSekolah"
+                        style="position: absolute; left: 0%; top: 4px; z-index: 20;">
+                        <span class="raport-layout-label no-print">Logo SDIT</span>
+                        <img id="raportKopLogoRobbani" class="raport-kop-logo-sekolah" src="https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz"
+                            referrerpolicy="no-referrer"
+                            style="height: 74px; width: auto; max-width: none; display: block; pointer-events: none;" alt="SDIT Robbani">
+                        <div class="raport-resize-handle no-print" data-resize-el="logoSekolah" title="Tarik untuk perbesar/perkecil Logo SDIT"></div>
+                    </div>
+                    <div id="raportDragJudul" class="raport-drag-item" data-layout-el="judul"
+                        style="position: absolute; left: 26%; top: 26px; z-index: 21;">
+                        <span class="raport-layout-label no-print">Judul Rapor</span>
+                        <div id="raportKopTitleText" class="raport-kop-title-text uppercase leading-tight text-black"
+                            style="font-size: 13pt;">
+                            LAPORAN HASIL BELAJAR AL QURAN METODE WAFA
+                        </div>
+                    </div>
+                    <div id="raportDragLogoWafa" class="raport-drag-item" data-layout-el="logoWafa"
+                        style="position: absolute; right: 0%; top: 12px; z-index: 20;">
+                        <span class="raport-layout-label no-print">Logo Wafa</span>
+                        <img id="raportKopLogoWafa" class="raport-kop-logo-wafa" src="https://lh3.googleusercontent.com/d/1dVXUFJPAsLKqM2ni8Tw1K-qKi1OKTWGi"
+                            referrerpolicy="no-referrer"
+                            style="height: 54px; width: auto; max-width: none; display: block; pointer-events: none;" alt="Wafa">
+                        <div class="raport-resize-handle no-print" data-resize-el="logoWafa" title="Tarik untuk perbesar/perkecil Logo Wafa"></div>
+                    </div>
+                    <div class="raport-kop-bottom-handle no-print" data-resize-kop="height" title="Tarik atas/bawah untuk ubah tinggi area kop"></div>
+                </div>
+
+                <!-- 2. METADATA IDENTITAS SISWA & SEKOLAH (GRID 2 KOLOM SEJAJAR) -->
+                <table class="w-full border-collapse mb-3.5" style="font-family: 'Arial Narrow', Arial, sans-serif; font-size: 12pt; color: #000;">
+                    <tr>
+                        <td class="py-0.5 align-top" style="width: 150px; white-space: nowrap;">Nama Peserta Didik</td>
+                        <td class="py-0.5 align-top" style="width: 12px; white-space: nowrap;">:</td>
+                        <td class="py-0.5 align-top font-bold" id="previewNamaSiswa">-</td>
+                        <td class="py-0.5 align-top" style="width: 118px; white-space: nowrap;">Kelas</td>
+                        <td class="py-0.5 align-top" style="width: 12px; white-space: nowrap;">:</td>
+                        <td class="py-0.5 align-top font-medium" style="width: 120px; white-space: nowrap;" id="previewKelas">-</td>
+                    </tr>
+                    <tr>
+                        <td class="py-0.5 align-top" style="white-space: nowrap;">No Induk</td>
+                        <td class="py-0.5 align-top" style="white-space: nowrap;">:</td>
+                        <td class="py-0.5 align-top font-medium" id="previewNis">-</td>
+                        <td class="py-0.5 align-top" style="white-space: nowrap;">Fase</td>
+                        <td class="py-0.5 align-top" style="white-space: nowrap;">:</td>
+                        <td class="py-0.5 align-top font-medium" id="previewFase">A</td>
+                    </tr>
+                    <tr>
+                        <td class="py-0.5 align-top" style="white-space: nowrap;">NISN</td>
+                        <td class="py-0.5 align-top" style="white-space: nowrap;">:</td>
+                        <td class="py-0.5 align-top font-medium" id="previewNisn">-</td>
+                        <td class="py-0.5 align-top" style="white-space: nowrap;">Semester</td>
+                        <td class="py-0.5 align-top" style="white-space: nowrap;">:</td>
+                        <td class="py-0.5 align-top font-medium" id="previewSemester">Genap</td>
+                    </tr>
+                    <tr>
+                        <td class="py-0.5 align-top" style="white-space: nowrap;">Sekolah</td>
+                        <td class="py-0.5 align-top" style="white-space: nowrap;">:</td>
+                        <td class="py-0.5 align-top font-medium" id="previewSekolah">SDIT Robbani</td>
+                        <td class="py-0.5 align-top" style="white-space: nowrap;">Tahun Pelajaran</td>
+                        <td class="py-0.5 align-top" style="white-space: nowrap;">:</td>
+                        <td class="py-0.5 align-top font-medium" style="white-space: nowrap;" id="previewTahunPelajaran">2025/2026</td>
+                    </tr>
+                    <tr>
+                        <td class="py-0.5 align-top" style="white-space: nowrap;">Alamat</td>
+                        <td class="py-0.5 align-top" style="white-space: nowrap;">:</td>
+                        <td colspan="4" class="py-0.5 align-top font-medium" id="previewAlamatSekolah">Jl. Bumi Berkat
+                            5, RT. 10 Sungai Ulin</td>
+                    </tr>
+                </table>
+
+                <!-- 3. TABEL 1: AL-QUR'AN & TAHFIDZ (BORDER HITAM SOLID) -->
+                <table class="w-full border-collapse border border-black mb-3" style="font-family: 'Arial Narrow', Arial, sans-serif; font-size: 12pt; color: #000;">
+                    <thead>
+                        <tr class="border-b border-black">
+                            <th class="border-r border-black p-1.5 w-10 text-center font-bold" style="font-size: 12pt;">NO.</th>
+                            <th class="border-r border-black p-1.5 text-left font-bold w-64" style="font-size: 12pt;">AL-QUR'AN &amp; TAHFIDZ</th>
+                            <th class="border-r border-black p-1.5 w-16 text-center font-bold" style="font-size: 12pt;">NILAI</th>
+                            <th class="p-1.5 text-center font-bold" style="font-size: 12pt;">CAPAIAN KOMPETENSI</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- BARIS 1: AL QURAN / WAFA -->
+                        <tr class="border-b border-black">
+                            <td class="border-r border-black p-2 text-center align-top font-bold" style="font-size: 12pt;">1</td>
+                            <td class="border-r border-black p-2 align-top" style="font-size: 12pt;">
+                                <span class="font-bold block">Al Quran / Wafa :</span>
+                                <span id="previewWafaJilid" class="block">Wafa 2</span>
+                                <span class="font-bold block mt-1">Capaian halaman:</span>
+                                <span id="previewWafaHalaman" class="block">44</span>
+                            </td>
+                            <td class="border-r border-black p-2 text-center align-middle font-bold" style="font-size: 12pt;"
+                                id="previewNilaiWafa">
+                                -
+                            </td>
+                            <td class="p-0 align-top" style="font-size: 12pt;">
+                                <div class="p-2 border-b border-black leading-relaxed" id="previewWafaDeskripsiBaik">
+                                    Ananda menunjukkan penguasaan yang baik dalam Fashahah
+                                </div>
+                                <div class="p-2 leading-relaxed" id="previewWafaDeskripsiBimbingan">
+                                    Ananda perlu bimbingan dalam Tajwid
+                                </div>
+                            </td>
+                        </tr>
+
+                        <!-- BARIS 2: TAHFIDZ -->
+                        <tr>
+                            <td class="border-r border-black p-2 text-center align-top font-bold" style="font-size: 12pt;">2</td>
+                            <td class="border-r border-black p-2 align-top" style="font-size: 12pt;">
+                                <span class="font-bold block">Tahfidz</span>
+                                <span id="previewTahfidzTarget" class="block">Q.S. Al-Zalzalah s.d. Q.S. Al-Balad</span>
+                                <span class="font-bold block mt-1">Capaian Hafalan</span>
+                                <span id="previewTahfidzCapaian" class="block">Q.S. Al-Balad: Selesai</span>
+                            </td>
+                            <td class="border-r border-black p-2 text-center align-middle font-bold" style="font-size: 12pt;"
+                                id="previewNilaiTahfidz">
+                                -
+                            </td>
+                            <td class="p-0 align-top" style="font-size: 12pt;">
+                                <div class="p-2 border-b border-black leading-relaxed" id="previewTahfidzDeskripsiBaik">
+                                    Ananda menunjukkan penguasaan yang baik dalam hafalan Q.S. Al-Zalzalah - Q.S. At-Tin
+                                </div>
+                                <div class="p-2 leading-relaxed" id="previewTahfidzDeskripsiBimbingan">
+                                    Ananda perlu bimbingan dalam hafalan Q.S. Al-Insyirah - Q.S. Al-Balad
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- 4. TABEL 2: CATATAN GURU DAN ORANG TUA / WALI -->
+                <div class="font-bold mb-1" style="font-family: 'Arial Narrow', Arial, sans-serif; font-size: 12pt; color: #000;">CATATAN GURU DAN ORANG TUA / WALI</div>
+                <table class="w-full border-collapse border border-black mb-4" style="font-family: 'Arial Narrow', Arial, sans-serif; font-size: 12pt; color: #000;">
+                    <tr class="border-b border-black">
+                        <td class="border-r border-black p-2 w-10 text-center align-top font-bold" style="font-size: 12pt;">1</td>
+                        <td class="p-2 align-top" style="font-size: 12pt;">
+                            <span class="font-bold block">Catatan Guru Pengajar Al Quran</span>
+                            <p id="previewCatatanGuru" class="text-justify mt-1 leading-relaxed">
+                                Ananda sudah mandiri dalam membaca Wafa dan menghafal surah...
+                            </p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="border-r border-black p-2 w-10 text-center align-top font-bold" style="font-size: 12pt;">2</td>
+                        <td class="p-2 align-top" style="height: 84px; min-height: 84px; font-size: 12pt;">
+                            <span class="font-bold block">Catatan Orang Tua / Wali Murid *Harap mengisi setelah menerima
+                                raport</span>
+                            <!-- Kotak bergaris resmi untuk diisi manual tanda tangan oleh orang tua -->
+                        </td>
+                    </tr>
+                </table>
+
+                <!-- 5. TITIMANGSA & 3 TANDA TANGAN PEJABAT RESMI -->
+                <div class="w-full page-break-inside-avoid" style="font-family: 'Arial Narrow', Arial, sans-serif; font-size: 12pt; color: #000;">
+                    <!-- Titimangsa Tanggal Cetak (Tabel Rata Kanan di Atas Tanda Tangan Pengajar) -->
+                    <table style="margin-left: auto; margin-right: 15px; border-collapse: collapse; margin-bottom: 8px; font-size: 12pt; font-family: 'Arial Narrow', Arial, sans-serif;">
+                        <tr>
+                            <td style="border: none; padding: 1px 4px 1px 0; text-align: left; width: 85px;">Diberikan di</td>
+                            <td style="border: none; padding: 1px 4px; text-align: center; width: 10px;">:</td>
+                            <td style="border: none; padding: 1px 0; text-align: left;"><span id="previewTitimangsaTempat">Banjarbaru</span></td>
+                        </tr>
+                        <tr>
+                            <td style="border: none; padding: 1px 4px 1px 0; text-align: left; width: 85px;">Tanggal</td>
+                            <td style="border: none; padding: 1px 4px; text-align: center; width: 10px;">:</td>
+                            <td style="border: none; padding: 1px 0; text-align: left;"><span id="previewTitimangsaTanggal">26 Juni 2026</span></td>
+                        </tr>
+                    </table>
+
+                    <!-- 3 Blok Tanda Tangan Resmi -->
+                    <table class="w-full border-collapse text-center" style="font-size: 12pt; font-family: 'Arial Narrow', Arial, sans-serif;">
+                        <tr>
+                            <td class="w-1/3 align-top p-1" style="border: none;">
+                                <span id="previewJabatanKepsek">Kepala SDIT Robbani</span>
+                                <div style="height: 64px;"></div>
+                                <strong id="previewNamaKepsek" class="font-bold block" style="white-space: nowrap; overflow: visible;">Rahma Yanti, S.Pd.I., Gr</strong>
+                            </td>
+                            <td class="w-1/3 align-top p-1" style="border: none;">
+                                Wakil Kepala Sekolah<br>Bidang Al-Qur'an
+                                <div style="height: 46px;"></div>
+                                <strong id="previewNamaWaka" class="font-bold block" style="white-space: nowrap; overflow: visible;">Muhammad Azmal Mushaffa, S.Pd., M.M.</strong>
+                            </td>
+                            <td class="w-1/3 align-top p-1" style="border: none;">
+                                Pengajar Al Quran
+                                <div style="height: 64px;"></div>
+                                <strong id="previewNamaPengajar" class="font-bold block" style="white-space: nowrap; overflow: visible;">Muhammad Azmal Mushaffa, S.Pd., M.M.</strong>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                </div><!-- /#raportPaperInner -->
+
+                <!-- 6. FOOTER RESMI RAPOR (FULL SISI BAWAH, KIRI & KANAN) -->
+                <div id="previewRaportFooter" class="raport-footer raport-f4-footer relative z-[1] w-full mt-auto p-0 m-0" style="width: 100%; margin: 0; padding: 0; page-break-inside: avoid; flex-shrink: 0;">
+                    <img id="raportFooterImg" class="raport-f4-footer-img" src=""
+                        referrerpolicy="no-referrer"
+                        style="width: 100%; height: auto; display: none; margin: 0;"
+                        alt="Footer Rapor">
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Wadah Khusus Cetak Browser Massal 1 Kelas (Tersembunyi di layar, muncul otomatis saat cetak massal) -->
+        <div id="raportBulkPrintContainer" class="hidden"></div>
+
+    </div>
+
+</section>
+
+<!-- ======================================================== -->
+<!-- MODAL: EDIT CEPAT NIS & NISN SISWA                       -->
+<!-- ======================================================== -->
+<div id="modalEditNisRaport"
+    class="fixed inset-0 bg-gray-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3.5 no-print">
+    <div class="bg-white rounded-2xl card-shadow border border-gray-200 max-w-md w-full p-5 space-y-4">
+        <div class="flex items-center justify-between border-b pb-3">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-id-card text-robbaniBlue text-lg"></i>
+                <h3 class="font-black text-sm text-gray-900">Ubah Nomor Induk Siswa</h3>
+            </div>
+            <button type="button" onclick="closeModalEditNisRaport()"
+                class="text-gray-400 hover:text-gray-600 cursor-pointer">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <div class="space-y-3">
+            <div>
+                <label class="block text-xs font-bold text-gray-600 mb-1">Nama Siswa:</label>
+                <input type="text" id="modalNisNamaSiswa"
+                    class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-gray-100 font-bold text-gray-800 outline-none"
+                    readonly>
+                <input type="hidden" id="modalNisIdSiswa">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">No Induk (NIS):</label>
+                    <input type="text" id="modalNisInput" placeholder="Contoh: 212201001"
+                        class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white font-medium outline-none focus:ring-2 focus:ring-robbaniBlue">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">NISN:</label>
+                    <input type="text" id="modalNisnInput" placeholder="Contoh: 0156789123"
+                        class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white font-medium outline-none focus:ring-2 focus:ring-robbaniBlue">
+                </div>
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t">
+            <button type="button" onclick="closeModalEditNisRaport()"
+                class="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 cursor-pointer">Batal</button>
+            <button type="button" onclick="saveNisNisnSiswaModal()"
+                class="px-5 py-2 rounded-xl text-xs font-extrabold bg-robbaniBlue hover:bg-robbaniBlueDark text-white shadow-sm flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-floppy-disk"></i>
+                <span>Simpan NIS / NISN</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- MODAL: CATATAN GURU PADA PENGISIAN CEPAT (QUICK FILL)     -->
+<!-- ======================================================== -->
+<div id="modalCatatanQuickFill"
+    class="fixed inset-0 bg-gray-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3.5 no-print">
+    <div class="bg-white rounded-2xl card-shadow border border-gray-200 max-w-lg w-full p-5 space-y-4">
+        <div class="flex items-center justify-between border-b pb-3">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-comment-dots text-robbaniGreen text-lg"></i>
+                <div>
+                    <h3 class="font-black text-sm text-gray-900">Catatan Guru Pengajar Al-Qur'an</h3>
+                    <p id="modalCatatanSiswaInfo" class="text-xs text-gray-500 font-semibold">Nama Siswa</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeModalCatatanQuickFill()"
+                class="text-gray-400 hover:text-gray-600 cursor-pointer p-1 rounded-lg hover:bg-gray-100">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <div class="space-y-3">
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">
+                    Isi Catatan Perkembangan Siswa:
+                </label>
+                <textarea id="inputCatatanQuickFill" rows="4"
+                    class="w-full border border-gray-200 rounded-xl p-3 text-xs bg-gray-50 font-medium text-gray-800 outline-none focus:ring-2 focus:ring-robbaniGreen focus:bg-white resize-y"
+                    placeholder="Ketik catatan lengkap atau cukup tulis poin singkat (misal: suara pelan, tajwid masih kurang, sering bermain saat belajar), lalu klik 'Sempurnakan dengan AI'..."></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <select id="modalCatatanTemplateSelect" onchange="applySelectedNoteTemplate('modal', this.value)"
+                        class="border border-blue-200 rounded-lg px-2 py-1 text-[11px] font-bold text-blue-950 bg-blue-50/70 hover:bg-blue-50 outline-none focus:ring-2 focus:ring-robbaniBlue cursor-pointer max-w-[190px]">
+                        <option value="">-- Pilih Template Catatan --</option>
+                    </select>
+                    <button type="button" id="btnRefineNoteAIModal" onclick="refineCatatanWithAI('modal')"
+                        class="text-[11px] font-bold bg-gradient-to-r from-indigo-600 to-robbaniBlue hover:from-indigo-700 hover:to-robbaniBlueDark text-white px-2.5 py-1 rounded-lg shadow-2xs transition active:scale-95 flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-robot text-[10px]"></i>
+                        <span>Sempurnakan dengan AI</span>
+                    </button>
+                </div>
+                <button type="button" onclick="applyDefaultNoteModalQuickFill()"
+                    class="text-[11px] font-bold text-robbaniBlue hover:underline flex items-center gap-1 cursor-pointer">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>Pakai Template Catatan Standar</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+            <button type="button" onclick="closeModalCatatanQuickFill()"
+                class="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 transition active:scale-95 cursor-pointer">
+                Batal
+            </button>
+            <button type="button" onclick="saveCatatanQuickFillModal()"
+                class="bg-robbaniGreen hover:bg-robbaniGreenDark text-white font-extrabold text-xs px-5 py-2 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-check"></i>
+                <span>Simpan Catatan</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- MODAL: PILIH MODE PRINT BROWSER / UNDUH PDF RAPOR        -->
+<!-- ======================================================== -->
+<div id="modalPilihAksiRaport" onclick="if (event.target === this) closeRaportActionModal();"
+    class="fixed inset-0 bg-gray-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3.5 no-print">
+    <div class="bg-white rounded-2xl card-shadow border border-gray-200 max-w-md w-full p-5 space-y-4">
+        <div class="flex items-center justify-between border-b pb-3">
+            <div class="flex items-center gap-2.5">
+                <div id="modalAksiRaportIconWrap" class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base border border-emerald-200">
+                    <i id="modalAksiRaportIcon" class="fa-solid fa-print"></i>
+                </div>
+                <div>
+                    <h3 id="modalAksiRaportTitle" class="font-black text-sm text-gray-900">Pilih Mode Print Browser</h3>
+                    <p id="modalAksiRaportSubtitle" class="text-[11px] text-gray-500 font-medium">Pilih cakupan lembar rapor yang ingin diproses</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeRaportActionModal()"
+                class="text-gray-400 hover:text-gray-600 cursor-pointer p-1 rounded-lg hover:bg-gray-100">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <div class="space-y-2.5">
+            <button type="button" onclick="executeRaportActionChoice('single')"
+                class="w-full text-left p-3.5 rounded-xl border border-gray-200 hover:border-robbaniBlue hover:bg-blue-50/40 transition flex items-center justify-between gap-3 cursor-pointer group">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-gray-100 group-hover:bg-robbaniBlue group-hover:text-white text-gray-700 flex items-center justify-center shrink-0 transition">
+                        <i class="fa-solid fa-user"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div id="modalAksiSingleLabel" class="text-xs font-extrabold text-gray-900">Halaman Ini (Satuan)</div>
+                        <div id="modalAksiSingleDesc" class="text-[11px] text-gray-500 truncate">Hanya siswa yang sedang dibuka di pratinjau</div>
+                    </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-xs text-gray-400 group-hover:text-robbaniBlue shrink-0"></i>
+            </button>
+
+            <button type="button" onclick="executeRaportActionChoice('bulk')"
+                class="w-full text-left p-3.5 rounded-xl border border-gray-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition flex items-center justify-between gap-3 cursor-pointer group">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-50 group-hover:bg-emerald-600 group-hover:text-white text-emerald-700 flex items-center justify-center shrink-0 transition">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div id="modalAksiBulkLabel" class="text-xs font-extrabold text-gray-900">1 Kelas (Semua Siswa)</div>
+                        <div id="modalAksiBulkDesc" class="text-[11px] text-gray-500 truncate">Proses seluruh siswa di daftar kelas aktif sekaligus</div>
+                    </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-xs text-gray-400 group-hover:text-emerald-600 shrink-0"></i>
+            </button>
+        </div>
+
+        <div class="flex justify-end pt-2 border-t border-gray-100">
+            <button type="button" onclick="closeRaportActionModal()"
+                class="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 transition cursor-pointer">Batal</button>
+        </div>
+    </div>
+</div>

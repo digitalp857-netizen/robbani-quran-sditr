@@ -1,0 +1,239 @@
+<!-- ======================================================== -->
+<!-- SEKSI: PUSAT PESAN & PENGINGAT (TANGGAL 26 S.D. TERISI)  -->
+<!-- ======================================================== -->
+<section id="tabPesan" class="space-y-4 sm:space-y-6 hidden w-full">
+
+    <!-- Header Banner Menu Pesan (Gradien Robbani Blue & Amber) -->
+    <div
+        class="bg-gradient-to-r from-[#005a96] via-robbaniBlue to-[#008be3] p-4 sm:p-5 rounded-2xl text-white shadow-sm border border-blue-400/20 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
+        <div class="flex items-center space-x-3 min-w-0">
+            <div
+                class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-lg sm:text-xl shrink-0 shadow-2xs">
+                <i class="fa-solid fa-bell text-amber-300"></i>
+            </div>
+            <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h2 class="text-base sm:text-lg font-black text-white tracking-tight leading-tight">
+                        Pusat Pesan &amp; Pengingat
+                    </h2>
+                    <span id="pesanHeaderRoleBadge"
+                        class="bg-amber-400/20 text-amber-200 border border-amber-300/30 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider hidden sm:inline">
+                        Supervisi Laporan
+                    </span>
+                </div>
+                <p class="text-xs text-blue-100/90 mt-0.5 font-medium leading-relaxed">
+                    Pemberitahuan otomatis evaluasi akhir bulan &bull; Aktif mulai tanggal 26 s.d. seluruh capaian
+                    terisi
+                </p>
+            </div>
+        </div>
+
+        <!-- Filter Bulan Pemantauan & Tombol Cek Ulang -->
+        <div class="flex flex-wrap items-center gap-2 self-start md:self-auto shrink-0">
+            <div class="bg-white/10 border border-white/20 rounded-xl px-2.5 py-1 flex items-center gap-1.5">
+                <label for="pesanFilterBulan" class="text-[10px] font-bold text-blue-100 uppercase">Bulan:</label>
+                <select id="pesanFilterBulan" onchange="loadPesanNotifications()"
+                    class="bg-white text-gray-900 font-bold text-xs rounded-lg px-2.5 py-1 outline-none cursor-pointer">
+                    <!-- Diisi via JS -->
+                </select>
+            </div>
+            <button type="button" onclick="loadPesanNotifications()"
+                class="bg-white/15 hover:bg-white/25 text-white font-bold text-xs px-3 py-1.5 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-rotate text-xs"></i>
+                <span>Segarkan</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Indikator Loading Data Pesan -->
+    <div id="pesanLoadingBox"
+        class="p-8 text-center text-gray-400 font-medium bg-white rounded-2xl border border-gray-100 shadow-2xs">
+        <i class="fa-solid fa-spinner fa-spin text-robbaniBlue text-2xl mr-2"></i>
+        <span class="text-xs">Memeriksa kelengkapan laporan dari database...</span>
+    </div>
+
+    <!-- Kontainer Pesan Utama (Ditampilkan setelah data selesai dimuat) -->
+    <div id="pesanMainContent" class="hidden space-y-4 sm:space-y-6 w-full">
+
+        <!-- 1. BANNER STATUS WAKTU EVALUASI (STANDBY TANGGAL 1 S.D. 25) -->
+        <div id="bannerPesanStandby"
+            class="hidden bg-blue-50/80 border border-blue-200 rounded-2xl p-4 flex items-start gap-3 text-xs text-blue-950 shadow-2xs">
+            <div
+                class="w-8 h-8 rounded-xl bg-blue-100 text-robbaniBlue flex items-center justify-center text-sm font-black shrink-0 mt-0.5 shadow-2xs">
+                <i class="fa-solid fa-calendar-check"></i>
+            </div>
+            <div>
+                <h4 class="font-extrabold text-sm text-blue-950">Mode Standby: Belum Memasuki Tanggal 26</h4>
+                <p class="text-blue-900/90 text-xs mt-0.5 leading-relaxed font-medium">
+                    Saat ini kegiatan belajar-mengajar masih berlangsung normal (tanggal <strong
+                        id="textPesanCurrentDayStandby">-</strong>). Sistem pengingat otomatis evaluasi akhir bulan akan
+                    aktif mulai <strong>tanggal 26</strong> setiap bulannya.
+                </p>
+            </div>
+        </div>
+
+        <!-- 2. KARTU RINGKASAN STATUS KELENGKAPAN UNTUK ADMIN -->
+        <div id="pesanAdminKpiStrip" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <!-- Status Rekap Bulanan -->
+            <div
+                class="bg-white/95 backdrop-blur-sm p-4 rounded-2xl card-shadow border border-gray-100 flex items-center justify-between">
+                <div class="min-w-0 pr-2">
+                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Rekap Monitoring
+                        Bulanan</span>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <h3 id="pesanKpiMonitoringDone"
+                            class="text-xl sm:text-2xl font-black text-gray-900 tabular-nums">0/0</h3>
+                        <span id="pesanKpiMonitoringBadge"
+                            class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900">Tertunda</span>
+                    </div>
+                    <p class="text-[10px] text-gray-500 mt-0.5 font-medium">Kelompok halaqah binaan</p>
+                </div>
+                <div
+                    class="w-10 h-10 rounded-xl bg-green-50 text-robbaniGreen flex items-center justify-center text-lg shrink-0 shadow-2xs">
+                    <i class="fa-solid fa-book-open"></i>
+                </div>
+            </div>
+
+            <!-- Status Asesmen QA -->
+            <div
+                class="bg-white/95 backdrop-blur-sm p-4 rounded-2xl card-shadow border border-gray-100 flex items-center justify-between">
+                <div class="min-w-0 pr-2">
+                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Asesmen QA
+                        Al-Qur'an</span>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <h3 id="pesanKpiQADone" class="text-xl sm:text-2xl font-black text-gray-900 tabular-nums">0/0
+                        </h3>
+                        <span id="pesanKpiQABadge"
+                            class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900">Tertunda</span>
+                    </div>
+                    <p class="text-[10px] text-gray-500 mt-0.5 font-medium">Kelompok halaqah binaan</p>
+                </div>
+                <div
+                    class="w-10 h-10 rounded-xl bg-blue-50 text-robbaniBlue flex items-center justify-center text-lg shrink-0 shadow-2xs">
+                    <i class="fa-solid fa-award"></i>
+                </div>
+            </div>
+
+            <!-- Status Kelengkapan Menyeluruh -->
+            <div
+                class="bg-white/95 backdrop-blur-sm p-4 rounded-2xl card-shadow border border-gray-100 flex items-center justify-between sm:col-span-2 lg:col-span-1">
+                <div class="min-w-0 pr-2">
+                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Status Evaluasi
+                        Akhir Bulan</span>
+                    <h4 id="pesanKpiGlobalStatusText" class="text-sm font-extrabold text-amber-700 mt-1">Perlu Tindak
+                        Lanjut</h4>
+                    <p id="pesanKpiGlobalStatusDesc" class="text-[10px] text-gray-500 mt-0.5 font-medium">Pantau dan
+                        ingatkan guru pengajar</p>
+                </div>
+                <div id="pesanKpiGlobalIconBox"
+                    class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg shrink-0 shadow-2xs">
+                    <i class="fa-solid fa-hourglass-half"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. KARTU APRESIASI: SELURUH LAPORAN SELESAI (100% TUNTAS) -->
+        <div id="cardPesanAllCompleted"
+            class="hidden bg-emerald-50/90 border border-emerald-300 rounded-2xl p-4 sm:p-5 text-emerald-950 flex flex-col sm:flex-row sm:items-center justify-between gap-4 card-shadow">
+            <div class="flex items-center gap-3.5">
+                <div
+                    class="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-xl shrink-0 shadow-sm">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm sm:text-base font-black text-emerald-950">Alhamdulillah! Seluruh Laporan Bulan
+                        Ini Lengkap</h3>
+                    <p class="text-xs text-emerald-900/90 mt-0.5 leading-relaxed font-medium">
+                        Semua guru pembimbing telah menyelesaikan <strong>Rekapitulasi Capaian Bulanan</strong> dan
+                        <strong>Asesmen QA Al-Qur'an</strong> siswa binaannya. Data telah tersimpan rapi dan siap
+                        diekspor / dicetak.
+                    </p>
+                </div>
+            </div>
+            <button type="button" onclick="switchTab('rekapSiswa')"
+                class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl transition active:scale-95 shadow-2xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
+                <i class="fa-solid fa-file-pdf"></i>
+                <span>Buka Rekapitulasi</span>
+            </button>
+        </div>
+
+        <!-- 4. BLOK PENGINGAT 1: REKAPITULASI CAPAIAN BULANAN -->
+        <div id="cardPesanMonitoring"
+            class="bg-white/95 backdrop-blur-sm rounded-2xl card-shadow overflow-hidden border border-amber-200">
+            <div
+                class="bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-transparent p-3.5 sm:p-4 border-b border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div
+                        class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center text-sm font-black shrink-0 shadow-2xs">
+                        <i class="fa-solid fa-book-open"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="font-black text-xs sm:text-sm text-gray-900">Rekapitulasi Capaian Bulanan (Wafa
+                                &amp; Tahfidz)</h3>
+                            <span id="badgePesanMonitoringStatus"
+                                class="bg-amber-100 text-amber-900 border border-amber-300 font-extrabold text-[10px] px-2 py-0.5 rounded-md">Belum
+                                Lengkap</span>
+                        </div>
+                        <p class="text-[11px] text-gray-500 font-medium">Laporan rekap capaian bulanan yang belum
+                            disimpan ke database</p>
+                    </div>
+                </div>
+
+                <!-- Tombol Salin Draf WA untuk Admin -->
+                <div id="wrapBtnSalinWaMonitoring" class="hidden shrink-0 self-start sm:self-auto">
+                    <button type="button" onclick="salinDrafWaMonitoring()"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-1.5 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-brands fa-whatsapp text-sm"></i>
+                        <span>Salin Draf WA Guru</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Konten Daftar Tertunda Monitoring -->
+            <div id="contentPesanMonitoringList" class="p-3 sm:p-4 overflow-x-auto">
+                <!-- Diisi dinamis via JS -->
+            </div>
+        </div>
+
+        <!-- 5. BLOK PENGINGAT 2: ASESMEN PENJAMINAN MUTU (QA) AL-QUR'AN -->
+        <div id="cardPesanQA"
+            class="bg-white/95 backdrop-blur-sm rounded-2xl card-shadow overflow-hidden border border-blue-200">
+            <div
+                class="bg-gradient-to-r from-blue-500/15 via-cyan-500/10 to-transparent p-3.5 sm:p-4 border-b border-blue-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div
+                        class="w-8 h-8 rounded-xl bg-robbaniBlue text-white flex items-center justify-center text-sm font-black shrink-0 shadow-2xs">
+                        <i class="fa-solid fa-award"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="font-black text-xs sm:text-sm text-gray-900">Asesmen Penjaminan Mutu (QA)
+                                Al-Qur'an 5 Indikator</h3>
+                            <span id="badgePesanQAStatus"
+                                class="bg-blue-100 text-blue-900 border border-blue-300 font-extrabold text-[10px] px-2 py-0.5 rounded-md">Belum
+                                Lengkap</span>
+                        </div>
+                        <p class="text-[11px] text-gray-500 font-medium">Standar mutu kelulusan yang belum diinputkan
+                            untuk siswa binaan halaqah</p>
+                    </div>
+                </div>
+
+                <!-- Tombol Salin Draf WA QA untuk Admin -->
+                <div id="wrapBtnSalinWaQA" class="hidden shrink-0 self-start sm:self-auto">
+                    <button type="button" onclick="salinDrafWaQA()"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-1.5 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-brands fa-whatsapp text-sm"></i>
+                        <span>Salin Draf WA QA</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Konten Daftar Tertunda QA (Guru Spesifik & Kelas Binaan) -->
+            <div id="contentPesanQAList" class="p-3 sm:p-4 overflow-x-auto">
+                <!-- Diisi dinamis via JS -->
+            </div>
+        </div>
+
+    </div>
+</section>

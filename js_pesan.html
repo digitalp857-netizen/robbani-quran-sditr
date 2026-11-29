@@ -1,0 +1,616 @@
+<script>
+    /**
+     * ============================================================================
+     * SDIT ROBBANI BANJARBARU - SISTEM INTEGRASI MONITORING & JURNAL HARIAN
+     * File: js_pesan.html (MODUL JS 7: KONTROLER LOGIKA PUSAT PESAN & PENGINGAT)
+     * Assistant: 🤖 ZettBOT 3.2 by Zettbos
+     * Performance & Multi-Class Robustness:
+     *   - Role Guru Multi-Class Looping: Menampilkan seluruh kelas binaan guru yang belum diisi
+     *     (contoh: Kelas 2 A dan Kelas 3 terpampang lengkap, tidak lagi terpotong hanya 1 kelas).
+     *   - Auto-lock Bulan Kalender Berjalan saat Tanggal >= 26 (Tepat Sasaran).
+     *   - Evaluasi QA Spesifik Guru Halaqah Mandiri (Nama Guru Tepat Sasaran).
+     *   - Penarikan status real-time dari backend bulanan.gs.
+     *   - Update badge counter notifikasi merah di sidebar (#sideNavPesanBadge).
+     *   - Rendering adaptif untuk Role Admin (Supervisi) & Guru (Personal Multi-Kelas).
+     *   - Quick-action redirection (Bantu Inputkan & Buka Form QA sesuai kelas spesifik).
+     *   - Fitur salin draf pengingat WhatsApp ke clipboard yang kebal iframe sandbox.
+     * ============================================================================
+     */
+
+    var lastPesanDataPayload = null;
+
+    /**
+     * Mendapatkan nama bulan kalender saat ini secara akurat
+     */
+    function getCurrentActiveCalendarMonthName() {
+        var now = new Date();
+        var monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+        return monthNames[now.getMonth()];
+    }
+
+    /**
+     * Inisialisasi awal saat tab Pesan dibuka
+     */
+    function initPesanTab() {
+        populatePesanBulanDropdown();
+        loadPesanNotifications();
+    }
+
+    /**
+     * Mengisi pilihan dropdown bulan pada tab Pesan
+     * Memastikan jika tanggal >= 26 otomatis terpilih bulan kalender saat ini
+     */
+    function populatePesanBulanDropdown() {
+        var selB = document.getElementById('pesanFilterBulan');
+        if (!selB) return;
+
+        var bulanList = (typeof initialData !== 'undefined' && initialData.bulan && initialData.bulan.length > 0)
+            ? initialData.bulan
+            : ["Juli", "Agustus", "September", "Oktober", "November", "Desember", "Januari", "Februari", "Maret", "April", "Mei", "Juni"];
+
+        var now = new Date();
+        var currentDay = now.getDate();
+        var currentMonthName = getCurrentActiveCalendarMonthName();
+
+        // Jika tanggal >= 26, default adalah bulan kalender saat ini
+        var defaultBulan = (currentDay >= 26)
+            ? currentMonthName
+            : (typeof getDefaultMonthName === 'function' ? getDefaultMonthName() : currentMonthName);
+
+        var currentVal = selB.value;
+        var html = '';
+        bulanList.forEach(function (b) {
+            var isSel = '';
+            if (currentVal && b.toLowerCase() === currentVal.toLowerCase()) {
+                isSel = 'selected';
+            } else if (!currentVal && b.toLowerCase() === defaultBulan.toLowerCase()) {
+                isSel = 'selected';
+            }
+            html += '<option value="' + b + '" ' + isSel + '>' + b + '</option>';
+        });
+
+        selB.innerHTML = html;
+
+        if (!selB.value && defaultBulan) {
+            selB.value = defaultBulan;
+        }
+    }
+
+    /**
+     * Mengambil data status pesan & pengingat dari server
+     */
+    function loadPesanNotifications() {
+        var loadingBox = document.getElementById('pesanLoadingBox');
+        var mainContent = document.getElementById('pesanMainContent');
+        var selB = document.getElementById('pesanFilterBulan');
+
+        if (loadingBox) loadingBox.classList.remove('hidden');
+        if (mainContent) mainContent.classList.add('hidden');
+
+        var now = new Date();
+        var currentDay = now.getDate();
+        var fallbackMonth = (currentDay >= 26) ? getCurrentActiveCalendarMonthName() : (typeof getDefaultMonthName === 'function' ? getDefaultMonthName() : getCurrentActiveCalendarMonthName());
+
+        var bulan = (selB && selB.value) ? selB.value : fallbackMonth;
+        var userRole = (typeof currentUser !== 'undefined' && currentUser && currentUser.role) ? currentUser.role : 'guru';
+        var userId = (typeof currentUser !== 'undefined' && currentUser && currentUser.idGuru) ? currentUser.idGuru : (currentUser ? currentUser.nama : '');
+
+        if (typeof google !== 'undefined' && google.script && google.script.run && typeof google.script.run.getPesanNotificationData === 'function') {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (loadingBox) loadingBox.classList.add('hidden');
+                    if (mainContent) mainContent.classList.remove('hidden');
+
+                    if (res && res.status === 'success') {
+                        lastPesanDataPayload = res;
+                        renderPesanInterface(res);
+                        updateSidebarPesanBadge(res.badgeCount || 0);
+                    } else {
+                        showToast('Gagal memuat status pesan: ' + (res ? res.message : ''), 'error');
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    if (loadingBox) loadingBox.classList.add('hidden');
+                    if (mainContent) mainContent.classList.remove('hidden');
+                    showToast('Koneksi data pesan gagal: ' + err.toString(), 'error');
+                })
+                .getPesanNotificationData(userId, userRole, bulan);
+        } else {
+            // Mode Sandbox / Preview Lokal Aman
+            setTimeout(function () {
+                if (loadingBox) loadingBox.classList.add('hidden');
+                if (mainContent) mainContent.classList.remove('hidden');
+
+                var dummyPayload = {
+                    status: 'success',
+                    isPeriodActive: (currentDay >= 26),
+                    currentDay: currentDay,
+                    targetBulan: bulan,
+                    userRole: userRole,
+                    badgeCount: 2,
+                    monitoring: {
+                        totalGroups: 10,
+                        completedGroups: 10,
+                        pendingCount: 0,
+                        isCompleted: true,
+                        pendingList: [],
+                        drafWa: ''
+                    },
+                        qa: {
+                            totalGroups: 10,
+                            completedGroups: 8,
+                            pendingCount: 2,
+                            isCompleted: false,
+                            pendingList: [
+                                { idGuru: 'G-003', namaGuru: 'Shufa Fauziah, S.Pd, CPSM', idKelas: '2A', namaKelas: 'Kelas 2 A', kCanon: '2a', studentCount: 14, unassessedCount: 14 },
+                                { idGuru: 'G-003', namaGuru: 'Shufa Fauziah, S.Pd, CPSM', idKelas: '3', namaKelas: 'Kelas 3', kCanon: '3', studentCount: 10, unassessedCount: 10 }
+                            ],
+                            drafWa: 'Assalamu\'alaikum wr. wb. Pengingat asesmen QA Al-Qur\'an ' + ((typeof initialData !== 'undefined' && initialData && initialData.branding && (initialData.branding.namaSekolah || initialData.branding.headerSubtitle)) ? String(initialData.branding.namaSekolah || initialData.branding.headerSubtitle).trim() : 'SDIT Robbani') + ' untuk periode ' + bulan + '...'
+                        }
+                };
+
+                lastPesanDataPayload = dummyPayload;
+                renderPesanInterface(dummyPayload);
+                updateSidebarPesanBadge(dummyPayload.badgeCount);
+            }, 250);
+        }
+    }
+
+    /**
+     * Memperbarui angka indikator notifikasi merah di menu Sidebar "Pesan"
+     */
+    function updateSidebarPesanBadge(count) {
+        var badgeEl = document.getElementById('sideNavPesanBadge');
+        if (!badgeEl) return;
+
+        var num = parseInt(count, 10) || 0;
+        if (num > 0) {
+            badgeEl.innerText = num;
+            badgeEl.classList.remove('hidden');
+        } else {
+            badgeEl.classList.add('hidden');
+        }
+    }
+
+    /**
+     * Merender seluruh komponen antarmuka menu Pesan
+     */
+    function renderPesanInterface(data) {
+        if (!data) return;
+
+        var isAdmin = (data.userRole === 'admin');
+        var isPeriodActive = !!data.isPeriodActive;
+
+        // 1. Tampilkan Badge Supervisi jika Admin
+        var roleBadge = document.getElementById('pesanHeaderRoleBadge');
+        if (roleBadge) {
+            if (isAdmin) {
+                roleBadge.innerText = 'Supervisi Admin';
+                roleBadge.classList.remove('hidden');
+            } else {
+                roleBadge.innerText = 'Guru Pengajar';
+                roleBadge.classList.remove('hidden');
+            }
+        }
+
+        // 2. Banner Mode Standby (Tanggal 1 s.d. 25)
+        var bannerStandby = document.getElementById('bannerPesanStandby');
+        var textCurrentDay = document.getElementById('textPesanCurrentDayStandby');
+        if (bannerStandby) {
+            if (!isPeriodActive) {
+                bannerStandby.classList.remove('hidden');
+                if (textCurrentDay) textCurrentDay.innerText = data.currentDay || '-';
+            } else {
+                bannerStandby.classList.add('hidden');
+            }
+        }
+
+        // 3. KPI Strip Supervisi Admin
+        var kpiStrip = document.getElementById('pesanAdminKpiStrip');
+        if (kpiStrip) {
+            if (isAdmin) {
+                kpiStrip.classList.remove('hidden');
+
+                var elMonDone = document.getElementById('pesanKpiMonitoringDone');
+                var elMonBadge = document.getElementById('pesanKpiMonitoringBadge');
+                var elQADone = document.getElementById('pesanKpiQADone');
+                var elQABadge = document.getElementById('pesanKpiQABadge');
+                var elGlobalTxt = document.getElementById('pesanKpiGlobalStatusText');
+                var elGlobalDesc = document.getElementById('pesanKpiGlobalStatusDesc');
+                var elGlobalIcon = document.getElementById('pesanKpiGlobalIconBox');
+
+                var mTotal = data.monitoring ? data.monitoring.totalGroups : 0;
+                var mDone = data.monitoring ? data.monitoring.completedGroups : 0;
+                var mPending = data.monitoring ? data.monitoring.pendingCount : 0;
+
+                var qTotal = data.qa ? data.qa.totalGroups : 0;
+                var qDone = data.qa ? data.qa.completedGroups : 0;
+                var qPending = data.qa ? data.qa.pendingCount : 0;
+
+                if (elMonDone) elMonDone.innerText = mDone + '/' + mTotal;
+                if (elMonBadge) {
+                    if (mPending === 0) {
+                        elMonBadge.innerText = 'Tuntas';
+                        elMonBadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-300';
+                    } else {
+                        elMonBadge.innerText = mPending + ' Tertunda';
+                        elMonBadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300';
+                    }
+                }
+
+                if (elQADone) elQADone.innerText = qDone + '/' + qTotal;
+                if (elQABadge) {
+                    if (qPending === 0) {
+                        elQABadge.innerText = 'Tuntas';
+                        elQABadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-300';
+                    } else {
+                        elQABadge.innerText = qPending + ' Tertunda';
+                        elQABadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300';
+                    }
+                }
+
+                var isAllDone = (mPending === 0 && qPending === 0);
+                if (elGlobalTxt && elGlobalDesc && elGlobalIcon) {
+                    if (isAllDone) {
+                        elGlobalTxt.innerText = '100% Lengkap';
+                        elGlobalTxt.className = 'text-sm font-extrabold text-emerald-700 mt-1';
+                        elGlobalDesc.innerText = 'Seluruh laporan siap diekspor & dicetak';
+                        elGlobalIcon.className = 'w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0 shadow-2xs';
+                        elGlobalIcon.innerHTML = '<i class="fa-solid fa-check-double"></i>';
+                    } else {
+                        elGlobalTxt.innerText = (mPending + qPending) + ' Laporan Perlu Dilengkapi';
+                        elGlobalTxt.className = 'text-sm font-extrabold text-amber-700 mt-1';
+                        elGlobalDesc.innerText = 'Periode evaluasi aktif sejak tanggal 26';
+                        elGlobalIcon.className = 'w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg shrink-0 shadow-2xs';
+                        elGlobalIcon.innerHTML = '<i class="fa-solid fa-hourglass-half"></i>';
+                    }
+                }
+            } else {
+                kpiStrip.classList.add('hidden');
+            }
+        }
+
+        // 4. Kartu Apresiasi (Semua Laporan 100% Selesai)
+        var cardAllDone = document.getElementById('cardPesanAllCompleted');
+        var isCompletedEverything = (data.monitoring && data.monitoring.isCompleted) && (data.qa && data.qa.isCompleted);
+
+        if (cardAllDone) {
+            if (isCompletedEverything) {
+                cardAllDone.classList.remove('hidden');
+            } else {
+                cardAllDone.classList.add('hidden');
+            }
+        }
+
+        // 5. Render Blok Peringatan Capaian Bulanan
+        renderPesanMonitoringSection(data.monitoring, isAdmin, isPeriodActive);
+
+        // 6. Render Blok Peringatan Asesmen QA (Guru Spesifik & Multi-Kelas Lengkap)
+        renderPesanQASection(data.qa, isAdmin, isPeriodActive);
+    }
+
+    /**
+     * Render Kartu Pengingat Capaian Bulanan (Mendukung Multi-Kelas Guru)
+     */
+    function renderPesanMonitoringSection(monitoringData, isAdmin, isPeriodActive) {
+        var card = document.getElementById('cardPesanMonitoring');
+        var badge = document.getElementById('badgePesanMonitoringStatus');
+        var btnSalinWA = document.getElementById('wrapBtnSalinWaMonitoring');
+        var container = document.getElementById('contentPesanMonitoringList');
+
+        if (!card || !container) return;
+
+        var isCompleted = !monitoringData || monitoringData.isCompleted || (monitoringData.pendingList && monitoringData.pendingList.length === 0);
+
+        if (badge) {
+            if (isCompleted) {
+                badge.innerText = 'Lengkap';
+                badge.className = 'bg-emerald-100 text-emerald-900 border border-emerald-300 font-extrabold text-[10px] px-2 py-0.5 rounded-md';
+            } else {
+                badge.innerText = isPeriodActive ? 'Perlu Diisi' : 'Standby';
+                badge.className = isPeriodActive ? 'bg-amber-100 text-amber-900 border border-amber-300 font-extrabold text-[10px] px-2 py-0.5 rounded-md' : 'bg-gray-100 text-gray-700 border border-gray-300 font-extrabold text-[10px] px-2 py-0.5 rounded-md';
+            }
+        }
+
+        if (btnSalinWA) {
+            if (isAdmin && !isCompleted && isPeriodActive) {
+                btnSalinWA.classList.remove('hidden');
+            } else {
+                btnSalinWA.classList.add('hidden');
+            }
+        }
+
+        if (isCompleted) {
+            container.innerHTML = '<div class="p-5 text-center text-emerald-800 bg-emerald-50/50 rounded-xl text-xs font-bold flex items-center justify-center gap-2">' +
+                '<i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>' +
+                '<span>Alhamdulillah! Rekapitulasi Capaian Bulanan telah terisi lengkap dan tersimpan ke database.</span>' +
+                '</div>';
+            return;
+        }
+
+        var html = '';
+        var pending = monitoringData.pendingList || [];
+
+        if (isAdmin) {
+            html += '<table class="w-full text-left text-xs border-collapse min-w-[550px]">' +
+                '<thead class="bg-gray-50 border-b text-gray-600 font-bold uppercase text-[10px] tracking-wider">' +
+                '<tr>' +
+                '<th class="p-3 w-10 text-center">No</th>' +
+                '<th class="p-3">Guru Pembimbing</th>' +
+                '<th class="p-3 text-center w-24">Kelas</th>' +
+                '<th class="p-3 text-center w-24">Jml Siswa</th>' +
+                '<th class="p-3 text-center w-36">Status</th>' +
+                '<th class="p-3 text-center w-32">Aksi Cepat</th>' +
+                '</tr>' +
+                '</thead>' +
+                '<tbody class="divide-y divide-gray-100 text-gray-700">';
+
+            pending.forEach(function (item, idx) {
+                var safeGuru = String(item.idGuru || item.namaGuru).replace(/'/g, "\\'");
+                var safeKelas = String(item.idKelas || item.namaKelas).replace(/'/g, "\\'");
+
+                html += '<tr class="hover:bg-amber-50/40 transition">' +
+                    '<td class="p-3 text-center font-bold text-gray-400">' + (idx + 1) + '</td>' +
+                    '<td class="p-3 font-bold text-gray-900">' + item.namaGuru + '</td>' +
+                    '<td class="p-3 text-center font-bold text-robbaniBlue">' + item.namaKelas + '</td>' +
+                    '<td class="p-3 text-center font-bold tabular-nums">' + item.studentCount + '</td>' +
+                    '<td class="p-3 text-center">' +
+                    '<span class="bg-amber-100 text-amber-900 border border-amber-300 font-extrabold text-[10px] px-2 py-0.5 rounded-full">Belum Disimpan</span>' +
+                    '</td>' +
+                    '<td class="p-3 text-center">' +
+                    '<button type="button" onclick="bantuInputMonitoringKelompok(\'' + safeGuru + '\', \'' + safeKelas + '\')" class="bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold text-[11px] px-3 py-1.5 rounded-xl transition active:scale-95 shadow-2xs cursor-pointer inline-flex items-center gap-1.5">' +
+                    '<i class="fa-solid fa-pen-to-square text-[10px]"></i>' +
+                    '<span>Inputkan</span>' +
+                    '</button>' +
+                    '</td>' +
+                    '</tr>';
+            });
+
+            html += '</tbody></table>';
+        } else {
+            // Tampilan Khusus Guru: Di-looping untuk SEMUA kelas binaan yang belum disimpan
+            html += '<div class="space-y-3">';
+            pending.forEach(function (item) {
+                var safeGuru = String(item.idGuru || item.namaGuru || '').replace(/'/g, "\\'");
+                var safeKelas = String(item.idKelas || item.namaKelas || '').replace(/'/g, "\\'");
+
+                html += '<div class="p-4 bg-amber-50/80 border border-amber-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">' +
+                    '<div class="flex items-start gap-2.5">' +
+                    '<i class="fa-solid fa-triangle-exclamation text-amber-600 text-base mt-0.5 shrink-0"></i>' +
+                    '<div>' +
+                    '<h4 class="font-extrabold text-amber-950">Laporan Monitoring Bulanan Belum Disimpan</h4>' +
+                    '<p class="text-amber-900/90 mt-0.5 leading-relaxed">' +
+                    'Kelompok binaan Anda pada <strong>' + item.namaKelas + '</strong> (' + item.studentCount + ' siswa) belum memiliki catatan rekapitulasi untuk bulan ini. Silakan lengkapi sebelum akhir bulan.' +
+                    '</p>' +
+                    '</div>' +
+                    '</div>' +
+                    '<button type="button" onclick="bantuInputMonitoringKelompok(\'' + safeGuru + '\', \'' + safeKelas + '\')" class="bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl transition active:scale-95 shadow-2xs shrink-0 cursor-pointer flex items-center justify-center gap-1.5">' +
+                    '<i class="fa-solid fa-arrow-right"></i>' +
+                    '<span>Isi Sekarang (' + item.namaKelas + ')</span>' +
+                    '</button>' +
+                    '</div>';
+            });
+            html += '</div>';
+        }
+
+        container.innerHTML = html;
+    }
+
+    /**
+     * Render Kartu Pengingat Asesmen QA (Multi-Kelas Guru Lengkap)
+     */
+    function renderPesanQASection(qaData, isAdmin, isPeriodActive) {
+        var card = document.getElementById('cardPesanQA');
+        var badge = document.getElementById('badgePesanQAStatus');
+        var btnSalinWA = document.getElementById('wrapBtnSalinWaQA');
+        var container = document.getElementById('contentPesanQAList');
+
+        if (!card || !container) return;
+
+        var isCompleted = !qaData || qaData.isCompleted || (qaData.pendingList && qaData.pendingList.length === 0);
+
+        if (badge) {
+            if (isCompleted) {
+                badge.innerText = 'Lengkap';
+                badge.className = 'bg-emerald-100 text-emerald-900 border border-emerald-300 font-extrabold text-[10px] px-2 py-0.5 rounded-md';
+            } else {
+                badge.innerText = isPeriodActive ? 'Perlu Diisi' : 'Standby';
+                badge.className = isPeriodActive ? 'bg-blue-100 text-blue-900 border border-blue-300 font-extrabold text-[10px] px-2 py-0.5 rounded-md' : 'bg-gray-100 text-gray-700 border border-gray-300 font-extrabold text-[10px] px-2 py-0.5 rounded-md';
+            }
+        }
+
+        if (btnSalinWA) {
+            if (isAdmin && !isCompleted && isPeriodActive) {
+                btnSalinWA.classList.remove('hidden');
+            } else {
+                btnSalinWA.classList.add('hidden');
+            }
+        }
+
+        if (isCompleted) {
+            container.innerHTML = '<div class="p-5 text-center text-blue-900 bg-blue-50/50 rounded-xl text-xs font-bold flex items-center justify-center gap-2">' +
+                '<i class="fa-solid fa-circle-check text-robbaniBlue text-base"></i>' +
+                '<span>Alhamdulillah! Penilaian 5 Indikator Asesmen QA Al-Qur\'an telah lengkap dinilai untuk seluruh siswa binaan.</span>' +
+                '</div>';
+            return;
+        }
+
+        var html = '';
+        var pending = qaData.pendingList || [];
+
+        if (isAdmin) {
+            html += '<table class="w-full text-left text-xs border-collapse min-w-[550px]">' +
+                '<thead class="bg-gray-50 border-b text-gray-600 font-bold uppercase text-[10px] tracking-wider">' +
+                '<tr>' +
+                '<th class="p-3 w-10 text-center">No</th>' +
+                '<th class="p-3">Guru Pembimbing / Penguji</th>' +
+                '<th class="p-3 text-center w-24">Kelas Binaan</th>' +
+                '<th class="p-3 text-center w-28">Siswa Belum QA</th>' +
+                '<th class="p-3 text-center w-32">Status</th>' +
+                '<th class="p-3 text-center w-32">Aksi Cepat</th>' +
+                '</tr>' +
+                '</thead>' +
+                '<tbody class="divide-y divide-gray-100 text-gray-700">';
+
+            pending.forEach(function (item, idx) {
+                var safeGuru = String(item.idGuru || item.namaGuru).replace(/'/g, "\\'");
+                var safeKelas = String(item.kCanon || item.idKelas || item.namaKelas).replace(/'/g, "\\'");
+                var unassessed = item.unassessedCount || item.studentCount || 0;
+
+                html += '<tr class="hover:bg-blue-50/40 transition">' +
+                    '<td class="p-3 text-center font-bold text-gray-400">' + (idx + 1) + '</td>' +
+                    '<td class="p-3 font-bold text-gray-900">' + item.namaGuru + '</td>' +
+                    '<td class="p-3 text-center font-bold text-robbaniBlue">' + item.namaKelas + '</td>' +
+                    '<td class="p-3 text-center font-bold text-amber-700 tabular-nums">' + unassessed + ' / ' + item.studentCount + ' Siswa</td>' +
+                    '<td class="p-3 text-center">' +
+                    '<span class="bg-blue-100 text-blue-900 border border-blue-300 font-extrabold text-[10px] px-2 py-0.5 rounded-full">Belum Dinilai</span>' +
+                    '</td>' +
+                    '<td class="p-3 text-center">' +
+                    '<button type="button" onclick="bantuInputQAHalaqah(\'' + safeGuru + '\', \'' + safeKelas + '\')" class="bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold text-[11px] px-3 py-1.5 rounded-xl transition active:scale-95 shadow-2xs cursor-pointer inline-flex items-center gap-1.5">' +
+                    '<i class="fa-solid fa-award text-[10px]"></i>' +
+                    '<span>Buka QA</span>' +
+                    '</button>' +
+                    '</td>' +
+                    '</tr>';
+            });
+
+            html += '</tbody></table>';
+        } else {
+            // Tampilan Khusus Guru: Di-looping untuk SEMUA kelas binaan guru yang belum dinilai QA
+            html += '<div class="space-y-3">';
+            pending.forEach(function (item) {
+                var safeGuru = String(item.idGuru || item.namaGuru || '').replace(/'/g, "\\'");
+                var safeKelas = String(item.kCanon || item.idKelas || item.namaKelas || '').replace(/'/g, "\\'");
+                var unassessed = item.unassessedCount || item.studentCount || 0;
+
+                html += '<div class="p-4 bg-blue-50/80 border border-blue-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">' +
+                    '<div class="flex items-start gap-2.5">' +
+                    '<i class="fa-solid fa-award text-robbaniBlue text-base mt-0.5 shrink-0"></i>' +
+                    '<div>' +
+                    '<h4 class="font-extrabold text-blue-950">Asesmen Penjaminan Mutu (QA) Belum Diisi</h4>' +
+                    '<p class="text-blue-900/90 mt-0.5 leading-relaxed">' +
+                    'Terdapat <strong>' + unassessed + ' siswa binaan Anda</strong> pada <strong>' + item.namaKelas + '</strong> yang belum dinilai standar 5 indikator kelulusannya. Mohon dapat diselesaikan.' +
+                    '</p>' +
+                    '</div>' +
+                    '</div>' +
+                    '<button type="button" onclick="bantuInputQAHalaqah(\'' + safeGuru + '\', \'' + safeKelas + '\')" class="bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold text-xs px-4 py-2.5 rounded-xl transition active:scale-95 shadow-2xs shrink-0 cursor-pointer flex items-center justify-center gap-1.5">' +
+                    '<i class="fa-solid fa-arrow-right"></i>' +
+                    '<span>Buka Form QA (' + item.namaKelas + ')</span>' +
+                    '</button>' +
+                    '</div>';
+            });
+            html += '</div>';
+        }
+
+        container.innerHTML = html;
+    }
+
+    /**
+     * Aksi Cepat: Alihkan langsung ke tab Input Capaian Bulanan dengan kelas & guru terpilih
+     */
+    function bantuInputMonitoringKelompok(idGuru, idKelas) {
+        switchTab('inputan');
+
+        setTimeout(function () {
+            var selG = document.getElementById('inputGuru');
+            var selK = document.getElementById('inputKelas');
+
+            if (selG && idGuru) {
+                for (var i = 0; i < selG.options.length; i++) {
+                    if (selG.options[i].value === idGuru || selG.options[i].text.indexOf(idGuru) !== -1) {
+                        selG.selectedIndex = i;
+                        break;
+                    }
+                }
+            }
+
+            if (selK && idKelas) {
+                for (var j = 0; j < selK.options.length; j++) {
+                    var v = selK.options[j].value.toLowerCase().replace(/[^a-z0-9]/g, '');
+                    var t = idKelas.toLowerCase().replace(/[^a-z0-9]/g, '');
+                    if (v === t || selK.options[j].text.toLowerCase().indexOf(t) !== -1) {
+                        selK.selectedIndex = j;
+                        break;
+                    }
+                }
+            }
+
+            if (typeof onFilterInputChange === 'function') {
+                onFilterInputChange();
+            }
+        }, 250);
+    }
+
+    /**
+     * Aksi Cepat: Alihkan langsung ke tab Input QA Al-Qur'an dengan kelas terpilih spesifik guru halaqah
+     */
+    function bantuInputQAHalaqah(idGuru, idKelas) {
+        switchTab('qaAlquran');
+
+        setTimeout(function () {
+            var selK = document.getElementById('qaFilterKelasSelect');
+            if (selK && idKelas) {
+                for (var i = 0; i < selK.options.length; i++) {
+                    var v = selK.options[i].value.toLowerCase().replace(/[^a-z0-9]/g, '');
+                    var t = idKelas.toLowerCase().replace(/[^a-z0-9]/g, '');
+                    if (v === t || selK.options[i].text.toLowerCase().indexOf(t) !== -1) {
+                        selK.selectedIndex = i;
+                        break;
+                    }
+                }
+                if (typeof onQAKelasChange === 'function') {
+                    onQAKelasChange();
+                }
+            }
+        }, 250);
+    }
+
+    /**
+     * Salin Draf Pesan Pengingat WhatsApp Monitoring ke Clipboard
+     */
+    function salinDrafWaMonitoring() {
+        if (!lastPesanDataPayload || !lastPesanDataPayload.monitoring || !lastPesanDataPayload.monitoring.drafWa) {
+            showToast('Teks pengingat tidak tersedia.', 'error');
+            return;
+        }
+        salinTeksKeClipboard(lastPesanDataPayload.monitoring.drafWa, 'Draf WA Pengingat Monitoring Bulanan berhasil disalin!');
+    }
+
+    /**
+     * Salin Draf Pesan Pengingat WhatsApp QA ke Clipboard
+     */
+    function salinDrafWaQA() {
+        if (!lastPesanDataPayload || !lastPesanDataPayload.qa || !lastPesanDataPayload.qa.drafWa) {
+            showToast('Teks pengingat QA tidak tersedia.', 'error');
+            return;
+        }
+        salinTeksKeClipboard(lastPesanDataPayload.qa.drafWa, 'Draf WA Pengingat Asesmen QA berhasil disalin!');
+    }
+
+    /**
+     * Helper salin teks aman di iframe Google Apps Script
+     */
+    function salinTeksKeClipboard(teks, pesanSukses) {
+        var textArea = document.createElement("textarea");
+        textArea.value = teks;
+        textArea.style.position = "fixed";
+        textArea.style.left = "-999999px";
+        textArea.style.top = "-999999px";
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+
+        try {
+            var successful = document.execCommand('copy');
+            document.body.removeChild(textArea);
+            if (successful) {
+                showToast(pesanSukses || 'Teks berhasil disalin ke clipboard!', 'success');
+            } else {
+                showToast('Gagal menyalin teks ke clipboard.', 'error');
+            }
+        } catch (err) {
+            document.body.removeChild(textArea);
+            showToast('Browser tidak mengizinkan salin otomatis.', 'error');
+        }
+    }
+</script>

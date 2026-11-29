@@ -1,0 +1,961 @@
+<script>
+    /**
+     * ============================================================================
+     * SDIT ROBBANI BANJARBARU - SISTEM INTEGRASI MONITORING & JURNAL HARIAN
+     * File: js_harian_capaian.html (MODUL JS 2B: INPUT CAPAIAN, SUMMARY & JADWAL)
+     * Assistant: 🤖 ZettBOT 3.2 by Zettbos
+     * ============================================================================
+     */
+
+    /* ========================================================================== */
+    /* 4. KONTROLER INPUT CAPAIAN SISWA & REAL-TIME SUMMARY KELAS                */
+    /* ========================================================================== */
+
+    function initInputHarianTab() {
+        var tgl = document.getElementById('capaianTanggal');
+        if (tgl && !tgl.value) tgl.value = getTodayDateStringClient();
+        populateJurnalTahfidzSurahDropdown();
+
+        if (selectedKelasCapaian) {
+            document.getElementById('cardPilihKelasCapaian').classList.add('hidden');
+            document.getElementById('cardFormCapaian').classList.remove('hidden');
+            document.getElementById('cardRealtimeSummaryKelas').classList.remove('hidden');
+            document.getElementById('badgeKelasAktifCapaian').innerText = selectedKelasCapaianNama;
+
+            var selK = document.getElementById('capaianKelasSelect');
+            if (selK) setSelectKelasCapaianValue(selK, selectedKelasCapaian, selectedKelasCapaianNama);
+            onCapaianKelasChange();
+        } else {
+            bukaPilihKelasCapaian();
+        }
+    }
+
+    function setSelectKelasCapaianValue(selEl, val, label) {
+        if (!selEl || !val) return;
+        var found = false;
+        for (var i = 0; i < selEl.options.length; i++) {
+            if (selEl.options[i].value === val || canonicalClassClient(selEl.options[i].value) === canonicalClassClient(val)) {
+                selEl.selectedIndex = i;
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            var opt = document.createElement('option');
+            opt.value = val;
+            opt.text = label || formatClassClientDisplay(val);
+            selEl.appendChild(opt);
+            selEl.value = val;
+        }
+    }
+
+    function bukaPilihKelasCapaian() {
+        document.getElementById('cardPilihKelasCapaian').classList.remove('hidden');
+        document.getElementById('cardFormCapaian').classList.add('hidden');
+        document.getElementById('cardRealtimeSummaryKelas').classList.add('hidden');
+        renderPilihanKelasBinaanCapaian();
+    }
+
+    function renderPilihanKelasBinaanCapaian() {
+        var grid = document.getElementById('gridKelasBinaanCapaian');
+        if (!grid) return;
+        grid.innerHTML = '<div class="col-span-full p-6 text-center text-gray-400 text-xs font-medium"><i class="fa-solid fa-spinner fa-spin text-robbaniBlue mr-1.5"></i> Memeriksa daftar kelas binaan yang Anda ampu...</div>';
+
+        var idGuru = getOperationalDailyGuruId();
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (!res) {
+                        grid.innerHTML = '<div class="col-span-full p-6 text-center text-amber-800 bg-amber-50 rounded-xl text-xs font-bold">Gagal memeriksa kelas binaan.</div>';
+                        return;
+                    }
+                    var rawStudents = (res.members && res.members.length > 0) ? res.members : (res.candidates || []);
+                    var ownedStudents = rawStudents.filter(function (s) {
+                        return isStudentOwnedByTeacherClient(s, idGuru);
+                    });
+
+                    // Fallback untuk Admin agar tidak kosong jika master ID belum dipetakan
+                    if (ownedStudents.length === 0 && rawStudents.length > 0 && typeof currentUser !== 'undefined' && currentUser.role === 'admin') {
+                        ownedStudents = rawStudents;
+                    }
+
+                    var map = {};
+                    ownedStudents.forEach(function (s) {
+                        var k = s.idKelas || s.namaKelas;
+                        if (k) {
+                            var c = canonicalClassClient(k);
+                            if (!map[c]) {
+                                map[c] = { id: k, nama: formatClassClientDisplay(k), count: 0 };
+                            }
+                            map[c].count++;
+                        }
+                    });
+
+                    var list = Object.keys(map).map(function (k) { return map[k]; });
+                    if (list.length === 0) {
+                        grid.innerHTML = '<div class="col-span-full p-6 text-center text-amber-800 bg-amber-50 rounded-xl text-xs font-bold">Belum ada kelas binaan yang ditugaskan untuk akun Anda. Silakan hubungi koordinator Al-Qur\'an.</div>';
+                        return;
+                    }
+
+                    var html = '';
+                    list.forEach(function (item) {
+                        var safeId = String(item.id).replace(/'/g, "\\'");
+                        var safeNama = String(item.nama).replace(/'/g, "\\'");
+                        html += '<button type="button" onclick="pilihKelasCapaian(\'' + safeId + '\', \'' + safeNama + '\')" class="p-4 rounded-2xl border border-blue-100 bg-white hover:bg-blue-50/50 hover:border-robbaniBlue text-left transition active:scale-98 cursor-pointer flex items-center justify-between shadow-2xs group">' +
+                            '<div class="flex items-center gap-3">' +
+                            '<div class="w-10 h-10 rounded-xl bg-blue-50 text-robbaniBlue group-hover:bg-robbaniBlue group-hover:text-white transition flex items-center justify-center font-black text-sm shrink-0">' +
+                            '<i class="fa-solid fa-users-rectangle"></i>' +
+                            '</div>' +
+                            '<div>' +
+                            '<div class="font-extrabold text-sm text-gray-900">' + item.nama + '</div>' +
+                            '<div class="text-[11px] text-robbaniBlue font-semibold mt-0.5">' + item.count + ' Siswa Binaan</div>' +
+                            '</div>' +
+                            '</div>' +
+                            '<i class="fa-solid fa-chevron-right text-gray-400 group-hover:text-robbaniBlue text-xs"></i>' +
+                            '</button>';
+                    });
+                    grid.innerHTML = html;
+                })
+                .withFailureHandler(function (err) {
+                    grid.innerHTML = '<div class="col-span-full p-6 text-center text-rose-600 bg-rose-50 rounded-xl text-xs font-bold">Kesalahan koneksi kelas: ' + err.toString() + '</div>';
+                })
+                .getKelompokBelajarData(idGuru, 'Semua');
+        } else {
+            grid.innerHTML = '<button type="button" onclick="pilihKelasCapaian(\'3\', \'Kelas 3\')" class="p-4 rounded-2xl border border-blue-100 bg-white text-left"><div class="font-bold">Kelas 3 (Preview)</div></button>';
+        }
+    }
+
+    function pilihKelasCapaian(idKelas, namaKelas) {
+        selectedKelasCapaian = idKelas;
+        selectedKelasCapaianNama = namaKelas || formatClassClientDisplay(idKelas);
+        document.getElementById('badgeKelasAktifCapaian').innerText = selectedKelasCapaianNama;
+
+        var selK = document.getElementById('capaianKelasSelect');
+        if (selK) setSelectKelasCapaianValue(selK, idKelas, selectedKelasCapaianNama);
+
+        var tgl = document.getElementById('capaianTanggal');
+        if (tgl && !tgl.value) tgl.value = getTodayDateStringClient();
+
+        document.getElementById('cardPilihKelasCapaian').classList.add('hidden');
+        document.getElementById('cardFormCapaian').classList.remove('hidden');
+        document.getElementById('cardRealtimeSummaryKelas').classList.remove('hidden');
+
+        onCapaianKelasChange();
+    }
+
+    function onCapaianKelasChange() {
+        var selS = document.getElementById('capaianSiswaSelect');
+        if (!selS) return;
+        var kelasVal = selectedKelasCapaian || (document.getElementById('capaianKelasSelect') ? document.getElementById('capaianKelasSelect').value : '');
+        if (!kelasVal) return;
+
+        selS.innerHTML = '<option value="">Memeriksa siswa binaan...</option>';
+        var idGuru = getOperationalDailyGuruId();
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (!res) {
+                        selS.innerHTML = '<option value="">Gagal memuat siswa</option>';
+                        return;
+                    }
+                    var rawStudents = (res.members && res.members.length > 0) ? res.members : (res.candidates || []);
+                    var members = rawStudents.filter(function (s) {
+                        var matchK = (canonicalClassClient(s.idKelas) === canonicalClassClient(kelasVal) || s.idKelas === kelasVal || String(s.idKelas || '').indexOf(kelasVal) !== -1);
+                        return matchK && isStudentOwnedByTeacherClient(s, idGuru);
+                    });
+
+                    if (members.length === 0 && rawStudents.length > 0 && typeof currentUser !== 'undefined' && currentUser.role === 'admin') {
+                        members = rawStudents.filter(function (s) {
+                            return (canonicalClassClient(s.idKelas) === canonicalClassClient(kelasVal) || s.idKelas === kelasVal);
+                        });
+                    }
+
+                    members.sort(function (a, b) { return (a.namaSiswa || '').localeCompare(b.namaSiswa || '', 'id', { sensitivity: 'base' }); });
+
+                    var html = '<option value="">-- Pilih Siswa (' + members.length + ' Siswa) --</option>';
+                    members.forEach(function (s) {
+                        html += '<option value="' + s.idSiswa + '">' + s.namaSiswa + '</option>';
+                    });
+                    selS.innerHTML = html;
+
+                    loadRealtimeSummaryKelas();
+                })
+                .withFailureHandler(function (err) {
+                    selS.innerHTML = '<option value="">Error memuat siswa: ' + err.toString() + '</option>';
+                })
+                .getKelompokBelajarData(idGuru, kelasVal);
+        }
+    }
+
+    function setModeCapaian(mode) {
+        currentCapaianMode = mode || 'all';
+        var boxW = document.getElementById('boxInputWafa');
+        var boxT = document.getElementById('boxInputTahfidz');
+        var btnAll = document.getElementById('btnModeAll');
+        var btnW = document.getElementById('btnModeWafa');
+        var btnT = document.getElementById('btnModeTahfidz');
+
+        var activeCls = 'bg-white text-robbaniGreen font-bold px-2.5 py-1 rounded-lg text-xs shadow-2xs active:scale-95 cursor-pointer';
+        var inactiveCls = 'text-gray-600 font-bold px-2.5 py-1 rounded-lg text-xs hover:text-gray-900 active:scale-95 cursor-pointer';
+
+        if (btnAll) btnAll.className = (mode === 'all') ? activeCls : inactiveCls;
+        if (btnW) btnW.className = (mode === 'wafa') ? activeCls : inactiveCls;
+        if (btnT) btnT.className = (mode === 'tahfidz') ? activeCls : inactiveCls;
+
+        if (mode === 'all') { boxW.classList.remove('hidden'); boxT.classList.remove('hidden'); }
+        else if (mode === 'wafa') { boxW.classList.remove('hidden'); boxT.classList.add('hidden'); }
+        else if (mode === 'tahfidz') { boxW.classList.add('hidden'); boxT.classList.remove('hidden'); }
+    }
+
+    function pilihOpsiCatatanCapaian(mode) {
+        var inCat = document.getElementById('capaianCatatan');
+        var btnM = document.getElementById('btnCatatanManual');
+        var btnD = document.getElementById('btnCatatanDrill');
+        if (!inCat || !btnM || !btnD) return;
+
+        if (mode === 'drill') {
+            inCat.value = 'Drill';
+            btnD.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-robbaniGreen shadow-2xs transition active:scale-95 cursor-pointer flex items-center gap-1';
+            btnM.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-gray-600 hover:text-gray-900 transition active:scale-95 cursor-pointer flex items-center gap-1';
+        } else {
+            if (inCat.value.trim().toLowerCase() === 'drill') inCat.value = '';
+            btnM.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-robbaniBlue shadow-2xs transition active:scale-95 cursor-pointer flex items-center gap-1';
+            btnD.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-gray-600 hover:text-gray-900 transition active:scale-95 cursor-pointer flex items-center gap-1';
+        }
+    }
+
+    function onCapaianCatatanManualInput() {
+        var inCat = document.getElementById('capaianCatatan');
+        if (!inCat) return;
+        var val = inCat.value.trim().toLowerCase();
+        pilihOpsiCatatanCapaian(val === 'drill' ? 'drill' : 'manual');
+    }
+
+    function resetFormCapaianInputs() {
+        document.getElementById('capaianWafaHalaman').value = '';
+        document.getElementById('capaianTahfidzAyat').value = '';
+        document.getElementById('capaianCatatan').value = '';
+        pilihOpsiCatatanCapaian('manual');
+    }
+
+    function setTahfidzHarianSelesai() {
+        var el = document.getElementById('capaianTahfidzAyat');
+        if (el) {
+            el.value = 'Selesai';
+            el.focus();
+        }
+    }
+
+    function applyDefaultJilidAndSurahFromLast(item) {
+        if (!item) return;
+        if (currentCapaianMode !== 'tahfidz' && item.wafaJilid) {
+            document.getElementById('capaianWafaJilid').value = item.wafaJilid;
+        }
+        if (currentCapaianMode !== 'wafa' && item.tahfidzSurah && item.tahfidzSurah !== '-') {
+            document.getElementById('capaianTahfidzJuz').value = item.tahfidzJuz || 'Juz 30';
+            populateJurnalTahfidzSurahDropdown();
+            setSurahSelectValueFlexible(document.getElementById('capaianTahfidzSurah'), item.tahfidzSurah);
+        }
+    }
+
+    function onCapaianSiswaChange() {
+        var selS = document.getElementById('capaianSiswaSelect');
+        var box = document.getElementById('infoCapaianTerakhirSiswa');
+        if (!selS || !selS.value) {
+            if (box) box.classList.add('hidden');
+            resetFormCapaianInputs();
+            return;
+        }
+        var targetSiswaId = selS.value;
+        var selName = selS.options[selS.selectedIndex].text.replace(/\s*\(.*?\)\s*$/, '').trim();
+        resetFormCapaianInputs();
+
+        if (box) {
+            box.innerHTML = '<div class="text-emerald-700 flex items-center gap-2"><i class="fa-solid fa-spinner fa-spin text-emerald-600"></i><span>Memeriksa setoran terakhir <strong>' + selName + '</strong>...</span></div>';
+            box.classList.remove('hidden');
+        }
+
+        var kelasAktif = selectedKelasCapaian || document.getElementById('capaianKelasSelect').value;
+        var idGuru = getOperationalDailyGuruId();
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (!box) return;
+                    if (res && res.status === 'success' && res.data) {
+                        var matched = res.data.filter(function (r) { return r.idSiswa === targetSiswaId; });
+                        if (matched.length > 0) {
+                            var combinedLast = {
+                                tanggal: matched[0].tanggal,
+                                wafa: '-',
+                                wafaJilid: '',
+                                wafaHalaman: '',
+                                nilaiWafa: 'B',
+                                tahfidz: '-',
+                                tahfidzJuz: 'Juz 30',
+                                tahfidzSurah: '',
+                                tahfidzAyat: '',
+                                nilaiTahfidz: 'B'
+                            };
+
+                            for (var i = 0; i < matched.length; i++) {
+                                var rec = matched[i];
+                                if (combinedLast.wafa === '-' && rec.wafa && rec.wafa !== '-') {
+                                    combinedLast.wafa = rec.wafa;
+                                    combinedLast.wafaJilid = rec.wafaJilid;
+                                    combinedLast.wafaHalaman = rec.wafaHalaman;
+                                    combinedLast.nilaiWafa = rec.nilaiWafa || 'B';
+                                }
+                                if (combinedLast.tahfidz === '-' && rec.tahfidz && rec.tahfidz !== '-') {
+                                    combinedLast.tahfidz = rec.tahfidz;
+                                    combinedLast.tahfidzJuz = rec.tahfidzJuz || 'Juz 30';
+                                    combinedLast.tahfidzSurah = rec.tahfidzSurah;
+                                    combinedLast.tahfidzAyat = rec.tahfidzAyat;
+                                    combinedLast.nilaiTahfidz = rec.nilaiTahfidz || 'B';
+                                }
+                                if (combinedLast.wafa !== '-' && combinedLast.tahfidz !== '-') break;
+                            }
+
+                            var safeLastJson = JSON.stringify(combinedLast).replace(/'/g, "&#39;");
+                            box.innerHTML = '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
+                                '<div><i class="fa-solid fa-clock-rotate-left text-emerald-600 mr-1.5"></i><strong>Setoran Terakhir (' + combinedLast.tanggal + '):</strong> Wafa: <span class="font-bold text-emerald-800">' + combinedLast.wafa + '</span> &bull; Tahfidz: <span class="font-bold text-emerald-800">' + combinedLast.tahfidz + '</span></div>' +
+                                '<button type="button" onclick=\'applyLanjutanCapaianAuto(' + safeLastJson + ')\' class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] px-3 py-1 rounded-lg transition active:scale-95 shadow-2xs shrink-0 cursor-pointer flex items-center gap-1"><i class="fa-solid fa-play text-[9px]"></i> Gunakan Lanjutan</button>' +
+                                '</div>';
+                            box.classList.remove('hidden');
+                            applyDefaultJilidAndSurahFromLast(combinedLast);
+                        } else {
+                            box.innerHTML = '<div class="text-gray-500">Belum ada riwayat setoran sebelumnya untuk <strong>' + selName + '</strong>.</div>';
+                            box.classList.remove('hidden');
+                        }
+                    } else {
+                        box.classList.add('hidden');
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    if (box) box.innerHTML = '<div class="text-gray-400">Riwayat setoran standby.</div>';
+                })
+                .getCapaianPagination(1, 200, kelasAktif, targetSiswaId, '', '', idGuru);
+        }
+    }
+
+    function applyLanjutanCapaianAuto(item) {
+        if (!item) return;
+        if (item.wafaJilid && item.wafaJilid !== '-') {
+            document.getElementById('capaianWafaJilid').value = item.wafaJilid;
+            document.getElementById('capaianWafaHalaman').value = calculateNextWafaPage(item.wafaHalaman);
+            document.getElementById('capaianNilaiWafa').value = item.nilaiWafa || 'B';
+        }
+        if (item.tahfidzSurah && item.tahfidzSurah !== '-') {
+            document.getElementById('capaianTahfidzJuz').value = item.tahfidzJuz || 'Juz 30';
+            populateJurnalTahfidzSurahDropdown();
+            setSurahSelectValueFlexible(document.getElementById('capaianTahfidzSurah'), item.tahfidzSurah);
+            document.getElementById('capaianNilaiTahfidz').value = item.nilaiTahfidz || 'B';
+        }
+        showToast('Setoran lanjutan diterapkan!', 'info');
+    }
+
+    function calculateNextWafaPage(hal) {
+        if (!hal) return '1';
+        var m = String(hal).match(/\d+/g);
+        if (m && m.length > 0) {
+            var n = parseInt(m[m.length - 1], 10);
+            return isNaN(n) ? hal : String(n + 1);
+        }
+        return hal;
+    }
+
+    function onCapaianTanggalChange() { loadRealtimeSummaryKelas(); }
+
+    function submitCapaian() {
+        var editId = document.getElementById('editCapaianId').value;
+        var tgl = document.getElementById('capaianTanggal').value || getTodayDateStringClient();
+        var idSiswa = document.getElementById('capaianSiswaSelect').value;
+        if (!idSiswa) { showToast('Pilih siswa terlebih dahulu.', 'error'); return; }
+
+        var wJilid = document.getElementById('capaianWafaJilid').value;
+        var wHal = document.getElementById('capaianWafaHalaman').value.trim();
+        var nWafa = document.getElementById('capaianNilaiWafa').value;
+
+        var tJuz = document.getElementById('capaianTahfidzJuz').value;
+        var tSurah = document.getElementById('capaianTahfidzSurah').value;
+        var tAyat = document.getElementById('capaianTahfidzAyat').value.trim();
+        var nTahfidz = document.getElementById('capaianNilaiTahfidz').value;
+
+        var hasWafa = (currentCapaianMode !== 'tahfidz') && Boolean(wHal && wJilid);
+        var hasTahfidz = (currentCapaianMode !== 'wafa') && Boolean(tAyat && tSurah);
+
+        if (!hasWafa && !hasTahfidz) {
+            showToast('Harap isi Halaman Wafa atau No. Ayat Tahfidz.', 'error');
+            return;
+        }
+
+        var payload = {
+            id: editId,
+            tanggal: tgl,
+            idSiswa: idSiswa,
+            wafaJilid: hasWafa ? wJilid : '',
+            wafaHalaman: hasWafa ? wHal : '',
+            nilaiWafa: hasWafa ? nWafa : '',
+            tahfidzJuz: hasTahfidz ? tJuz : '',
+            tahfidzSurah: hasTahfidz ? tSurah : '',
+            tahfidzAyat: hasTahfidz ? tAyat : '',
+            nilaiTahfidz: hasTahfidz ? nTahfidz : '',
+            catatan: document.getElementById('capaianCatatan').value.trim(),
+            idGuru: getOperationalDailyGuruId()
+        };
+
+        var btn = document.getElementById('btnSubmitCapaian');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+
+        var action = editId ? 'updateCapaian' : 'saveCapaian';
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-floppy-disk text-sm"></i> <span>Simpan Capaian Siswa</span>';
+                    if (res && res.status === 'success') {
+                        showToast(res.message, 'success');
+                        cancelEditCapaian();
+                        loadRealtimeSummaryKelas();
+                        if (typeof loadDailyDashboard === 'function') loadDailyDashboard();
+                    } else {
+                        showToast('Gagal simpan: ' + (res ? res.message : ''), 'error');
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-floppy-disk text-sm"></i> <span>Simpan Capaian Siswa</span>';
+                    showToast('Error: ' + err.toString(), 'error');
+                })[action](payload);
+        }
+    }
+
+    function cancelEditCapaian() {
+        document.getElementById('editCapaianId').value = '';
+        document.getElementById('bannerEditCapaian').classList.add('hidden');
+        document.getElementById('capaianSiswaSelect').value = '';
+        document.getElementById('infoCapaianTerakhirSiswa').classList.add('hidden');
+        resetFormCapaianInputs();
+        var tgl = document.getElementById('capaianTanggal');
+        if (tgl && !tgl.value) tgl.value = getTodayDateStringClient();
+    }
+
+    function loadRealtimeSummaryKelas() {
+        var kelas = selectedKelasCapaian || (document.getElementById('capaianKelasSelect') ? document.getElementById('capaianKelasSelect').value : '');
+        var tgl = document.getElementById('capaianTanggal') ? document.getElementById('capaianTanggal').value : getTodayDateStringClient();
+        var tbody = document.getElementById('tbodyRealtimeSummaryKelas');
+        var containerSummary = document.getElementById('cardRealtimeSummaryKelas');
+        var tglRingkasan = document.getElementById('textTglRingkasanKelas');
+
+        if (!kelas || !tbody) return;
+        if (containerSummary) containerSummary.classList.remove('hidden');
+        if (tglRingkasan) tglRingkasan.innerText = tgl;
+
+        tbody.innerHTML = '<tr><td colspan="8" class="p-5 text-center text-gray-400"><i class="fa-solid fa-spinner fa-spin text-robbaniGreen"></i> Memuat ringkasan setoran kelas...</td></tr>';
+
+        var idGuru = getOperationalDailyGuruId();
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (sRes) {
+                    var rawStudents = (sRes && sRes.members && sRes.members.length > 0) ? sRes.members : ((sRes && sRes.candidates) ? sRes.candidates : []);
+                    var ownedMembers = rawStudents.filter(function (s) {
+                        var matchK = (canonicalClassClient(s.idKelas) === canonicalClassClient(kelas) || s.idKelas === kelas || String(s.idKelas || '').indexOf(kelas) !== -1);
+                        return matchK && isStudentOwnedByTeacherClient(s, idGuru);
+                    });
+
+                    if (ownedMembers.length === 0 && rawStudents.length > 0 && typeof currentUser !== 'undefined' && currentUser.role === 'admin') {
+                        ownedMembers = rawStudents.filter(function (s) {
+                            return (canonicalClassClient(s.idKelas) === canonicalClassClient(kelas) || s.idKelas === kelas);
+                        });
+                    }
+
+                    var ownedIdMap = {};
+                    ownedMembers.forEach(function (m) {
+                        ownedIdMap[m.idSiswa] = true;
+                    });
+
+                    google.script.run
+                        .withSuccessHandler(function (cRes) {
+                            var records = (cRes && cRes.status === 'success') ? (cRes.data || []) : [];
+                            var todayRecords = records.filter(function (r) {
+                                return ownedIdMap[r.idSiswa] && isSameDateClient(r.tanggal, tgl);
+                            });
+
+                            renderRealtimeSummaryTable(todayRecords, ownedMembers, records);
+                            renderWidgetBelumSetorMinimalis(todayRecords, ownedMembers);
+                        })
+                        .withFailureHandler(function (err) {
+                            renderRealtimeSummaryTable([], ownedMembers, []);
+                        })
+                        .getCapaianPagination(1, 500, kelas, '', '', '', idGuru);
+                })
+                .withFailureHandler(function (err) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="p-5 text-center text-rose-500">Gagal memuat ringkasan: ' + err.toString() + '</td></tr>';
+                })
+                .getKelompokBelajarData(idGuru, kelas);
+        }
+    }
+
+    function isSameDateClient(d1, d2) {
+        if (!d1 || !d2) return false;
+        var s1 = String(d1).trim();
+        var s2 = String(d2).trim();
+        if (s1 === s2) return true;
+        return s1.substring(0, 10) === s2.substring(0, 10);
+    }
+
+    function renderRealtimeSummaryTable(todayRecords, ownedMembers, allHistoryRecords) {
+        var tbody = document.getElementById('tbodyRealtimeSummaryKelas');
+        if (!tbody) return;
+
+        if (!ownedMembers || ownedMembers.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-gray-400 font-medium">Tidak ada siswa binaan pada kelas ini.</td></tr>';
+            return;
+        }
+
+        var sortedMembers = ownedMembers.slice().sort(function (a, b) {
+            return (a.namaSiswa || '').localeCompare(b.namaSiswa || '', 'id', { sensitivity: 'base' });
+        });
+
+        var todayMap = {};
+        (todayRecords || []).forEach(function (r) {
+            if (!todayMap[r.idSiswa]) todayMap[r.idSiswa] = r;
+        });
+
+        var lastHistoryMap = {};
+        (allHistoryRecords || []).forEach(function (r) {
+            if (!lastHistoryMap[r.idSiswa]) {
+                lastHistoryMap[r.idSiswa] = {
+                    tanggal: r.tanggal,
+                    wafa: (r.wafa && r.wafa !== '-') ? r.wafa : '-',
+                    nilaiWafa: (r.nilaiWafa && r.nilaiWafa !== '-') ? r.nilaiWafa : '-',
+                    tahfidz: (r.tahfidz && r.tahfidz !== '-') ? r.tahfidz : '-',
+                    nilaiTahfidz: (r.nilaiTahfidz && r.nilaiTahfidz !== '-') ? r.nilaiTahfidz : '-',
+                    catatan: r.catatan || '-'
+                };
+            } else {
+                if (lastHistoryMap[r.idSiswa].wafa === '-' && r.wafa && r.wafa !== '-') {
+                    lastHistoryMap[r.idSiswa].wafa = r.wafa;
+                    lastHistoryMap[r.idSiswa].nilaiWafa = r.nilaiWafa || '-';
+                }
+                if (lastHistoryMap[r.idSiswa].tahfidz === '-' && r.tahfidz && r.tahfidz !== '-') {
+                    lastHistoryMap[r.idSiswa].tahfidz = r.tahfidz;
+                    lastHistoryMap[r.idSiswa].nilaiTahfidz = r.nilaiTahfidz || '-';
+                }
+            }
+        });
+
+        var html = '';
+        sortedMembers.forEach(function (member, idx) {
+            var sId = member.idSiswa;
+            var sNama = member.namaSiswa;
+            var todayRec = todayMap[sId];
+            var lastRec = lastHistoryMap[sId];
+
+            if (todayRec) {
+                var safeJson = JSON.stringify(todayRec).replace(/'/g, "&#39;");
+                html += '<tr class="border-b border-gray-100 bg-emerald-50/20 hover:bg-emerald-50/40 block sm:table-row p-3 sm:p-0 mb-3 sm:mb-0 rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-emerald-200 sm:border-b">' +
+                    '<td class="p-3 text-center font-bold text-gray-500 hidden sm:table-cell">' + (idx + 1) + '</td>' +
+                    '<td class="p-2.5 sm:p-3 font-bold text-gray-900 block sm:table-cell">' +
+                    '<div class="flex items-center justify-between sm:justify-start gap-2">' +
+                    '<span>' + sNama + '</span>' +
+                    '<span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">Sudah Input Hari Ini</span>' +
+                    '</div>' +
+                    '</td>' +
+                    '<td class="p-2.5 sm:p-3 text-emerald-800 font-bold block sm:table-cell">' + (todayRec.wafa || '-') + '</td>' +
+                    '<td class="p-2.5 sm:p-3 text-center block sm:table-cell"><span class="bg-green-100 text-green-800 px-2 py-0.5 rounded font-bold text-xs">' + (todayRec.nilaiWafa || '-') + '</span></td>' +
+                    '<td class="p-2.5 sm:p-3 text-blue-800 font-bold block sm:table-cell">' + (todayRec.tahfidz || '-') + '</td>' +
+                    '<td class="p-2.5 sm:p-3 text-center block sm:table-cell"><span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold text-xs">' + (todayRec.nilaiTahfidz || '-') + '</span></td>' +
+                    '<td class="p-2.5 sm:p-3 text-gray-600 block sm:table-cell text-xs">' + (todayRec.catatan || '-') + '</td>' +
+                    '<td class="p-2.5 sm:p-3 text-right sm:text-center block sm:table-cell border-t sm:border-t-0 border-gray-100 pt-2 sm:pt-3">' +
+                    '<button type="button" onclick=\'editCapaianRow(' + safeJson + ')\' class="p-1.5 px-3 sm:px-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg font-bold text-xs cursor-pointer shadow-2xs inline-flex items-center gap-1" title="Edit Setoran Hari Ini"><i class="fa-solid fa-pen"></i><span>Edit</span></button>' +
+                    '</td>' +
+                    '</tr>';
+            } else {
+                var safeId = String(sId).replace(/'/g, "\\'");
+                var wafaLastTxt = lastRec ? lastRec.wafa : '-';
+                var nWafaLastTxt = lastRec ? lastRec.nilaiWafa : '-';
+                var tahfidzLastTxt = lastRec ? lastRec.tahfidz : '-';
+                var nTahfidzLastTxt = lastRec ? lastRec.nilaiTahfidz : '-';
+                var tglLastBadge = lastRec ? ('Terakhir: ' + lastRec.tanggal) : 'Belum Ada Riwayat';
+
+                html += '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row p-3 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b">' +
+                    '<td class="p-3 text-center font-bold text-gray-400 hidden sm:table-cell">' + (idx + 1) + '</td>' +
+                    '<td class="p-2.5 sm:p-3 font-bold text-gray-800 block sm:table-cell">' +
+                    '<div class="flex items-center justify-between sm:justify-start gap-2">' +
+                    '<span>' + sNama + '</span>' +
+                    '<span class="bg-gray-100 text-gray-600 text-[10px] font-semibold px-2 py-0.5 rounded-full">' + tglLastBadge + '</span>' +
+                    '</div>' +
+                    '</td>' +
+                    '<td class="p-2.5 sm:p-3 text-gray-500 font-semibold block sm:table-cell">' + wafaLastTxt + '</td>' +
+                    '<td class="p-2.5 sm:p-3 text-center block sm:table-cell"><span class="bg-gray-100 text-gray-600 px-2 py-0.5 rounded font-bold text-xs">' + nWafaLastTxt + '</span></td>' +
+                    '<td class="p-2.5 sm:p-3 text-gray-500 font-semibold block sm:table-cell">' + tahfidzLastTxt + '</td>' +
+                    '<td class="p-2.5 sm:p-3 text-center block sm:table-cell"><span class="bg-gray-100 text-gray-600 px-2 py-0.5 rounded font-bold text-xs">' + nTahfidzLastTxt + '</span></td>' +
+                    '<td class="p-2.5 sm:p-3 text-gray-400 italic block sm:table-cell text-xs">' + (lastRec ? lastRec.catatan : '-') + '</td>' +
+                    '<td class="p-2.5 sm:p-3 text-right sm:text-center block sm:table-cell border-t sm:border-t-0 border-gray-100 pt-2 sm:pt-3">' +
+                    '<button type="button" onclick="selectStudentForCapaian(\'' + safeId + '\')" class="p-1.5 px-3 sm:px-2 bg-blue-50 hover:bg-blue-100 text-robbaniBlue border border-blue-200 rounded-lg font-bold text-xs cursor-pointer shadow-2xs inline-flex items-center gap-1" title="Pilih untuk Input Setoran Hari Ini"><i class="fa-solid fa-plus"></i><span>Input</span></button>' +
+                    '</td>' +
+                    '</tr>';
+            }
+        });
+
+        tbody.innerHTML = html;
+    }
+
+    function renderWidgetBelumSetorMinimalis(todayRecords, ownedMembers) {
+        var widget = document.getElementById('widgetBelumSetorMinimalis');
+        var countEl = document.getElementById('countBelumSetorMini');
+        var listChip = document.getElementById('listChipBelumSetor');
+        if (!widget || !listChip) return;
+
+        var setoredMap = {};
+        (todayRecords || []).forEach(function (r) { setoredMap[r.idSiswa] = true; });
+
+        var belumList = (ownedMembers || []).filter(function (m) { return !setoredMap[m.idSiswa]; });
+
+        if (belumList.length === 0) {
+            widget.classList.add('hidden');
+            return;
+        }
+
+        widget.classList.remove('hidden');
+        if (countEl) countEl.innerText = belumList.length;
+
+        var chipsHtml = '';
+        belumList.forEach(function (s) {
+            var safeId = String(s.idSiswa).replace(/'/g, "\\'");
+            chipsHtml += '<button type="button" onclick="selectStudentForCapaian(\'' + safeId + '\')" class="bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[11px] px-2.5 py-0.5 rounded-lg transition active:scale-95 shadow-2xs cursor-pointer inline-flex items-center gap-1">' +
+                '<i class="fa-solid fa-user text-[9px] text-amber-600"></i> ' + s.namaSiswa +
+                '</button>';
+        });
+        listChip.innerHTML = chipsHtml;
+    }
+
+    function panggilSiswaBelumSetorPertama() {
+        var firstChip = document.querySelector('#listChipBelumSetor button');
+        if (firstChip) firstChip.click();
+    }
+
+    function selectStudentForCapaian(idSiswa) {
+        var selS = document.getElementById('capaianSiswaSelect');
+        if (selS) {
+            selS.value = idSiswa;
+            onCapaianSiswaChange();
+        }
+        var card = document.getElementById('cardFormCapaian');
+        if (card) card.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    /* ========================================================================== */
+    /* 5. REKAP CAPAIAN HARIAN                                                   */
+    /* ========================================================================== */
+
+    function loadCapaianTable(page) {
+        var filterK = document.getElementById('filterCapaianKelas') ? document.getElementById('filterCapaianKelas').value : '';
+        var filterB = document.getElementById('filterCapaianBulan') ? document.getElementById('filterCapaianBulan').value : '';
+        var filterN = document.getElementById('filterCapaianNama') ? document.getElementById('filterCapaianNama').value : '';
+        var tbody = document.getElementById('tableRiwayatCapaianBody');
+        if (!tbody) return;
+
+        tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-gray-400 font-medium block sm:table-cell"><i class="fa-solid fa-spinner fa-spin text-robbaniBlue mr-1.5"></i> Memuat rekap capaian harian...</td></tr>';
+        var idGuru = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin')
+            ? (document.getElementById('filterCapaianGuru') && document.getElementById('filterCapaianGuru').value === 'Semua' ? '' : resolveGuruIdClient(document.getElementById('filterCapaianGuru').value))
+            : getOperationalDailyGuruId();
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            var capaianDone = false;
+            var capaianTimer = setTimeout(function () {
+                if (!capaianDone) {
+                    capaianDone = true;
+                    tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-amber-700 font-semibold block sm:table-cell">Server membutuhkan waktu terlalu lama. Pastikan file harian.gs & harian_capaian.gs terpasang dengan benar.</td></tr>';
+                }
+            }, 15000);
+
+            try {
+                var cRunner = google.script.run
+                    .withSuccessHandler(function (res) {
+                        if (capaianDone) return;
+                        capaianDone = true;
+                        clearTimeout(capaianTimer);
+                        if (res && res.status === 'error') {
+                            tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-rose-600 font-semibold block sm:table-cell">Gagal memuat rekap capaian: ' + (res.message || 'Kesalahan server') + '</td></tr>';
+                            showToast('Gagal memuat rekap capaian: ' + (res.message || ''), 'error');
+                            return;
+                        }
+                        if (res && res.data) renderCapaianHistoryRows(res.data);
+                        else renderCapaianHistoryRows([]);
+                    })
+                    .withFailureHandler(function (err) {
+                        if (capaianDone) return;
+                        capaianDone = true;
+                        clearTimeout(capaianTimer);
+                        tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-rose-500 font-medium block sm:table-cell">Gagal memuat rekap: ' + (err ? err.toString() : 'Error') + '</td></tr>';
+                    });
+
+                if (typeof cRunner.getCapaianPagination !== 'function') {
+                    throw new Error('Fungsi getCapaianPagination (harian_capaian.gs) tidak ditemukan di server.');
+                }
+                cRunner.getCapaianPagination(page || 1, 15, filterK, filterN, '', filterB, idGuru);
+            } catch (cErr) {
+                if (!capaianDone) {
+                    capaianDone = true;
+                    clearTimeout(capaianTimer);
+                    tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-rose-600 font-semibold block sm:table-cell">Modul Rekap Capaian belum aktif: ' + cErr.message + '</td></tr>';
+                }
+            }
+        }
+    }
+
+    function onFilterCapaianGuruChange() {
+        var selG = document.getElementById('filterCapaianGuru');
+        if (typeof syncKelasSelectForTeacher === 'function') {
+            syncKelasSelectForTeacher('filterCapaianKelas', selG ? selG.value : '', 'empty_semua');
+        }
+        loadCapaianTable(1);
+    }
+
+    function onFilterCapaianChange() { loadCapaianTable(1); }
+
+    function toggleFilterBelumSetor(forceState) {
+        isFilterBelumSetorActive = (forceState !== undefined) ? forceState : !isFilterBelumSetorActive;
+        var banner = document.getElementById('bannerBelumSetorInfo');
+        if (!isFilterBelumSetorActive) {
+            if (banner) banner.classList.add('hidden');
+            loadCapaianTable(1);
+            return;
+        }
+
+        var filterK = document.getElementById('filterCapaianKelas') ? document.getElementById('filterCapaianKelas').value : '';
+        var idGuru = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin')
+            ? (document.getElementById('filterCapaianGuru') && document.getElementById('filterCapaianGuru').value === 'Semua' ? '' : resolveGuruIdClient(document.getElementById('filterCapaianGuru').value))
+            : getOperationalDailyGuruId();
+        var todayStr = getTodayDateStringClient();
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (res && res.status === 'success') {
+                        if (banner) banner.classList.remove('hidden');
+                        var elJml = document.getElementById('textJumlahBelumSetor');
+                        var elTgl = document.getElementById('textTglBelumSetor');
+                        if (elJml) elJml.innerText = res.totalBelum || 0;
+                        if (elTgl) elTgl.innerText = res.tanggal || todayStr;
+
+                        var tbody = document.getElementById('tableRiwayatCapaianBody');
+                        if (!tbody) return;
+                        var list = res.data || [];
+                        if (list.length === 0) {
+                            tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-emerald-700 font-bold block sm:table-cell">Alhamdulillah, seluruh siswa binaan sudah setor hari ini!</td></tr>';
+                            return;
+                        }
+                        var html = '';
+                        list.forEach(function (s) {
+                            html += '<tr class="border-b border-gray-100 bg-rose-50/30 block sm:table-row p-3 sm:p-0 mb-2 sm:mb-0">' +
+                                '<td class="p-3 text-gray-500">' + todayStr + '</td>' +
+                                '<td class="p-3 font-bold text-gray-900">' + s.nama + '</td>' +
+                                '<td class="p-3 text-center">' + s.kelas + '</td>' +
+                                '<td colspan="5" class="p-3 text-rose-700 font-semibold">Belum menyetorkan capaian hari ini</td>' +
+                                '<td class="p-3 text-center"><button type="button" onclick="switchTab(\'inputHarian\')" class="bg-robbaniGreen text-white text-xs font-bold px-2.5 py-1 rounded-lg cursor-pointer">Input</button></td>' +
+                                '</tr>';
+                        });
+                        tbody.innerHTML = html;
+                    }
+                })
+                .getSiswaBelumSetor(filterK, todayStr, idGuru);
+        }
+    }
+
+    function renderCapaianHistoryRows(list) {
+        var tbody = document.getElementById('tableRiwayatCapaianBody');
+        if (!tbody) return;
+        if (!list || list.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">Belum ada riwayat capaian siswa yang sesuai filter.</td></tr>';
+            return;
+        }
+        var html = '';
+        list.forEach(function (r) {
+            var safeJson = JSON.stringify(r).replace(/'/g, "&#39;");
+            html += '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row p-3 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b">' +
+                '<td class="p-2.5 sm:p-3 text-gray-700 block sm:table-cell"><span class="text-xs text-gray-500 font-medium">' + r.tanggal + '</span></td>' +
+                '<td class="p-2.5 sm:p-3 font-bold text-gray-900 block sm:table-cell">' + r.namaSiswa + '</td>' +
+                '<td class="p-2.5 sm:p-3 text-center text-gray-600 hidden sm:table-cell">' + r.kelas + '</td>' +
+                '<td class="p-2.5 sm:p-3 text-emerald-800 font-bold block sm:table-cell">' + (r.wafa || '-') + '</td>' +
+                '<td class="p-2.5 sm:p-3 text-center hidden sm:table-cell"><span class="bg-green-100 text-green-800 px-2 py-0.5 rounded font-bold text-xs">' + (r.nilaiWafa || '-') + '</span></td>' +
+                '<td class="p-2.5 sm:p-3 text-blue-800 font-bold block sm:table-cell">' + (r.tahfidz || '-') + '</td>' +
+                '<td class="p-2.5 sm:p-3 text-center hidden sm:table-cell"><span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold text-xs">' + (r.nilaiTahfidz || '-') + '</span></td>' +
+                '<td class="p-2.5 sm:p-3 text-gray-600 block sm:table-cell text-xs">' + r.catatan + '</td>' +
+                '<td class="p-2.5 sm:p-3 text-right sm:text-center block sm:table-cell border-t sm:border-t-0 border-gray-100 pt-2 sm:pt-3">' +
+                '<button type="button" onclick=\'editCapaianRow(' + safeJson + ')\' class="p-1.5 px-3 sm:px-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg font-bold text-xs cursor-pointer shadow-2xs inline-flex items-center gap-1.5"><i class="fa-solid fa-pen"></i><span class="sm:hidden">Edit</span></button>' +
+                '</td>' +
+                '</tr>';
+        });
+        tbody.innerHTML = html;
+    }
+
+    function editCapaianRow(row) {
+        if (!row) return;
+        if (row.kelas) {
+            selectedKelasCapaian = canonicalClassClient(row.kelas) || row.kelas;
+            selectedKelasCapaianNama = formatClassClientDisplay(row.kelas);
+        }
+        if (typeof switchTab === 'function') switchTab('inputHarian');
+
+        var hasWafa = Boolean(row.wafaJilid && row.wafaJilid !== '-' && row.wafa !== '-');
+        var hasTahfidz = Boolean(row.tahfidzSurah && row.tahfidzSurah !== '-' && row.tahfidz !== '-');
+
+        if (hasWafa && !hasTahfidz) setModeCapaian('wafa');
+        else if (!hasWafa && hasTahfidz) setModeCapaian('tahfidz');
+        else setModeCapaian('all');
+
+        document.getElementById('editCapaianId').value = row.id;
+        document.getElementById('capaianTanggal').value = row.tanggal || getTodayDateStringClient();
+
+        var selK = document.getElementById('capaianKelasSelect');
+        if (selK && row.kelas) setSelectKelasCapaianValue(selK, selectedKelasCapaian, selectedKelasCapaianNama);
+
+        var selS = document.getElementById('capaianSiswaSelect');
+        if (selS) {
+            var exists = false;
+            for (var i = 0; i < selS.options.length; i++) {
+                if (selS.options[i].value === row.idSiswa) {
+                    exists = true;
+                    break;
+                }
+            }
+            if (!exists && row.idSiswa) {
+                var optS = document.createElement('option');
+                optS.value = row.idSiswa;
+                optS.text = row.namaSiswa || row.idSiswa;
+                selS.appendChild(optS);
+            }
+            selS.value = row.idSiswa;
+        }
+
+        if (hasWafa) {
+            document.getElementById('capaianWafaJilid').value = row.wafaJilid;
+            document.getElementById('capaianWafaHalaman').value = row.wafaHalaman || '';
+            document.getElementById('capaianNilaiWafa').value = (row.nilaiWafa && row.nilaiWafa !== '-') ? row.nilaiWafa : 'B';
+        } else {
+            document.getElementById('capaianWafaHalaman').value = '';
+        }
+
+        if (hasTahfidz) {
+            document.getElementById('capaianTahfidzJuz').value = row.tahfidzJuz || 'Juz 30';
+            populateJurnalTahfidzSurahDropdown();
+            setSurahSelectValueFlexible(document.getElementById('capaianTahfidzSurah'), row.tahfidzSurah);
+            document.getElementById('capaianTahfidzAyat').value = row.tahfidzAyat || '';
+            document.getElementById('capaianNilaiTahfidz').value = (row.nilaiTahfidz && row.nilaiTahfidz !== '-') ? row.nilaiTahfidz : 'B';
+        } else {
+            document.getElementById('capaianTahfidzAyat').value = '';
+        }
+
+        var catVal = (row.catatan && row.catatan !== '-') ? row.catatan : '';
+        document.getElementById('capaianCatatan').value = catVal;
+        pilihOpsiCatatanCapaian(catVal.toLowerCase() === 'drill' ? 'drill' : 'manual');
+
+        document.getElementById('bannerEditCapaian').classList.remove('hidden');
+        document.getElementById('textEditCapaianInfo').innerText = (row.namaSiswa || '') + ' (' + (row.tanggal || '') + ')';
+        document.getElementById('cardFormCapaian').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    /* ========================================================================== */
+    /* 6. MASTER JADWAL & EKSPOR LAPORAN HARIAN                                  */
+    /* ========================================================================== */
+
+    function openModalJadwal() {
+        document.getElementById('modalJadwal').classList.remove('hidden');
+        loadMasterJadwalList();
+    }
+
+    function closeModalJadwal() {
+        document.getElementById('modalJadwal').classList.add('hidden');
+    }
+
+    function loadMasterJadwalList() {
+        var tbody = document.getElementById('tableMasterJadwalBody');
+        if (!tbody) return;
+        var idGuru = getOperationalDailyGuruId();
+        tbody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-gray-400"><i class="fa-solid fa-spinner fa-spin"></i> Memuat data jadwal...</td></tr>';
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    var list = (res && res.data) ? res.data : [];
+                    if (list.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-gray-400">Belum ada jadwal mengajar.</td></tr>';
+                        return;
+                    }
+                    var html = '';
+                    list.forEach(function (j) {
+                        html += '<tr class="border-b border-gray-100">' +
+                            '<td class="p-2.5 font-bold">' + j.kelas + '</td>' +
+                            '<td class="p-2.5">' + j.hari + '</td>' +
+                            '<td class="p-2.5">' + j.jamMulai + ' - ' + j.jamSelesai + '</td>' +
+                            '<td class="p-2.5 text-center">' +
+                            '<button type="button" onclick="deleteJadwalItem(\'' + j.id + '\')" class="text-rose-600 hover:text-rose-800 p-1 cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>' +
+                            '</td>' +
+                            '</tr>';
+                    });
+                    tbody.innerHTML = html;
+                })
+                .getMasterJadwal(idGuru);
+        }
+    }
+
+    function submitJadwal() {
+        var editId = document.getElementById('jadwalEditId').value;
+        var payload = {
+            id: editId,
+            kelas: document.getElementById('jadwalKelasInput').value,
+            hari: document.getElementById('jadwalHariInput').value,
+            jamMulai: document.getElementById('jadwalJamMulai').value,
+            jamSelesai: document.getElementById('jadwalJamSelesai').value,
+            idGuru: getOperationalDailyGuruId()
+        };
+
+        var action = editId ? 'updateJadwalRecord' : 'saveJadwalRecord';
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (res && res.status === 'success') {
+                        showToast(res.message || 'Jadwal disimpan!', 'success');
+                        cancelEditJadwal();
+                        loadMasterJadwalList();
+                        renderJurnalJamOptions();
+                    } else {
+                        showToast('Gagal menyimpan jadwal: ' + (res ? res.message : ''), 'error');
+                    }
+                })[action](payload);
+        }
+    }
+
+    function cancelEditJadwal() {
+        document.getElementById('jadwalEditId').value = '';
+        document.getElementById('jadwalJamMulai').value = '';
+        document.getElementById('jadwalJamSelesai').value = '';
+        var btnCancel = document.getElementById('btnCancelEditJadwal');
+        if (btnCancel) btnCancel.classList.add('hidden');
+    }
+
+    function deleteJadwalItem(idJadwal) {
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    showToast(res.message || 'Jadwal dihapus.', 'info');
+                    loadMasterJadwalList();
+                    renderJurnalJamOptions();
+                })
+                .deleteJadwalRecord(idJadwal);
+        }
+    }
+
+    function openModalExportHarian() { document.getElementById('modalExportHarian').classList.remove('hidden'); }
+    function closeModalExportHarian() { document.getElementById('modalExportHarian').classList.add('hidden'); }
+    function fetchDailyReportPreview() { }
+    function downloadDailyExcelServer() { }
+    function downloadDailyPDFServer() { }
+</script>

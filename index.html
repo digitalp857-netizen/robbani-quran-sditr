@@ -1,0 +1,495 @@
+<?
+  var _bHasServerBranding = (typeof branding !== 'undefined' && branding && Boolean(branding.namaSekolah || branding.headerTitle || branding.logoUtamaUrl));
+  var _b = _bHasServerBranding ? branding : {};
+  var _bHeaderTitle = String(_b.headerTitle || "Monitoring Pembelajaran Al-Qur'an & Tahfidz").trim();
+  var _bNamaSekolah = String(_b.namaSekolah || "SDIT ROBBANI BANJARBARU").trim();
+  var _bHeaderSubtitle = String(_b.headerSubtitle || _bNamaSekolah).trim();
+  var _bNamaAplikasi = String(_b.namaAplikasi || "Sistem Al-Qur'an Terpadu").trim();
+  var _bSubAplikasi = String(_b.subAplikasi || "Harian & Bulanan").trim();
+  var _bLogoUtama = String(_b.logoUtamaUrl || "https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz").trim();
+  var _bLogoSidebar = String(_b.logoSidebarUrl || "https://lh3.googleusercontent.com/d/1tBfEmEKCQAHQCDUzjU1xdueGnqHXLpeQ").trim();
+  var _bLogoPreloader = String(_b.logoPreloaderUrl || "").trim();
+  var _bWatermarkUrl = String(_b.backgroundWatermarkUrl || "").trim();
+  var _bLoginBgUrl = String(_b.loginBackgroundUrl || "").trim();
+  var _bWmX = (!isNaN(parseInt(_b.backgroundWatermarkOffsetX, 10))) ? Math.min(50, Math.max(-50, parseInt(_b.backgroundWatermarkOffsetX, 10))) : 0;
+  var _bWmY = (!isNaN(parseInt(_b.backgroundWatermarkOffsetY, 10))) ? Math.min(50, Math.max(-50, parseInt(_b.backgroundWatermarkOffsetY, 10))) : 0;
+  var _bWmZoom = (!isNaN(parseInt(_b.backgroundWatermarkZoom, 10))) ? Math.min(220, Math.max(50, parseInt(_b.backgroundWatermarkZoom, 10))) : 105;
+  var _bWmOpacity = (!isNaN(parseInt(_b.backgroundWatermarkOpacity, 10))) ? Math.min(35, Math.max(3, parseInt(_b.backgroundWatermarkOpacity, 10))) : 9;
+  var _bFooterCopyright = String(_b.footerCopyright || "© 2026 Al-Qur'an Daily & Monitoring — SDIT Robbani Banjarbaru").trim();
+  var _bFooterDeveloper = String(_b.footerDeveloper || "Muhammad Azmal Mushaffa, S.Pd., M.M.").trim();
+  var _bPageTitle = (typeof pageTitle !== 'undefined' && pageTitle) ? String(pageTitle) : (_bNamaSekolah ? (_bHeaderTitle + ' - ' + _bNamaSekolah) : _bHeaderTitle);
+  var _bPreloaderBoxBg = _bLogoPreloader ? '#ffffff' : 'linear-gradient(135deg,#0077C5,#8EC63F)';
+  var _bPreloaderImgDisplay = _bLogoPreloader ? 'block' : 'none';
+  var _bPreloaderIconDisplay = _bLogoPreloader ? 'none' : 'inline-block';
+  var _bWmDisplay = _bWatermarkUrl ? '' : 'display:none;';
+?>
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title><?= _bPageTitle ?></title>
+
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+
+    <!-- FontAwesome 6 CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tailwind CSS Configuration (Palet Resmi SDIT Robbani) -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        robbaniBlue: '#0077C5',
+                        robbaniBlueDark: '#005a96',
+                        robbaniGreen: '#8EC63F',
+                        robbaniGreenDark: '#72a32f',
+                    },
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Library Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Library SheetJS (XLSX) CDN untuk Export & Impor Excel Resmi (.xlsx) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <!-- Modular CSS Styling (Fail-Safe Layout System) -->
+    <?!= include('css'); ?>
+</head>
+
+<body id="appBody" data-ssr="<?= _bHasServerBranding ? '1' : '0' ?>"
+    data-login-logo="<?= _bLogoUtama ?>"
+    data-login-bg="<?= _bLoginBgUrl ?>"
+    class="min-h-screen text-gray-800 flex flex-col md:flex-row relative font-sans antialiased bg-[#F0F4F8]">
+
+    <!-- ============================================================ -->
+    <!-- PRELOADER ANTI-FOUC (LAYAR PEMUAT BERSIH & MULUS)            -->
+    <!-- ============================================================ -->
+    <div id="appPreloader"
+        style="position:fixed;inset:0;z-index:999999;background-color:#F0F4F8;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Plus Jakarta Sans',system-ui,sans-serif;transition:opacity 0.4s ease,visibility 0.4s ease;">
+        <div style="background:#ffffff;padding:24px 32px;border-radius:24px;box-shadow:0 12px 36px -4px rgba(0,90,150,0.18);display:flex;flex-direction:column;align-items:center;max-width:320px;width:88%;text-align:center;border:1px solid #e2e8f0;">
+            <div id="preloaderLogoContainer" style="width:60px;height:60px;border-radius:18px;background:<?= _bPreloaderBoxBg ?>;display:flex;align-items:center;justify-content:center;margin-bottom:14px;box-shadow:0 8px 16px -2px rgba(0,119,197,0.3);overflow:hidden;padding:4px;">
+                <img id="preloaderCustomLogo" src="<?= _bLogoPreloader ?>" alt="Logo Preloader" style="max-height:100%;max-width:100%;object-fit:contain;display:<?= _bPreloaderImgDisplay ?>;" referrerpolicy="no-referrer">
+                <i id="preloaderDefaultIcon" class="fa-solid fa-book-quran" style="font-size:26px;color:#ffffff;display:<?= _bPreloaderIconDisplay ?>;"></i>
+            </div>
+            <h3 id="preloaderAppName" style="font-size:14px;font-weight:800;color:#0f172a;margin:0 0 4px 0;letter-spacing:-0.02em;"><?= _bNamaAplikasi ?></h3>
+            <p id="preloaderAppSub" style="font-size:11px;font-weight:600;color:#64748b;margin:0 0 16px 0;"><?= _bNamaSekolah ?></p>
+            <div style="display:flex;align-items:center;gap:8px;">
+                <div style="width:16px;height:16px;border:2.5px solid #0077C5;border-top-color:transparent;border-radius:50%;animation:preloaderSpin 0.8s linear infinite;"></div>
+                <span style="font-size:11px;font-weight:700;color:#0077C5;">Memuat sistem...</span>
+            </div>
+        </div>
+        <script>
+            (function() {
+                try {
+                    if (document.body && document.body.getAttribute('data-ssr') === '1') return;
+                    var cLogo = localStorage.getItem('robbani_custom_logo_preloader');
+                    if (cLogo) {
+                        var pImg = document.getElementById('preloaderCustomLogo');
+                        var pIco = document.getElementById('preloaderDefaultIcon');
+                        var pBox = document.getElementById('preloaderLogoContainer');
+                        if (pImg) {
+                            pImg.src = cLogo;
+                            pImg.style.display = 'block';
+                            if (pIco) pIco.style.display = 'none';
+                            if (pBox) pBox.style.background = '#ffffff';
+                        }
+                    }
+                    var cSchool = localStorage.getItem('robbani_custom_school_name');
+                    if (cSchool) {
+                        var pSub = document.getElementById('preloaderAppSub');
+                        if (pSub) pSub.textContent = cSchool;
+                    }
+                } catch(e) {}
+            })();
+        </script>
+    </div>
+
+    <!-- BACKDROP OVERLAY UNTUK SIDEBAR MOBILE -->
+    <div id="sidebarOverlay" onclick="toggleSidebar(false)"
+        class="fixed inset-0 bg-gray-900/60 backdrop-blur-xs z-40 hidden transition-opacity duration-300 md:hidden no-print">
+    </div>
+
+    <!-- SIDEBAR NAVIGASI UTAMA RESMI ROBBANI -->
+    <aside id="sidebar"
+        class="fixed md:static inset-y-0 left-0 w-64 text-white flex-shrink-0 flex flex-col justify-between no-print z-50 transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out shadow-2xl md:shadow-none overflow-hidden">
+
+        <!-- Bagian Atas: Identitas Aplikasi Resmi -->
+        <div class="relative z-10 flex flex-col flex-1 overflow-hidden">
+            <div class="p-4 sm:p-5 flex items-center justify-between border-b border-white/10 shrink-0">
+                <div class="flex items-center space-x-3 min-w-0">
+                    <img id="sidebarAppLogo" src="<?= _bLogoSidebar ?>"
+                        alt="Logo Al-Qur'an Robbani"
+                        class="h-9 sm:h-10 w-auto object-contain flex-shrink-0 drop-shadow-[0_2px_6px_rgba(255,255,255,0.25)]"
+                        referrerpolicy="no-referrer"
+                        onerror="this.onerror=null; this.src='https://placehold.co/40x40/0077C5/ffffff?text=QR';">
+                    <div class="min-w-0">
+                        <h2 id="sidebarAppName" class="text-xs sm:text-[12px] font-black leading-tight tracking-tight text-white">
+                            <?= _bNamaAplikasi ?>
+                        </h2>
+                        <p id="sidebarAppSub"
+                            class="text-[10px] sm:text-[11px] text-cyan-200 font-extrabold uppercase tracking-wider mt-0.5">
+                            <?= _bSubAplikasi ?>
+                        </p>
+                    </div>
+                </div>
+                <button type="button" onclick="toggleSidebar(false)"
+                    class="text-white/80 hover:text-white hover:bg-white/10 p-2 rounded-xl transition focus:outline-none shrink-0 md:hidden cursor-pointer"
+                    title="Tutup Sidebar">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Role Indicator Pill -->
+            <div class="px-4 pt-3 pb-1 shrink-0">
+                <div id="userRoleBadge"
+                    class="bg-white/15 border border-white/20 rounded-xl px-3 py-1.5 flex items-center justify-between shadow-2xs">
+                    <div class="flex items-center space-x-2 min-w-0">
+                        <i id="userRoleIcon" class="fa-solid fa-user-shield text-cyan-300 text-xs"></i>
+                        <div class="min-w-0">
+                            <span id="userRoleLabel"
+                                class="text-[11px] font-black tracking-wide text-white block truncate">Tamu (Mode
+                                Publik)</span>
+                            <span id="userNameSubLabel" class="text-[9px] text-blue-200 block truncate font-medium">Buka
+                                akses login untuk guru/admin</span>
+                        </div>
+                    </div>
+                    <button id="btnSidebarAuthToggle" type="button" onclick="handleAuthButtonClick()"
+                        class="text-[10px] bg-cyan-400 hover:bg-cyan-300 text-blue-950 font-black px-2 py-0.5 rounded-lg transition active:scale-95 shadow-2xs shrink-0 cursor-pointer">
+                        Login
+                    </button>
+                </div>
+            </div>
+
+            <!-- NAVIGASI RESMI TERPADU -->
+            <nav id="navMenu"
+                class="p-3 sm:p-4 space-y-1 sm:space-y-1.5 text-xs font-semibold overflow-y-auto flex-1 custom-scrollbar">
+                <!-- 1. DASHBOARD BULANAN -->
+                <button id="sideNavDashboardBulan" type="button" onclick="switchTab('dashboardBulan')"
+                    class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition duration-200 bg-white/20 text-white font-bold shadow-sm active:scale-98 cursor-pointer">
+                    <i class="fa-solid fa-chart-pie w-5 text-center text-cyan-300"></i>
+                    <span class="truncate">Dashboard Bulanan</span>
+                </button>
+
+                <!-- 2. DASHBOARD HARIAN -->
+                <button id="sideNavDashboardHarian" type="button" onclick="switchTab('dashboardHarian')"
+                    class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition duration-200 text-blue-100 hover:bg-white/10 hover:text-white active:scale-98 cursor-pointer">
+                    <i class="fa-solid fa-house-chimney w-5 text-center text-emerald-300"></i>
+                    <span class="truncate">Dashboard Harian</span>
+                </button>
+
+                <!-- 3. DAFTAR KELOMPOK (DIPINDAH KE BAWAH DASHBOARD HARIAN) -->
+                <button id="sideNavKelompok" type="button" onclick="switchTab('kelompokBelajar')"
+                    class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition duration-200 text-blue-100 hover:bg-white/10 hover:text-white active:scale-98 cursor-pointer">
+                    <i class="fa-solid fa-users-rectangle w-5 text-center text-purple-300"></i>
+                    <span id="labelNavKelompok" class="truncate">Daftar Kelompok</span>
+                </button>
+
+                <!-- 3B. TARGET BULANAN -->
+                <button id="sideNavTargetBulanan" type="button" onclick="switchTab('targetBulanan')"
+                    class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition duration-200 text-blue-100 hover:bg-white/10 hover:text-white active:scale-98 cursor-pointer">
+                    <i class="fa-solid fa-bullseye w-5 text-center text-emerald-300"></i>
+                    <span class="truncate">Target Bulanan</span>
+                </button>
+
+                <!-- 4. PRESENSI SISWA -->
+                <button id="sideNavPresensi" type="button" onclick="switchTab('presensi')"
+                    class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition duration-200 text-blue-100 hover:bg-white/10 hover:text-white active:scale-98 cursor-pointer">
+                    <i class="fa-solid fa-user-check w-5 text-center text-amber-300"></i>
+                    <span class="truncate">Presensi Siswa</span>
+                </button>
+
+                <!-- 5. JURNAL MENGAJAR -->
+                <button id="sideNavJurnal" type="button" onclick="switchTab('jurnal')"
+                    class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition duration-200 text-blue-100 hover:bg-white/10 hover:text-white active:scale-98 cursor-pointer">
+                    <i class="fa-solid fa-chalkboard-user w-5 text-center text-teal-300"></i>
+                    <span class="truncate">Jurnal Mengajar</span>
+                </button>
+
+                <!-- 6. INPUT CAPAIAN HARIAN -->
+                <button id="sideNavInputHarian" type="button" onclick="switchTab('inputHarian')"
+                    class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition duration-200 text-blue-100 hover:bg-white/10 hover:text-white active:scale-98 cursor-pointer">
+                    <i class="fa-solid fa-pen-to-square w-5 text-center text-green-300"></i>
+                    <span class="truncate">Input Capaian Harian</span>
+                </button>
+
+                <!-- 7. REKAP CAPAIAN HARIAN (MENU BARU) -->
+                <button id="sideNavRekapHarian" type="button" onclick="switchTab('rekapHarian')"
+                    class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition duration-200 text-blue-100 hover:bg-white/10 hover:text-white active:scale-98 cursor-pointer">
+                    <i class="fa-solid fa-clipboard-list w-5 text-center text-emerald-300"></i>
+                    <span class="truncate">Rekap Capaian Harian</span>
+                </button>
+
+                <!-- 8. INPUT CAPAIAN BULANAN -->
+                <button id="sideNavInputBulan" type="button" onclick="switchTab('inputan')"
+                    class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition duration-200 text-blue-100 hover:bg-white/10 hover:text-white active:scale-98 cursor-pointer">
+                    <i class="fa-solid fa-calendar-plus w-5 text-center text-indigo-300"></i>
+                    <span class="truncate">Input Capaian Bulanan</span>
+                </button>
+
+                <!-- 9. REKAP CAPAIAN BULANAN -->
+                <button id="sideNavRekapSiswa" type="button" onclick="switchTab('rekapSiswa')"
+                    class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition duration-200 text-blue-100 hover:bg-white/10 hover:text-white active:scale-98 cursor-pointer">
+                    <i class="fa-solid fa-calendar-check w-5 text-center text-sky-300"></i>
+                    <span class="truncate">Rekap Capaian Bulanan</span>
+                </button>
+
+                <!-- 10. INPUT QA AL-QUR'AN -->
+                <button id="sideNavQA" type="button" onclick="switchTab('qaAlquran')"
+                    class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition duration-200 text-blue-100 hover:bg-white/10 hover:text-white active:scale-98 cursor-pointer">
+                    <i class="fa-solid fa-award w-5 text-center text-amber-300"></i>
+                    <span class="truncate">Input QA Al-Qur'an</span>
+                </button>
+
+                <!-- 11. RAPORT SISWA -->
+                <button id="sideNavRaport" type="button" onclick="switchTab('raport')"
+                    class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition duration-200 text-blue-100 hover:bg-white/10 hover:text-white active:scale-98 cursor-pointer">
+                    <i class="fa-solid fa-file-invoice w-5 text-center text-rose-300"></i>
+                    <span class="truncate">Raport Siswa</span>
+                </button>
+
+                <!-- ============================================================ -->
+                <!-- 12. MENU TUNGGAL "PESAN" (DENGAN BADGE NOTIFIKASI MERAH)     -->
+                <!-- ============================================================ -->
+                <button id="sideNavPesan" type="button" onclick="switchTab('pesan')"
+                    class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition duration-200 text-blue-100 hover:bg-white/10 hover:text-white active:scale-98 cursor-pointer relative">
+                    <div class="flex items-center space-x-3 min-w-0">
+                        <i class="fa-solid fa-bell w-5 text-center text-amber-300"></i>
+                        <span class="truncate">Pesan</span>
+                    </div>
+                    <!-- Badge Angka Pengingat Merah -->
+                    <span id="sideNavPesanBadge"
+                        class="hidden bg-rose-500 text-white font-black text-[10px] px-1.5 py-0.5 rounded-full shadow-2xs min-w-4 text-center">
+                        0
+                    </span>
+                </button>
+
+                <!-- 13. PUSAT UNDUHAN -->
+                <button id="sideNavPusatUnduhan" type="button" onclick="switchTab('pusatUnduhan')"
+                    class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition duration-200 text-blue-100 hover:bg-white/10 hover:text-white active:scale-98 cursor-pointer">
+                    <i class="fa-solid fa-cloud-arrow-down w-5 text-center text-teal-300"></i>
+                    <span class="truncate">Pusat Unduhan</span>
+                </button>
+
+                <!-- 14. PENGATURAN (ADMIN) -->
+                <button id="sideNavPengaturan" type="button" onclick="switchTab('pengaturan')"
+                    class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition duration-200 text-blue-100 hover:bg-white/10 hover:text-white active:scale-98 cursor-pointer">
+                    <i class="fa-solid fa-sliders w-5 text-center text-pink-300"></i>
+                    <span class="flex items-center justify-between w-full min-w-0">
+                        <span class="truncate">Pengaturan</span>
+                        <span
+                            class="bg-cyan-400 text-blue-950 font-black text-[9px] px-1.5 py-0.5 rounded-full uppercase tracking-tighter shrink-0 ml-1">Admin</span>
+                    </span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- DEKORASI LIS GELOMBANG & FOOTER SIDEBAR RESMI -->
+        <div class="relative w-full overflow-hidden pointer-events-none select-none mt-auto shrink-0">
+            <div class="px-2 pb-2 relative z-20 text-center leading-snug">
+                <p id="sidebarFooterCopy" class="text-[8.5px] sm:text-[9px] text-blue-100/95 font-semibold leading-tight tracking-tight">
+                    <?= _bFooterCopyright ?>
+                </p>
+                <p id="sidebarFooterDev"
+                    class="text-[8px] sm:text-[8.5px] text-cyan-200 font-bold mt-0.5 tracking-tight whitespace-nowrap leading-tight">
+                    Developed by <span class="text-white font-extrabold"><?= _bFooterDeveloper ?></span>
+                </p>
+            </div>
+
+            <!-- Wadah Wave Terproteksi Ukuran Maksimal -->
+            <div class="sidebar-wave-container">
+                <svg viewBox="0 0 256 130" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="waveCyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#00E5FF" stop-opacity="0.9" />
+                            <stop offset="100%" stop-color="#0077C5" stop-opacity="0.35" />
+                        </linearGradient>
+                        <linearGradient id="waveGreenGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#8EC63F" stop-opacity="0.95" />
+                            <stop offset="60%" stop-color="#A5E048" stop-opacity="0.85" />
+                            <stop offset="100%" stop-color="#72a32f" stop-opacity="0.6" />
+                        </linearGradient>
+                        <linearGradient id="waveWhiteGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.25" />
+                            <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M-10,75 C45,30 115,115 185,65 C220,40 245,55 270,60 L270,130 L-10,130 Z"
+                        fill="url(#waveWhiteGrad)" />
+                    <path d="M-10,92 C35,45 95,110 170,60 C212,30 245,68 270,48 L270,130 L-10,130 Z"
+                        fill="url(#waveCyanGrad)" />
+                    <path d="M-5,105 C40,70 90,125 160,85 C205,58 238,80 265,70 L265,130 L-5,130 Z"
+                        fill="url(#waveGreenGrad)" />
+                    <path d="M0,118 C55,100 120,126 190,110 C225,102 245,108 260,105 L260,130 L0,130 Z" fill="#004375"
+                        fill-opacity="0.5" />
+                </svg>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <div id="mainScrollContainer" class="w-full flex-1 flex flex-col min-w-0 min-h-screen relative overflow-y-auto">
+
+        <!-- LATAR BELAKANG FOTO SEKOLAH (WATERMARK SUBTLE) -->
+        <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden md:pl-64 select-none no-print"
+            aria-hidden="true">
+            <img id="appWatermarkImg" src="<?= _bWatermarkUrl ?>"
+                alt="Latar Belakang <?= _bNamaSekolah ?>"
+                class="w-full h-full object-cover mix-blend-multiply transition-opacity duration-300"
+                style="<?= _bWmDisplay ?> opacity: <?= (_bWmOpacity / 100) ?>; object-position: center center; transform: translate(<?= _bWmX ?>%, <?= _bWmY ?>%) scale(<?= (_bWmZoom / 100) ?>); transform-origin: center center; filter: saturate(0.45) brightness(1.06) contrast(1.05) blur(0.4px); mask-image: radial-gradient(ellipse 78% 72% at 50% 50%, rgba(0,0,0,1) 20%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0) 84%); -webkit-mask-image: radial-gradient(ellipse 78% 72% at 50% 50%, rgba(0,0,0,1) 20%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0) 84%);"
+                referrerpolicy="no-referrer" onerror="this.style.display='none';">
+            <script>
+                (function() {
+                    try {
+                        if (document.body && document.body.getAttribute('data-ssr') === '1') return;
+                        var cWm = localStorage.getItem('robbani_custom_watermark_url');
+                        if (cWm) {
+                            var wmEl = document.getElementById('appWatermarkImg');
+                            if (wmEl) {
+                                wmEl.src = cWm;
+                                wmEl.style.display = '';
+                                var rawCrop = localStorage.getItem('robbani_custom_watermark_crop');
+                                if (rawCrop) {
+                                    var cp = JSON.parse(rawCrop);
+                                    if (cp && cp.v === 2) {
+                                        var cx = (!isNaN(parseInt(cp.x, 10))) ? Math.min(50, Math.max(-50, parseInt(cp.x, 10))) : 0;
+                                        var cy = (!isNaN(parseInt(cp.y, 10))) ? Math.min(50, Math.max(-50, parseInt(cp.y, 10))) : 0;
+                                        var cz = (!isNaN(parseInt(cp.zoom, 10))) ? Math.min(220, Math.max(50, parseInt(cp.zoom, 10))) : 105;
+                                        var co = (!isNaN(parseInt(cp.opacity, 10))) ? Math.min(35, Math.max(3, parseInt(cp.opacity, 10))) : 9;
+                                        wmEl.style.objectPosition = 'center center';
+                                        wmEl.style.transformOrigin = 'center center';
+                                        wmEl.style.transform = 'translate(' + cx + '%, ' + cy + '%) scale(' + (cz / 100) + ')';
+                                        wmEl.style.opacity = String(co / 100);
+                                    }
+                                }
+                            }
+                        }
+                    } catch(e) {}
+                })();
+            </script>
+        </div>
+
+        <!-- TOP HEADER BAR -->
+        <header id="mainHeader"
+            class="px-3.5 sm:px-6 py-2.5 sm:py-3 sticky top-0 z-30 no-print shadow-xs flex items-center justify-between shrink-0">
+            <div class="flex items-center space-x-2 sm:space-x-3 min-w-0">
+                <!-- Tombol Toggle Sidebar -->
+                <button type="button" onclick="toggleSidebar()"
+                    class="p-2 rounded-xl bg-blue-50/80 text-robbaniBlue hover:bg-blue-100 transition focus:outline-none active:scale-95 shrink-0 border border-blue-100 cursor-pointer"
+                    title="Buka/Tutup Sidebar">
+                    <i class="fa-solid fa-bars text-base sm:text-lg"></i>
+                </button>
+
+                <img id="headerSchoolLogo" src="<?= _bLogoUtama ?>"
+                    alt="Logo <?= _bNamaSekolah ?>" class="h-8 sm:h-10 w-auto object-contain shrink-0"
+                    referrerpolicy="no-referrer"
+                    onerror="this.onerror=null; this.src='https://placehold.co/40x40/0077C5/ffffff?text=RB';">
+
+                <div class="hidden sm:block h-7 w-[1.5px] bg-slate-200/80 mx-0.5"></div>
+
+                <div class="min-w-0">
+                    <h1 id="headerMainTitle"
+                        class="text-xs sm:text-sm md:text-[15px] lg:text-base font-black text-robbaniBlue leading-tight tracking-tight truncate">
+                        <?= _bHeaderTitle ?>
+                    </h1>
+                    <p id="headerSubtitle"
+                        class="text-[9px] sm:text-[10px] md:text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate mt-0.5">
+                        <?= _bHeaderSubtitle ?>
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-2 shrink-0 ml-2">
+                <div class="hidden md:flex items-center gap-2">
+                    <div
+                        class="bg-blue-50/80 border border-blue-200/70 text-robbaniBlue px-3 py-1.5 rounded-xl flex items-center gap-2 shadow-2xs">
+                        <i class="fa-solid fa-graduation-cap text-xs"></i>
+                        <span class="text-xs font-black tracking-tight">TP 2026/2027</span>
+                        <span class="w-1 h-1 rounded-full bg-blue-300"></span>
+                        <span id="headerSemBadge" class="text-xs font-bold text-slate-600">Semester Ganjil</span>
+                    </div>
+
+                    <div
+                        class="bg-slate-50/80 border border-slate-200/70 text-slate-700 px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-xs font-semibold shadow-2xs">
+                        <i class="fa-regular fa-calendar-check text-slate-400"></i>
+                        <span id="headerCurrentDate">Banjarbaru</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN VIEW AREA (MODULAR COMPONENT CONTAINER) -->
+        <main id="mainContent"
+            class="p-3 sm:p-5 md:p-6 space-y-4 sm:space-y-6 flex-grow relative z-10 flex flex-col justify-between min-h-[calc(100vh-65px)]">
+
+            <div class="space-y-4 sm:space-y-6">
+                <!-- Komponen 1: Fitur & Operasional Harian (Termasuk Rekap Capaian Harian) -->
+                <?!= include('view_harian'); ?>
+
+                <!-- Komponen 2: Monitoring Bulanan & Rekap Capaian Bulanan F4 -->
+                <?!= include('view_bulanan'); ?>
+
+                <!-- Komponen 3: Penjaminan Mutu QA Al-Qur'an -->
+                <?!= include('view_qa'); ?>
+
+                <!-- Komponen 4: Manajemen Kelompok Belajar -->
+                <?!= include('view_kelompok'); ?>
+
+                <!-- Komponen 5: Menu Pesan (Pengingat Evaluasi Mulai Tanggal 26) -->
+                <?!= include('view_pesan'); ?>
+
+                <!-- Komponen 6: Pusat Unduhan Dokumen Terpadu -->
+                <?!= include('view_unduhan'); ?>
+
+                <!-- Komponen 7: Raport Siswa Al-Qur'an & Tahfidz F4 -->
+                <?!= include('view_raport'); ?>
+
+                <!-- Komponen 8: Pengaturan, Audit & Manajemen Sistem (Full Page Admin) -->
+                <?!= include('view_pengaturan'); ?>
+            </div>
+
+            <!-- FOOTER RESMI APLIKASI -->
+            <footer
+                class="mt-6 sm:mt-8 pt-4 pb-2 border-t border-gray-200/70 text-center no-print text-[11px] text-gray-500">
+                <p id="footerCopyrightText" class="font-semibold text-gray-700">
+                    <?= _bFooterCopyright ?>
+                </p>
+                <p class="text-[10px] text-gray-400 mt-0.5 font-medium">
+                    Developed by <span id="footerDeveloperText" class="font-bold text-robbaniBlue"><?= _bFooterDeveloper ?></span>
+                </p>
+            </footer>
+
+        </main>
+    </div>
+
+    <!-- Komponen 7: Modal Interaktif & Toast Notification -->
+    <?!= include('modals'); ?>
+
+    <!-- Komponen 8: Client-Side Modular Logic Controllers -->
+    <?!= include('js_core'); ?>
+    <?!= include('js_harian'); ?>
+    <?!= include('js_harian_capaian'); ?>
+    <?!= include('js_bulanan'); ?>
+    <?!= include('js_qa'); ?>
+    <?!= include('js_pesan'); ?>
+    <?!= include('js_unduhan'); ?>
+    <?!= include('js_admin'); ?>
+    <?!= include('js_raport'); ?>
+</body>
+
+</html>

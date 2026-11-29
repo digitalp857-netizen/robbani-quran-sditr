@@ -1,0 +1,1509 @@
+<!-- ======================================================== -->
+<!-- SEKSI: MANAJEMEN DAFTAR KELOMPOK BELAJAR (HALAQAH)       -->
+<!-- SDIT ROBBANI BANJARBARU - INTEGRASI GURU & KELAS         -->
+<!-- ======================================================== -->
+<section id="tabKelompokBelajar" class="space-y-4 sm:space-y-6 hidden w-full">
+
+    <!-- ======================================================== -->
+    <!-- SUB-VIEW 1: DAFTAR KELOMPOK BELAJAR (NORMAL VIEW)         -->
+    <!-- ======================================================== -->
+    <div id="viewKelompokList" class="space-y-4 sm:space-y-6">
+
+    <!-- Bilah Filter Kelompok Belajar (Minimalis: Guru, Checklist Kelas, Wafa, Juz & Checklist Surah) -->
+    <div
+        class="bg-white/95 backdrop-blur-sm p-3.5 sm:p-4 rounded-2xl card-shadow border border-gray-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3 relative z-20">
+        <div class="flex items-center space-x-2 text-robbaniBlue font-black text-xs sm:text-sm shrink-0">
+            <i class="fa-solid fa-users-gear text-robbaniBlue"></i>
+            <span>Filter Kelompok Belajar &amp; Pemetaan Capaian</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- 1. Filter Guru Pembimbing -->
+            <div class="flex items-center gap-1.5">
+                <select id="kelompokFilterGuru" onchange="onKelompokServerFilterChange()"
+                    class="border border-gray-200 rounded-xl px-3 py-1.5 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-semibold text-gray-700 cursor-pointer">
+                    <option value="Semua">-- Semua Guru Pembimbing --</option>
+                </select>
+            </div>
+
+            <!-- 2. Filter Kelas (Checkbox Multi-Pilih, Default Pilih Semua) -->
+            <div id="kelompokKelasDropdownWrap" class="relative">
+                <button type="button" id="kelompokKelasDropdownBtn" onclick="toggleKelompokFilterPopover('kelas', event)"
+                    class="border border-gray-200 hover:border-robbaniBlue rounded-xl px-3 py-1.5 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-semibold text-gray-700 cursor-pointer flex items-center gap-2 min-w-[140px] justify-between">
+                    <span id="kelompokKelasBtnLabel" class="truncate max-w-[160px]">Semua Kelas</span>
+                    <i class="fa-solid fa-chevron-down text-[10px] text-gray-400 shrink-0"></i>
+                </button>
+                <div id="kelompokKelasPopover" onclick="event.stopPropagation()"
+                    class="hidden absolute left-0 mt-1.5 w-80 sm:w-96 max-w-[92vw] bg-white border border-gray-200 rounded-2xl shadow-xl z-40 overflow-hidden">
+                    <div class="px-3 py-2 bg-slate-50 border-b border-gray-100 flex items-center justify-between gap-2">
+                        <label class="flex items-center gap-2 text-xs font-extrabold text-gray-800 cursor-pointer select-none">
+                            <input type="checkbox" id="checkAllKelompokKelas" checked onchange="toggleAllKelompokKelas(this)"
+                                class="w-3.5 h-3.5 rounded text-robbaniBlue focus:ring-robbaniBlue cursor-pointer">
+                            <span>Seluruh Siswa (Pilih Semua)</span>
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <span id="kelompokKelasPopoverCount" class="text-[10px] font-bold text-robbaniBlue tabular-nums">0</span>
+                            <button type="button" onclick="clearAllKelompokKelas()"
+                                class="text-[10.5px] font-bold text-gray-400 hover:text-rose-500 cursor-pointer">Kosongkan</button>
+                        </div>
+                    </div>
+                    <div id="listKelompokKelasCheckboxes" class="p-2.5 max-h-72 overflow-y-auto custom-scrollbar space-y-1.5">
+                        <!-- Diisi via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Filter Capaian Wafa (Jilid Baku 1-5, Tajwid, Ghorib) -->
+            <div class="flex items-center gap-1.5">
+                <select id="kelompokFilterWafa" onchange="applyKelompokClientFilters()"
+                    class="border border-indigo-200 rounded-xl px-3 py-1.5 text-xs focus:ring-2 focus:ring-indigo-500 outline-none bg-indigo-50/50 font-semibold text-indigo-900 cursor-pointer">
+                    <option value="Semua">-- Semua Jilid Wafa --</option>
+                    <option value="Wafa 1">Wafa 1</option>
+                    <option value="Wafa 2">Wafa 2</option>
+                    <option value="Wafa 3">Wafa 3</option>
+                    <option value="Wafa 4">Wafa 4</option>
+                    <option value="Wafa 5">Wafa 5</option>
+                    <option value="Tajwid">Tajwid</option>
+                    <option value="Ghorib">Ghorib</option>
+                </select>
+            </div>
+
+            <!-- 4. Filter Capaian Tahfidz (Juz 30, 29, 28, 27, 26) -->
+            <div class="flex items-center gap-1.5">
+                <select id="kelompokFilterJuz" onchange="onKelompokJuzChange()"
+                    class="border border-emerald-200 rounded-xl px-3 py-1.5 text-xs focus:ring-2 focus:ring-emerald-500 outline-none bg-emerald-50/50 font-semibold text-emerald-900 cursor-pointer">
+                    <option value="Semua">-- Semua Juz --</option>
+                    <option value="Juz 30">Juz 30</option>
+                    <option value="Juz 29">Juz 29</option>
+                    <option value="Juz 28">Juz 28</option>
+                    <option value="Juz 27">Juz 27</option>
+                    <option value="Juz 26">Juz 26</option>
+                </select>
+            </div>
+
+            <!-- 5. Filter Surah (Checkbox Multi-Pilih, Default Pilih Semua) -->
+            <div id="kelompokSurahDropdownWrap" class="relative">
+                <button type="button" id="kelompokSurahDropdownBtn" onclick="toggleKelompokFilterPopover('surah', event)"
+                    class="border border-emerald-200 hover:border-emerald-500 rounded-xl px-3 py-1.5 text-xs focus:ring-2 focus:ring-emerald-500 outline-none bg-emerald-50/50 font-semibold text-emerald-900 cursor-pointer flex items-center gap-2 min-w-[140px] justify-between">
+                    <span id="kelompokSurahBtnLabel" class="truncate max-w-[160px]">Semua Surah</span>
+                    <i class="fa-solid fa-chevron-down text-[10px] text-emerald-600 shrink-0"></i>
+                </button>
+                <div id="kelompokSurahPopover" onclick="event.stopPropagation()"
+                    class="hidden absolute right-0 sm:left-0 mt-1.5 w-64 bg-white border border-emerald-200 rounded-2xl shadow-xl z-40 overflow-hidden">
+                    <div class="px-3 py-2 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between">
+                        <label class="flex items-center gap-2 text-xs font-extrabold text-emerald-950 cursor-pointer select-none">
+                            <input type="checkbox" id="checkAllKelompokSurah" checked onchange="toggleAllKelompokSurah(this)"
+                                class="w-3.5 h-3.5 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer">
+                            <span>Pilih Semua Surah</span>
+                        </label>
+                        <span id="kelompokSurahPopoverCount" class="text-[10px] font-bold text-emerald-700 tabular-nums">Semua</span>
+                    </div>
+                    <div id="listKelompokSurahCheckboxes" class="p-2 max-h-64 overflow-y-auto custom-scrollbar space-y-1">
+                        <!-- Diisi via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header Banner Informasi Kelompok Belajar -->
+    <div class="p-4 sm:p-5 rounded-2xl text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3.5 relative overflow-hidden"
+        style="background: linear-gradient(135deg, #005a96 0%, #0077C5 100%);">
+        <div class="relative z-10">
+            <span class="text-[10px] sm:text-[11px] font-bold text-cyan-200 uppercase tracking-wider block">INFORMASI
+                KELOMPOK BELAJAR</span>
+            <h3 id="kelompokHeaderTitle" class="text-base sm:text-lg font-black text-white mt-0.5 tracking-tight">Semua
+                Kelompok Belajar Siswa</h3>
+            <p id="kelompokHeaderDesc" class="text-xs text-blue-100 font-medium mt-0.5">Pemetaan kelompok &mdash;
+                Otomatis berjenjang &amp; alfabetis A ke Z</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 relative z-10">
+            <span id="kelompokMemberCountBadge"
+                class="bg-white/20 border border-white/25 text-white font-black text-xs px-3 py-1.5 rounded-xl shadow-2xs tabular-nums">
+                0 Siswa Terdaftar
+            </span>
+            <!-- Tombol Penyusunan Otomatis (Khusus Admin) -->
+            <button type="button" id="btnAdminAutoGroup" onclick="openAutoGroupingView()"
+                class="hidden bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-3.5 py-1.5 rounded-xl transition active:scale-95 shadow-2xs items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>Penyusunan Otomatis</span>
+            </button>
+            <button type="button" id="btnAdminBuatKelompok" onclick="openModalTambahKelompok()"
+                class="hidden bg-robbaniGreen hover:bg-robbaniGreenDark text-white font-extrabold text-xs px-3.5 py-1.5 rounded-xl transition active:scale-95 shadow-2xs items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-circle-plus"></i>
+                <span>Buat Kelompok Baru</span>
+            </button>
+            <button type="button" id="btnOpenManageKelompok" onclick="openModalManageKelompok()"
+                class="hidden bg-white hover:bg-gray-100 text-blue-900 font-extrabold text-xs px-3.5 py-1.5 rounded-xl transition active:scale-95 shadow-2xs items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-user-pen"></i>
+                <span>Ubah Peserta Kelompok</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Tabel Daftar Peserta Kelompok Belajar -->
+    <div class="bg-white/95 backdrop-blur-sm rounded-2xl card-shadow overflow-hidden border border-gray-100">
+        <div class="p-3.5 sm:p-4 border-b border-gray-100 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-users text-robbaniBlue text-sm"></i>
+                <span class="text-xs sm:text-sm font-bold text-gray-800">Daftar Peserta Kelompok Belajar</span>
+            </div>
+            <span class="text-[10px] text-gray-400 font-medium hidden sm:inline">
+                Urutan bertingkat: Kelas 1&ndash;3, kemudian Alfabetis A &ndash; Z
+            </span>
+        </div>
+
+        <div class="overflow-x-auto sm:overflow-visible">
+            <table class="w-full text-left text-xs border-collapse block sm:table">
+                <thead
+                    class="hidden sm:table-header-group bg-gray-50 border-b text-gray-600 font-bold uppercase text-[10px] tracking-wider">
+                    <tr>
+                        <th class="p-3 w-12 text-center">No</th>
+                        <th class="p-3">Nama Siswa (A - Z)</th>
+                        <th class="p-3 text-center w-24">Kelas</th>
+                        <th class="p-3">Capaian Terakhir (Wafa &amp; Tahfidz)</th>
+                        <th class="p-3">Guru Pembimbing</th>
+                        <th class="p-3 text-center w-28">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyKelompokBelajar"
+                    class="block sm:table-row-group divide-y sm:divide-y-0 p-2.5 sm:p-0 text-gray-700">
+                    <tr>
+                        <td colspan="6" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">
+                            <i class="fa-solid fa-spinner fa-spin text-robbaniBlue mr-1.5"></i> Memuat data kelompok
+                            belajar...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div> <!-- /#viewKelompokList -->
+
+<!-- ======================================================== -->
+<!-- MODAL: KELOLA PESERTA KELOMPOK (ADMIN & PENGATURAN)      -->
+<!-- ======================================================== -->
+<div id="modalManageKelompok"
+    class="fixed inset-0 bg-gray-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3.5 no-print">
+    <div
+        class="bg-white rounded-2xl card-shadow border border-gray-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
+        <div class="flex items-center justify-between border-b pb-3">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-user-pen text-robbaniBlue text-lg"></i>
+                <h3 class="font-black text-sm sm:text-base text-gray-900">Ubah Penugasan Guru Pembimbing Siswa</h3>
+            </div>
+            <button type="button" onclick="closeModalManageKelompok()"
+                class="text-gray-400 hover:text-gray-600 cursor-pointer">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <div class="space-y-3">
+            <div>
+                <label class="block text-xs font-bold text-gray-600 mb-1">Pilih Siswa *</label>
+                <select id="modalManageSiswaSelect"
+                    class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-gray-50 outline-none font-bold text-gray-800">
+                    <!-- Diisi via JS -->
+                </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">Guru Pembimbing Baru *</label>
+                    <select id="modalManageGuruSelect"
+                        class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-gray-50 outline-none font-bold text-gray-800">
+                        <!-- Diisi via JS -->
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">Kelas *</label>
+                    <select id="modalManageKelasSelect"
+                        class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-gray-50 outline-none font-bold text-gray-800">
+                        <!-- Diisi via JS -->
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t">
+            <button type="button" onclick="closeModalManageKelompok()"
+                class="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100">Batal</button>
+            <button type="button" id="btnSaveManageKelompok" onclick="submitReassignStudent()"
+                class="px-5 py-2 rounded-xl text-xs font-extrabold bg-robbaniBlue hover:bg-robbaniBlueDark text-white shadow-sm flex items-center gap-1.5">
+                <i class="fa-solid fa-floppy-disk"></i>
+                <span>Simpan Perubahan</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- SUB-VIEW 2: PENYUSUNAN OTOMATIS KELOMPOK (FULL PAGE VIEW) -->
+<!-- ======================================================== -->
+<div id="viewAutoGrouping" class="hidden space-y-4 sm:space-y-6">
+    <!-- Header Banner Penyusunan Otomatis -->
+    <div class="p-4 sm:p-5 rounded-2xl text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3.5 relative overflow-hidden"
+        style="background: linear-gradient(135deg, #0f766e 0%, #0e7490 50%, #1e3a8a 100%);">
+        <div class="flex items-center space-x-3.5 min-w-0 relative z-10">
+            <div class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center text-xl shrink-0 shadow-2xs">
+                <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h3 class="font-black text-sm sm:text-base leading-tight text-white tracking-tight">Penyusunan Otomatis Kelompok Belajar</h3>
+                    <span class="text-[9px] bg-white/20 text-teal-100 border border-white/20 px-2 py-0.5 rounded-full font-black uppercase">Smart Grouping</span>
+                </div>
+                <p class="text-[11px] text-cyan-100 mt-0.5">Pemetaan otomatis kelompok siswa berdasarkan kedekatan capaian Wafa atau Tahfidz</p>
+            </div>
+        </div>
+        <button type="button" onclick="closeAutoGroupingView()"
+            class="self-start md:self-auto bg-white/15 hover:bg-white/25 border border-white/20 text-white font-bold text-xs px-4 py-2 rounded-xl transition active:scale-95 flex items-center gap-1.5 cursor-pointer shadow-2xs relative z-10">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Kembali ke Daftar Kelompok</span>
+        </button>
+    </div>
+
+    <!-- Formulir Parameter Simulasi (Card Panel) -->
+    <div class="bg-white rounded-2xl sm:rounded-3xl shadow-sm border border-gray-100 p-4 sm:p-6 space-y-5">
+        <!-- 1. Kriteria Dasar Kedekatan Capaian -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5">
+            <label class="block text-xs font-black text-slate-800">
+                <i class="fa-solid fa-compass text-teal-600 mr-1.5"></i> 1. Kriteria Dasar Kedekatan Capaian *
+            </label>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                <label class="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-white hover:border-teal-400 cursor-pointer transition has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50/50 has-[:checked]:ring-1 has-[:checked]:ring-teal-500">
+                    <input type="radio" name="autoGroupCriterion" value="wafa" checked class="mt-0.5 text-teal-600 focus:ring-teal-500">
+                    <div>
+                        <span class="font-bold text-slate-900 block text-xs">Kedekatan Jilid Wafa</span>
+                        <span class="text-[11px] text-slate-500 leading-tight block mt-0.5">Urutkan dari Wafa 1 &rarr; 5 &rarr; Tajwid &rarr; Ghorib beserta halamannya.</span>
+                    </div>
+                </label>
+                <label class="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-white hover:border-teal-400 cursor-pointer transition has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50/50 has-[:checked]:ring-1 has-[:checked]:ring-teal-500">
+                    <input type="radio" name="autoGroupCriterion" value="tahfidz" class="mt-0.5 text-teal-600 focus:ring-teal-500">
+                    <div>
+                        <span class="font-bold text-slate-900 block text-xs">Kedekatan Surah Tahfidz</span>
+                        <span class="text-[11px] text-slate-500 leading-tight block mt-0.5">Urutkan dari Juz 30 s.d. 26 beserta surah &amp; ayat terakhir.</span>
+                    </div>
+                </label>
+                <label class="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-white hover:border-teal-400 cursor-pointer transition has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50/50 has-[:checked]:ring-1 has-[:checked]:ring-teal-500">
+                    <input type="radio" name="autoGroupCriterion" value="kombinasi" class="mt-0.5 text-teal-600 focus:ring-teal-500">
+                    <div>
+                        <span class="font-bold text-slate-900 block text-xs">Kombinasi Keduanya (Fleksibel)</span>
+                        <span class="text-[11px] text-slate-500 leading-tight block mt-0.5">Penyusunan seimbang mempertimbangkan Wafa sekaligus Tahfidz.</span>
+                    </div>
+                </label>
+            </div>
+        </div>
+
+        <!-- 2. Sumber Rombel & 3. Jumlah Kelompok -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Sumber Siswa Rombel -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <label class="text-xs font-black text-slate-800">
+                        <i class="fa-solid fa-school text-teal-600 mr-1.5"></i> 2. Sumber Siswa (Pilih Rombel) *
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="toggleAllAutoGroupClasses(true)" class="text-[11px] text-teal-700 hover:underline font-bold">Semua</button>
+                        <span class="text-gray-300">|</span>
+                        <button type="button" onclick="toggleAllAutoGroupClasses(false)" class="text-[11px] text-gray-500 hover:underline font-medium">Batal</button>
+                    </div>
+                </div>
+                <div id="containerAutoGroupClasses" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-40 overflow-y-auto p-1">
+                    <!-- Diisi dinamis via JS -->
+                </div>
+            </div>
+
+            <!-- 3. Jumlah Kelompok yang Ingin Dibuat -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5 flex flex-col justify-between">
+                <div>
+                    <label class="block text-xs font-black text-slate-800 mb-2">
+                        <i class="fa-solid fa-layer-group text-teal-600 mr-1.5"></i> 3. Jumlah Kelompok yang Ingin Dibuat *
+                    </label>
+                    <div class="flex items-center gap-3">
+                        <input type="number" id="autoGroupNumGroups" value="3" min="1" max="25" oninput="updateAutoGroupLiveEstimate()"
+                            class="w-24 border border-teal-300 rounded-xl px-3 py-2 text-sm font-black text-center text-teal-950 bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+                        <span class="text-xs text-gray-700 font-bold">Kelompok</span>
+                    </div>
+                </div>
+                <div id="autoGroupLiveEstimate" class="text-xs text-teal-950 bg-teal-100/70 border border-teal-200 rounded-xl p-2.5 font-bold flex flex-wrap items-center justify-between gap-1.5">
+                    <span class="flex items-center gap-1.5"><i class="fa-solid fa-users text-teal-600"></i> Memuat data siswa...</span>
+                </div>
+                <p class="text-[11px] text-gray-500 leading-tight">
+                    Sistem membagi habis seluruh siswa ke jumlah kelompok di atas secara rata &amp; proporsional (tanpa ada nama ganda/tercecer).
+                </p>
+            </div>
+        </div>
+
+        <!-- Tombol Jalankan Simulasi -->
+        <div class="flex justify-center pt-2">
+            <button type="button" onclick="simulateAutoGrouping()"
+                class="bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-xs sm:text-sm px-7 py-3 rounded-xl transition active:scale-95 shadow-md flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-calculator"></i>
+                <span>Simulasikan Pembagian Kelompok</span>
+            </button>
+        </div>
+
+        <!-- Wadah Hasil Simulasi -->
+        <div id="sectionAutoGroupSimulationResult" class="space-y-4 hidden border-t border-gray-200 pt-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-teal-50/80 border border-teal-200 p-3 rounded-2xl">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-chart-pie text-teal-600 text-base"></i>
+                    <div>
+                        <span class="text-xs font-black text-gray-800 block">Hasil Simulasi Pembagian Kelompok</span>
+                        <span class="text-[10px] text-gray-500 font-medium">Pilih guru pembimbing di setiap kartu. Anda bisa memindahkan siswa menggunakan dropdown atau geser (drag &amp; drop).</span>
+                    </div>
+                </div>
+                <div id="badgeAutoGroupSummary" class="text-xs font-bold text-teal-900 bg-teal-200/90 px-3.5 py-1.5 rounded-xl self-start sm:self-auto shrink-0 shadow-2xs">
+                    0 Siswa &bull; 0 Kelompok
+                </div>
+            </div>
+
+            <div id="containerAutoGroupCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                <!-- Kartu-kartu kelompok hasil simulasi -->
+            </div>
+
+            <!-- Footer Simpan Penugasan -->
+            <div class="p-4 bg-gray-50 rounded-2xl border border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+                <span class="text-[11px] text-gray-500 font-medium text-center sm:text-left">
+                    Pastikan seluruh kelompok telah memiliki guru pembimbing terpilih sebelum menekan Simpan.
+                </span>
+                <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                    <button type="button" onclick="closeAutoGroupingView()"
+                        class="px-4 py-2 rounded-xl text-gray-600 hover:bg-gray-200 text-xs font-bold transition">Batal</button>
+                    <button type="button" id="btnSubmitAutoGrouping" onclick="executeSaveAutoGrouping()" disabled
+                        class="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-extrabold px-6 py-2.5 rounded-xl shadow-xs transition active:scale-95 flex items-center gap-1.5">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span>Terapkan &amp; Simpan ke Sistem</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div> <!-- /#viewAutoGrouping -->
+
+</section> <!-- /#tabKelompokBelajar -->
+
+<!-- ======================================================== -->
+<!-- CONTROLLER JAVASCRIPT: LOGIKA DAFTAR KELOMPOK BELAJAR    -->
+<!-- ======================================================== -->
+<script>
+    var allLoadedKelompokMembers = [];
+    var lastLoadedKelompokCandidates = [];
+    var simulatedAutoGroupAssignments = [];
+    var simulatedAutoGroupGroups = [];
+
+    // Kamus Lengkap Surah per Juz (Juz 30, 29, 28, 27, 26)
+    var KELOMPOK_SURAH_JUZ_MAP = {
+        'Juz 30': [
+            'An-Naba\'', 'An-Nazi\'at', '\'Abasa', 'At-Takwir', 'Al-Infithar',
+            'Al-Muthaffifin', 'Al-Insyiqaq', 'Al-Buruj', 'At-Tariq', 'Al-A\'la',
+            'Al-Ghasyiyah', 'Al-Fajr', 'Al-Balad', 'Asy-Syams', 'Al-Lail',
+            'Ad-Duha', 'Asy-Syarh', 'At-Tin', 'Al-\'Alaq', 'Al-Qadr',
+            'Al-Bayyinah', 'Az-Zalzalah', 'Al-\'Adiyat', 'Al-Qari\'ah',
+            'At-Takatsur', 'Al-\'Asr', 'Al-Humazah', 'Al-Fil', 'Quraisy',
+            'Al-Ma\'un', 'Al-Kautsar', 'Al-Kafirun', 'An-Nasr', 'Al-Masad',
+            'Al-Ikhlas', 'Al-Falaq', 'An-Nas', 'Al-Fatihah'
+        ],
+        'Juz 29': [
+            'Al-Mulk', 'Al-Qalam', 'Al-Haqqah', 'Al-Ma\'arij', 'Nuh',
+            'Al-Jinn', 'Al-Muzzammil', 'Al-Muddassir', 'Al-Qiyamah', 'Al-Insan', 'Al-Mursalat'
+        ],
+        'Juz 28': [
+            'Al-Mujadilah', 'Al-Hasyr', 'Al-Mumtahanah', 'Asy-Saff', 'Al-Jumu\'ah',
+            'Al-Munafiqun', 'At-Taghabun', 'At-Talaq', 'At-Tahrim'
+        ],
+        'Juz 27': [
+            'Adz-Dzariyat (31-60)', 'Ath-Thur', 'An-Najm', 'Al-Qamar', 'Ar-Rahman', 'Al-Waqi\'ah', 'Al-Hadid'
+        ],
+        'Juz 26': [
+            'Al-Ahqaf', 'Muhammad', 'Al-Fath', 'Al-Hujurat', 'Qaf', 'Adz-Dzariyat (1-30)'
+        ]
+    };
+
+    function escapeHtmlKelompokOpt(str) {
+        return String(str === undefined || str === null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function closeAllKelompokFilterPopovers() {
+        var popK = document.getElementById('kelompokKelasPopover');
+        var popS = document.getElementById('kelompokSurahPopover');
+        if (popK) popK.classList.add('hidden');
+        if (popS) popS.classList.add('hidden');
+    }
+
+    function toggleKelompokFilterPopover(type, ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        var targetId = (type === 'surah') ? 'kelompokSurahPopover' : 'kelompokKelasPopover';
+        var otherId = (type === 'surah') ? 'kelompokKelasPopover' : 'kelompokSurahPopover';
+        var elTarget = document.getElementById(targetId);
+        var elOther = document.getElementById(otherId);
+        if (elOther) elOther.classList.add('hidden');
+        if (elTarget) elTarget.classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', function (e) {
+        var wK = document.getElementById('kelompokKelasDropdownWrap');
+        var wS = document.getElementById('kelompokSurahDropdownWrap');
+        if (wK && wK.contains(e.target)) return;
+        if (wS && wS.contains(e.target)) return;
+        closeAllKelompokFilterPopovers();
+    });
+
+    function getKelompokEffectiveGuruVal() {
+        var isGuru = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'guru');
+        if (isGuru) return currentUser.idGuru || currentUser.nama || '';
+        var selG = document.getElementById('kelompokFilterGuru');
+        return selG ? selG.value : 'Semua';
+    }
+
+    function syncKelompokChecklistFiltersForGuru(resetToAll) {
+        var guruVal = getKelompokEffectiveGuruVal();
+        var listCont = document.getElementById('listKelompokKelasCheckboxes');
+        var cbAll = document.getElementById('checkAllKelompokKelas');
+        var countEl = document.getElementById('kelompokKelasPopoverCount');
+        var classes = (typeof getClassesForTeacherFilter === 'function')
+            ? getClassesForTeacherFilter(guruVal)
+            : ((typeof initialData !== 'undefined' && initialData && initialData.kelas) ? initialData.kelas : []);
+
+        if (listCont) {
+            if (!classes || classes.length === 0) {
+                listCont.innerHTML = '<div class="p-2 text-[11px] text-gray-400 text-center">Belum ada kelas binaan.</div>';
+            } else {
+                var prevChecked = {};
+                if (!resetToAll) {
+                    listCont.querySelectorAll('.chk-kelompok-kelas').forEach(function (cb) {
+                        if (cb.checked) {
+                            var cn = cb.getAttribute('data-canon') || cb.value;
+                            prevChecked[cn] = true;
+                            prevChecked[cb.value] = true;
+                        }
+                    });
+                }
+                var hasPrev = !resetToAll && Object.keys(prevChecked).length > 0;
+                if (typeof buildKelasMatrixByJenjangHtml === 'function') {
+                    var resM = buildKelasMatrixByJenjangHtml(classes, {
+                        jenjangCbClass: 'chk-kelompok-jenjang',
+                        kelasCbClass: 'chk-kelompok-kelas',
+                        onJenjangChange: 'toggleKelompokJenjangGroup',
+                        onKelasChange: 'onKelompokKelasItemCheck',
+                        useIdAsValue: true,
+                        checkedCanonMap: (hasPrev ? prevChecked : null)
+                    });
+                    listCont.innerHTML = resM.html;
+                }
+            }
+        }
+        if (cbAll && resetToAll !== false) cbAll.checked = true;
+        if (countEl) countEl.textContent = (classes ? classes.length : 0) + ' Kelas';
+        syncKelompokKelasParentCheckStates();
+        renderKelompokSurahCheckboxes(true);
+    }
+
+    function syncKelompokKelasParentCheckStates() {
+        var allCbs = document.querySelectorAll('#listKelompokKelasCheckboxes .chk-kelompok-kelas');
+        var checkedCnt = 0;
+        var jTotals = {}, jChecked = {};
+        allCbs.forEach(function (cb) {
+            var jk = cb.getAttribute('data-jenjang') || '';
+            jTotals[jk] = (jTotals[jk] || 0) + 1;
+            if (cb.checked) {
+                checkedCnt++;
+                jChecked[jk] = (jChecked[jk] || 0) + 1;
+            }
+        });
+        document.querySelectorAll('#listKelompokKelasCheckboxes .chk-kelompok-jenjang').forEach(function (jcb) {
+            var jk = jcb.getAttribute('data-jenjang') || '';
+            jcb.checked = Boolean(jTotals[jk] && jChecked[jk] === jTotals[jk]);
+        });
+        var cbAll = document.getElementById('checkAllKelompokKelas');
+        if (cbAll) cbAll.checked = (allCbs.length > 0 && checkedCnt === allCbs.length);
+        updateKelompokKelasBtnLabel();
+    }
+
+    function toggleAllKelompokKelas(master) {
+        var checked = Boolean(master && master.checked);
+        document.querySelectorAll('#listKelompokKelasCheckboxes .chk-kelompok-kelas').forEach(function (cb) {
+            cb.checked = checked;
+        });
+        syncKelompokKelasParentCheckStates();
+        applyKelompokClientFilters();
+    }
+
+    function clearAllKelompokKelas() {
+        document.querySelectorAll('#listKelompokKelasCheckboxes .chk-kelompok-kelas').forEach(function (cb) {
+            cb.checked = false;
+        });
+        syncKelompokKelasParentCheckStates();
+        applyKelompokClientFilters();
+    }
+
+    function toggleKelompokJenjangGroup(jcb) {
+        var jk = jcb ? (jcb.getAttribute('data-jenjang') || '') : '';
+        var chk = Boolean(jcb && jcb.checked);
+        document.querySelectorAll('#listKelompokKelasCheckboxes .chk-kelompok-kelas').forEach(function (cb) {
+            if ((cb.getAttribute('data-jenjang') || '') === jk) cb.checked = chk;
+        });
+        syncKelompokKelasParentCheckStates();
+        applyKelompokClientFilters();
+    }
+
+    function onKelompokKelasItemCheck() {
+        syncKelompokKelasParentCheckStates();
+        applyKelompokClientFilters();
+    }
+
+    function updateKelompokKelasBtnLabel() {
+        var lblEl = document.getElementById('kelompokKelasBtnLabel');
+        if (!lblEl) return;
+        var allCbs = document.querySelectorAll('#listKelompokKelasCheckboxes .chk-kelompok-kelas');
+        if (typeof computeCompactKelasSelectionLabel === 'function') {
+            lblEl.textContent = computeCompactKelasSelectionLabel(allCbs, 'Seluruh Siswa (' + allCbs.length + ')');
+            return;
+        }
+        var checkedLabels = [];
+        allCbs.forEach(function (cb) {
+            if (cb.checked) checkedLabels.push(cb.getAttribute('data-label') || cb.value);
+        });
+        lblEl.textContent = (allCbs.length > 0 && checkedLabels.length === allCbs.length) ? 'Seluruh Siswa' : (checkedLabels.join(', ') || '0 Kelas Dipilih');
+    }
+
+    function renderKelompokSurahCheckboxes(resetToAll) {
+        var selJuz = document.getElementById('kelompokFilterJuz');
+        var listCont = document.getElementById('listKelompokSurahCheckboxes');
+        var cbAll = document.getElementById('checkAllKelompokSurah');
+        var countEl = document.getElementById('kelompokSurahPopoverCount');
+        if (!listCont) return;
+
+        var juzVal = selJuz ? selJuz.value : 'Semua';
+        var juzKeys = (juzVal && juzVal !== 'Semua' && KELOMPOK_SURAH_JUZ_MAP[juzVal])
+            ? [juzVal]
+            : ['Juz 30', 'Juz 29', 'Juz 28', 'Juz 27', 'Juz 26'];
+
+        var html = '';
+        var totalSurahs = 0;
+        juzKeys.forEach(function (jk) {
+            var sList = KELOMPOK_SURAH_JUZ_MAP[jk] || [];
+            if (juzKeys.length > 1) {
+                html += '<div class="px-2 pt-1.5 pb-0.5 text-[10px] font-black text-emerald-700 uppercase tracking-wider bg-emerald-50/40 rounded">' + escapeHtmlKelompokOpt(jk) + '</div>';
+            }
+            sList.forEach(function (s) {
+                totalSurahs++;
+                html += '<label class="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-emerald-50/70 cursor-pointer select-none text-xs font-semibold text-gray-700">' +
+                    '<input type="checkbox" value="' + escapeHtmlKelompokOpt(s) + '" checked onchange="onKelompokSurahItemCheck()" class="chk-kelompok-surah w-3.5 h-3.5 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0">' +
+                    '<span class="truncate">' + escapeHtmlKelompokOpt(s) + '</span>' +
+                    '</label>';
+            });
+        });
+        listCont.innerHTML = html;
+        if (cbAll) cbAll.checked = true;
+        if (countEl) countEl.textContent = totalSurahs + ' Surah';
+        updateKelompokSurahBtnLabel();
+    }
+
+    function toggleAllKelompokSurah(master) {
+        var checked = Boolean(master && master.checked);
+        document.querySelectorAll('#listKelompokSurahCheckboxes .chk-kelompok-surah').forEach(function (cb) {
+            cb.checked = checked;
+        });
+        updateKelompokSurahBtnLabel();
+        applyKelompokClientFilters();
+    }
+
+    function onKelompokSurahItemCheck() {
+        var allCbs = document.querySelectorAll('#listKelompokSurahCheckboxes .chk-kelompok-surah');
+        var checkedCnt = 0;
+        allCbs.forEach(function (cb) { if (cb.checked) checkedCnt++; });
+        var cbAll = document.getElementById('checkAllKelompokSurah');
+        if (cbAll) cbAll.checked = (allCbs.length > 0 && checkedCnt === allCbs.length);
+        updateKelompokSurahBtnLabel();
+        applyKelompokClientFilters();
+    }
+
+    function updateKelompokSurahBtnLabel() {
+        var lblEl = document.getElementById('kelompokSurahBtnLabel');
+        if (!lblEl) return;
+        var allCbs = document.querySelectorAll('#listKelompokSurahCheckboxes .chk-kelompok-surah');
+        var checkedVals = [];
+        allCbs.forEach(function (cb) {
+            if (cb.checked) checkedVals.push(cb.value);
+        });
+        if (allCbs.length === 0 || checkedVals.length === allCbs.length) {
+            lblEl.textContent = 'Semua Surah';
+        } else if (checkedVals.length === 0) {
+            lblEl.textContent = '0 Surah Dipilih';
+        } else if (checkedVals.length <= 2) {
+            lblEl.textContent = checkedVals.join(', ');
+        } else {
+            lblEl.textContent = checkedVals.length + ' Surah Dipilih';
+        }
+    }
+
+    function onKelompokServerFilterChange() {
+        syncKelompokChecklistFiltersForGuru(true);
+        loadKelompokBelajar();
+    }
+
+    function onKelompokJuzChange() {
+        renderKelompokSurahCheckboxes(true);
+        applyKelompokClientFilters();
+    }
+
+    function loadKelompokBelajar() {
+        var selG = document.getElementById('kelompokFilterGuru');
+        var tbody = document.getElementById('tbodyKelompokBelajar');
+        var badge = document.getElementById('kelompokMemberCountBadge');
+        var titleEl = document.getElementById('kelompokHeaderTitle');
+        var descEl = document.getElementById('kelompokHeaderDesc');
+
+        if (!tbody) return;
+
+        var idGuru = selG ? selG.value : 'Semua';
+        var cleanGuru = (!idGuru || idGuru.indexOf('Semua') !== -1 || idGuru.indexOf('pilih') !== -1) ? 'Semua' : idGuru;
+        var cleanKelas = 'Semua';
+
+        if (!document.querySelector('#listKelompokSurahCheckboxes .chk-kelompok-surah')) {
+            renderKelompokSurahCheckboxes(true);
+        }
+
+        tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-gray-400 font-medium block sm:table-cell"><i class="fa-solid fa-spinner fa-spin text-robbaniBlue mr-1.5"></i> Memuat data kelompok belajar siswa...</td></tr>';
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (res && res.status === 'success') {
+                        allLoadedKelompokMembers = res.members || [];
+                        lastLoadedKelompokCandidates = res.candidates || res.members || [];
+
+                        // Sinkronkan cache guruKelasMap dengan anggota aktual guru jika 1 guru dipilih
+                        if (cleanGuru !== 'Semua' && typeof initialData !== 'undefined' && initialData && typeof resolveGuruIdForClassFilter === 'function') {
+                            var rgId = resolveGuruIdForClassFilter(cleanGuru);
+                            if (rgId) {
+                                if (!initialData.guruKelasMap) initialData.guruKelasMap = {};
+                                var seenLiveK = {};
+                                var liveClasses = [];
+                                allLoadedKelompokMembers.forEach(function (m) {
+                                    var kCode = m.idKelas || m.namaKelas || '';
+                                    var ck = (typeof canonicalClassClient === 'function') ? canonicalClassClient(kCode) : kCode.toLowerCase().replace(/[^a-z0-9]/g, '');
+                                    if (kCode && !seenLiveK[ck]) {
+                                        seenLiveK[ck] = true;
+                                        liveClasses.push({ id: m.idKelas || kCode, nama: m.namaKelas || ('Kelas ' + kCode) });
+                                    }
+                                });
+                                initialData.guruKelasMap[rgId] = liveClasses;
+                                syncKelompokChecklistFiltersForGuru(false);
+                            }
+                        }
+
+                        if (titleEl) {
+                            if (cleanGuru !== 'Semua') {
+                                titleEl.innerText = 'Kelompok ' + cleanGuru;
+                            } else {
+                                titleEl.innerText = 'Semua Kelompok Belajar Siswa';
+                            }
+                        }
+
+                        if (descEl) {
+                            descEl.innerText = 'Menampilkan siswa aktif berdasarkan penugasan guru pembimbing & capaian Al-Qur\'an';
+                        }
+
+                        applyKelompokClientFilters();
+                    } else {
+                        tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-amber-700 bg-amber-50/60 font-semibold block sm:table-cell">' + (res ? res.message : 'Data kelompok tidak ditemukan.') + '</td></tr>';
+                        if (badge) badge.innerText = '0 Siswa Terdaftar';
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-rose-600 bg-rose-50/60 font-semibold block sm:table-cell">Gagal memuat kelompok: ' + err.toString() + '</td></tr>';
+                    if (badge) badge.innerText = '0 Siswa Terdaftar';
+                })
+                .getKelompokBelajarData(cleanGuru, cleanKelas);
+        } else {
+            // Mode Sandbox Preview
+            setTimeout(function () {
+                var dummyMembers = [
+                    { idSiswa: 'S-001', namaSiswa: 'Ahmad Barra Kamil', namaKelas: 'Kelas 1 A', idKelas: '1 A', namaGuru: 'Harist Setiyadi, S.Th.I.', wafaJilid: 'Wafa 1', wafaHalaman: '15', tahfidzJuz: 'Juz 30', tahfidzSurah: 'An-Nas', tahfidzAyat: '6' },
+                    { idSiswa: 'S-002', namaSiswa: 'Ahmad Diyaurrahman', namaKelas: 'Kelas 1 A', idKelas: '1 A', namaGuru: 'Duratul Hijaziah, S.Sos', wafaJilid: 'Wafa 1', wafaHalaman: '20', tahfidzJuz: 'Juz 30', tahfidzSurah: 'Al-Falaq', tahfidzAyat: '5' },
+                    { idSiswa: 'S-003', namaSiswa: 'Hamka Zaydan Akhmar', namaKelas: 'Kelas 2 A', idKelas: '2 A', namaGuru: 'Duratul Hijaziah, S.Sos', wafaJilid: 'Wafa 2', wafaHalaman: '12', tahfidzJuz: 'Juz 30', tahfidzSurah: 'Al-Ikhlas', tahfidzAyat: '4' },
+                    { idSiswa: 'S-004', namaSiswa: 'Aisyah Aqila Azzahra', namaKelas: 'Kelas 3', idKelas: '3', namaGuru: 'Muhammad Azmal Mushaffa, S.Pd., M.M.', wafaJilid: 'Wafa 4', wafaHalaman: '13', tahfidzJuz: 'Juz 30', tahfidzSurah: 'At-Takwir', tahfidzAyat: '29' }
+                ];
+                allLoadedKelompokMembers = dummyMembers;
+                lastLoadedKelompokCandidates = dummyMembers;
+                applyKelompokClientFilters();
+            }, 300);
+        }
+    }
+
+    function applyKelompokClientFilters() {
+        var selWafa = document.getElementById('kelompokFilterWafa');
+        var selJuz = document.getElementById('kelompokFilterJuz');
+        var badge = document.getElementById('kelompokMemberCountBadge');
+
+        var wafaVal = selWafa ? selWafa.value.trim().toLowerCase() : 'semua';
+        var juzVal = selJuz ? selJuz.value.trim().toLowerCase() : 'semua';
+
+        // Checklist Kelas
+        var allKelasCbs = document.querySelectorAll('#listKelompokKelasCheckboxes .chk-kelompok-kelas');
+        var filterKelasActive = false;
+        var allowedKelasCanon = {};
+        if (allKelasCbs.length > 0) {
+            var checkedKCnt = 0;
+            allKelasCbs.forEach(function (cb) {
+                if (cb.checked) {
+                    checkedKCnt++;
+                    var cn = cb.getAttribute('data-canon') || cb.value.toLowerCase().replace(/[^a-z0-9]/g, '');
+                    allowedKelasCanon[cn] = true;
+                }
+            });
+            filterKelasActive = (checkedKCnt < allKelasCbs.length);
+        }
+
+        // Checklist Surah
+        var allSurahCbs = document.querySelectorAll('#listKelompokSurahCheckboxes .chk-kelompok-surah');
+        var filterSurahActive = false;
+        var allowedSurahsClean = {};
+        if (allSurahCbs.length > 0) {
+            var checkedSCnt = 0;
+            allSurahCbs.forEach(function (cb) {
+                if (cb.checked) {
+                    checkedSCnt++;
+                    allowedSurahsClean[String(cb.value || '').toLowerCase().replace(/[^a-z0-9]/g, '')] = true;
+                }
+            });
+            filterSurahActive = (checkedSCnt < allSurahCbs.length);
+        }
+
+        var filtered = allLoadedKelompokMembers.filter(function (s) {
+            // Filter Kelas (multi-checkbox)
+            if (filterKelasActive) {
+                var rawSK = String(s.idKelas || s.namaKelas || '').trim();
+                var sCanonK = (typeof canonicalClassClient === 'function') ? canonicalClassClient(rawSK) : rawSK.toLowerCase().replace(/[^a-z0-9]/g, '');
+                if (!allowedKelasCanon[sCanonK]) {
+                    return false;
+                }
+            }
+
+            // Filter Wafa Jilid
+            if (wafaVal && wafaVal !== 'semua') {
+                var sW = String(s.wafaJilid || '').toLowerCase();
+                if (sW.indexOf(wafaVal) === -1 && wafaVal.indexOf(sW) === -1) {
+                    return false;
+                }
+            }
+
+            // Filter Tahfidz Juz
+            if (juzVal && juzVal !== 'semua') {
+                var sJ = String(s.tahfidzJuz || '').toLowerCase();
+                if (sJ.indexOf(juzVal) === -1 && juzVal.indexOf(sJ) === -1) {
+                    return false;
+                }
+            }
+
+            // Filter Tahfidz Surah (multi-checkbox)
+            if (filterSurahActive) {
+                var sS = String(s.tahfidzSurah || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                if (!sS || !allowedSurahsClean[sS]) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+
+        renderKelompokTableRows(filtered);
+        if (badge) {
+            badge.innerText = filtered.length + ' Siswa Terdaftar';
+        }
+    }
+
+    function renderKelompokTableRows(members) {
+        var tbody = document.getElementById('tbodyKelompokBelajar');
+        if (!tbody) return;
+
+        if (!members || members.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">Tidak ada siswa yang sesuai dengan filter kelompok terpilih.</td></tr>';
+            return;
+        }
+
+        var isAdmin = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin');
+
+        var html = '';
+        members.forEach(function (s, idx) {
+            var safeId = String(s.idSiswa).replace(/'/g, "\\'");
+            var safeNama = String(s.namaSiswa).replace(/'/g, "\\'");
+            var safeGuru = String(s.namaGuru || s.idGuru || '').replace(/'/g, "\\'");
+            var safeKelas = String(s.idKelas || s.namaKelas || '').replace(/'/g, "\\'");
+
+            var wafaText = (s.wafaJilid || '-') + (s.wafaHalaman ? ' (Hal ' + s.wafaHalaman + ')' : '');
+            var tahfidzText = (s.tahfidzSurah || '-') + (s.tahfidzAyat ? ' (Ayat ' + s.tahfidzAyat + ')' : '');
+
+            html += '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row p-3 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b">' +
+                '<td class="p-3 text-center font-bold text-gray-400 hidden sm:table-cell">' + (idx + 1) + '</td>' +
+                '<td class="p-2.5 sm:p-3 font-bold text-gray-900 block sm:table-cell">' +
+                '<div class="flex items-center justify-between sm:justify-start gap-2">' +
+                '<div class="flex items-center gap-2">' +
+                '<span class="w-6 h-6 rounded-full bg-blue-50 text-robbaniBlue flex items-center justify-center font-black text-xs shrink-0 sm:hidden">' + (idx + 1) + '</span>' +
+                '<span class="text-xs sm:text-sm font-extrabold text-gray-900">' + s.namaSiswa + '</span>' +
+                '</div>' +
+                '<span class="sm:hidden bg-blue-50 text-robbaniBlue font-bold text-[10px] px-2 py-0.5 rounded-lg border border-blue-200">' + (s.namaKelas || s.idKelas) + '</span>' +
+                '</div>' +
+                '</td>' +
+                '<td class="p-2.5 sm:p-3 text-center hidden sm:table-cell font-bold text-robbaniBlue">' +
+                (s.namaKelas || s.idKelas || '-') +
+                '</td>' +
+                '<td class="p-2.5 sm:p-3 text-xs block sm:table-cell">' +
+                '<div class="flex flex-wrap gap-1.5 items-center">' +
+                '<span class="bg-indigo-50 text-indigo-700 font-bold px-2 py-0.5 rounded-md border border-indigo-200 text-[10.5px] inline-flex items-center gap-1" title="Capaian Jilid & Halaman Wafa">' +
+                '<i class="fa-solid fa-book-open text-indigo-500"></i>' +
+                '<span>' + wafaText + '</span>' +
+                '</span>' +
+                '<span class="bg-emerald-50 text-emerald-800 font-bold px-2 py-0.5 rounded-md border border-emerald-200 text-[10.5px] inline-flex items-center gap-1" title="Capaian Surah & Ayat Tahfidz">' +
+                '<i class="fa-solid fa-quran text-emerald-600"></i>' +
+                '<span>' + tahfidzText + '</span>' +
+                '</span>' +
+                '</div>' +
+                '</td>' +
+                '<td class="p-2.5 sm:p-3 text-gray-700 block sm:table-cell text-xs">' +
+                '<div class="flex items-center gap-1.5">' +
+                '<i class="fa-solid fa-chalkboard-user text-teal-600 sm:hidden"></i>' +
+                '<span class="font-bold text-gray-800">' + (s.namaGuru || 'Belum Ditugaskan') + '</span>' +
+                '</div>' +
+                '</td>' +
+                '<td class="p-2.5 sm:p-3 text-center block sm:table-cell border-t sm:border-t-0 border-gray-100 pt-2 sm:pt-3">' +
+                (isAdmin ?
+                    '<button type="button" onclick="openQuickEditStudentGroup(\'' + safeId + '\', \'' + safeNama + '\', \'' + safeGuru + '\', \'' + safeKelas + '\')" class="bg-blue-50 hover:bg-blue-100 text-robbaniBlue border border-blue-200 text-[11px] font-bold px-2.5 py-1 rounded-lg transition active:scale-95 shadow-2xs cursor-pointer inline-flex items-center gap-1"><i class="fa-solid fa-user-pen"></i><span>Ubah</span></button>'
+                    : '<span class="text-gray-400 font-semibold text-[11px]"><i class="fa-solid fa-lock text-[10px]"></i> Tetap</span>'
+                ) +
+                '</td>' +
+                '</tr>';
+        });
+
+        tbody.innerHTML = html;
+    }
+
+    function openModalManageKelompok() {
+        var modal = document.getElementById('modalManageKelompok');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+
+        var selS = document.getElementById('modalManageSiswaSelect');
+        var selG = document.getElementById('modalManageGuruSelect');
+        var selK = document.getElementById('modalManageKelasSelect');
+
+        if (selS) {
+            var sHtml = '<option value="">-- Pilih Siswa --</option>';
+            (lastLoadedKelompokCandidates || []).forEach(function (s) {
+                sHtml += '<option value="' + s.idSiswa + '">' + s.namaSiswa + ' (' + (s.namaKelas || s.idKelas) + ')</option>';
+            });
+            selS.innerHTML = sHtml;
+        }
+
+        if (selG) {
+            var gHtml = '<option value="">-- Pilih Guru Pembimbing --</option>';
+            var gList = (typeof initialData !== 'undefined' && initialData.guru) ? initialData.guru : [];
+            gList.forEach(function (g) {
+                gHtml += '<option value="' + g.id + '">' + g.nama + '</option>';
+            });
+            selG.innerHTML = gHtml;
+        }
+
+        if (selK) {
+            var kHtml = '<option value="">-- Pilih Kelas --</option>';
+            var kList = (typeof initialData !== 'undefined' && initialData.kelas) ? initialData.kelas : [];
+            kList.forEach(function (k) {
+                kHtml += '<option value="' + k.id + '">' + k.nama + '</option>';
+            });
+            selK.innerHTML = kHtml;
+        }
+    }
+
+    function closeModalManageKelompok() {
+        var modal = document.getElementById('modalManageKelompok');
+        if (modal) modal.classList.add('hidden');
+    }
+
+    function openQuickEditStudentGroup(idSiswa, namaSiswa, namaGuru, kelas) {
+        openModalManageKelompok();
+
+        setTimeout(function () {
+            var selS = document.getElementById('modalManageSiswaSelect');
+            var selG = document.getElementById('modalManageGuruSelect');
+            var selK = document.getElementById('modalManageKelasSelect');
+
+            if (selS) selS.value = idSiswa;
+
+            if (selG && namaGuru) {
+                for (var i = 0; i < selG.options.length; i++) {
+                    if (selG.options[i].text.indexOf(namaGuru) !== -1 || selG.options[i].value === namaGuru) {
+                        selG.selectedIndex = i;
+                        break;
+                    }
+                }
+            }
+
+            if (selK && kelas) {
+                for (var j = 0; j < selK.options.length; j++) {
+                    if (selK.options[j].value === kelas || selK.options[j].text.indexOf(kelas) !== -1) {
+                        selK.selectedIndex = j;
+                        break;
+                    }
+                }
+            }
+        }, 150);
+    }
+
+    function submitReassignStudent() {
+        var selS = document.getElementById('modalManageSiswaSelect');
+        var selG = document.getElementById('modalManageGuruSelect');
+        var selK = document.getElementById('modalManageKelasSelect');
+        var btn = document.getElementById('btnSaveManageKelompok');
+
+        if (!selS || !selS.value || !selG || !selG.value) {
+            showToast('Pilih siswa dan guru pembimbing.', 'error');
+            return;
+        }
+
+        var idSiswa = selS.value;
+        var idGuru = selG.value;
+        var idKelas = selK ? selK.value : '';
+
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+        }
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> <span>Simpan Perubahan</span>';
+                    }
+                    if (res && res.status === 'success') {
+                        showToast(res.message || 'Penugasan siswa berhasil diperbarui!', 'success');
+                        closeModalManageKelompok();
+                        loadKelompokBelajar();
+                    } else {
+                        showToast('Gagal: ' + (res ? res.message : ''), 'error');
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> <span>Simpan Perubahan</span>';
+                    }
+                    showToast('Kesalahan server: ' + err.toString(), 'error');
+                })
+                .assignStudentToGroup(idSiswa, idGuru, idKelas);
+        } else {
+            setTimeout(function () {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> <span>Simpan Perubahan</span>';
+                }
+                showToast('Penugasan siswa disimpan (Mode Preview).', 'success');
+                closeModalManageKelompok();
+                loadKelompokBelajar();
+            }, 300);
+        }
+    }
+
+    /* ========================================================================== */
+    /* FITUR CERDAS: PENYUSUNAN OTOMATIS KELOMPOK BELAJAR (SMART AUTO-GROUPING)   */
+    /* ========================================================================== */
+
+    function openAutoGroupingView() {
+        var listView = document.getElementById('viewKelompokList');
+        var autoView = document.getElementById('viewAutoGrouping');
+        if (listView) listView.classList.add('hidden');
+        if (autoView) autoView.classList.remove('hidden');
+
+        // Reset state
+        simulatedAutoGroupAssignments = [];
+        simulatedAutoGroupGroups = [];
+        var resSec = document.getElementById('sectionAutoGroupSimulationResult');
+        if (resSec) resSec.classList.add('hidden');
+        var btnSub = document.getElementById('btnSubmitAutoGrouping');
+        if (btnSub) btnSub.disabled = true;
+
+        // Render Checkboxes Kelas
+        var ctnClass = document.getElementById('containerAutoGroupClasses');
+        if (ctnClass) {
+            var kList = (typeof initialData !== 'undefined' && initialData.kelas) ? initialData.kelas : [
+                { id: '1 A', nama: 'Kelas 1 A' }, { id: '1 B', nama: 'Kelas 1 B' },
+                { id: '2 A', nama: 'Kelas 2 A' }, { id: '2 B', nama: 'Kelas 2 B' },
+                { id: '3', nama: 'Kelas 3' }, { id: '3 B', nama: 'Kelas 3 B' }
+            ];
+            var cHtml = '';
+            kList.forEach(function (k, idx) {
+                cHtml += '<label class="flex items-center gap-1.5 p-1.5 bg-white rounded-lg border border-gray-200 text-xs font-semibold cursor-pointer hover:bg-teal-50">' +
+                    '<input type="checkbox" name="autoGroupClass" value="' + k.id + '" onchange="updateAutoGroupLiveEstimate()" checked class="text-teal-600 rounded focus:ring-teal-500">' +
+                    '<span class="truncate">' + k.nama + '</span>' +
+                    '</label>';
+            });
+            ctnClass.innerHTML = cHtml;
+        }
+
+        updateAutoGroupLiveEstimate();
+    }
+
+    function closeAutoGroupingView() {
+        var listView = document.getElementById('viewKelompokList');
+        var autoView = document.getElementById('viewAutoGrouping');
+        if (autoView) autoView.classList.add('hidden');
+        if (listView) listView.classList.remove('hidden');
+    }
+
+    function openModalAutoGrouping() {
+        openAutoGroupingView();
+    }
+
+    function closeModalAutoGrouping() {
+        closeAutoGroupingView();
+    }
+
+    function toggleAllAutoGroupClasses(checked) {
+        var cbs = document.querySelectorAll('input[name="autoGroupClass"]');
+        cbs.forEach(function (cb) { cb.checked = Boolean(checked); });
+        updateAutoGroupLiveEstimate();
+    }
+
+    function updateAutoGroupLiveEstimate() {
+        var selectedClasses = [];
+        document.querySelectorAll('input[name="autoGroupClass"]:checked').forEach(function (cb) {
+            selectedClasses.push(cb.value.toLowerCase().replace(/[^a-z0-9]/g, ''));
+        });
+
+        var numGroupsInput = document.getElementById('autoGroupNumGroups');
+        var numGroups = parseInt(numGroupsInput ? numGroupsInput.value : 3, 10) || 3;
+        if (numGroups < 1) numGroups = 1;
+
+        var pool = (lastLoadedKelompokCandidates || []).filter(function (s) {
+            var kCode = String(s.idKelas || s.namaKelas || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (kCode === '3a' || kCode === 'k3a') kCode = '3';
+            for (var c = 0; c < selectedClasses.length; c++) {
+                var selC = selectedClasses[c];
+                if (selC === '3a' || selC === 'k3a') selC = '3';
+                if (kCode === selC || kCode.indexOf(selC) !== -1 || selC.indexOf(kCode) !== -1) {
+                    return true;
+                }
+            }
+            return false;
+        });
+
+        var total = pool.length;
+        var el = document.getElementById('autoGroupLiveEstimate');
+        if (!el) return;
+
+        if (total === 0) {
+            el.innerHTML = '<span class="text-amber-800"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Tidak ada siswa pada rombel yang dipilih.</span>';
+            return;
+        }
+
+        var baseSize = Math.floor(total / numGroups);
+        var remainder = total % numGroups;
+        var estRange = (remainder > 0)
+            ? (baseSize + ' &ndash; ' + (baseSize + 1) + ' siswa / kelompok')
+            : (baseSize + ' siswa / kelompok');
+
+        el.innerHTML = '<span class="flex items-center gap-1.5"><i class="fa-solid fa-users text-teal-600"></i> Total Terpilih: <strong class="text-teal-950 font-black">' + total + ' Siswa</strong></span>' +
+            '<span class="bg-teal-200/90 text-teal-900 px-2.5 py-0.5 rounded-lg text-[11px] font-black">Estimasi Rata-rata: ' + estRange + '</span>';
+    }
+
+    // Perhitungan Skor Baku Wafa (Wafa 1 -> 5 -> Tajwid -> Ghorib)
+    function calcWafaScore(jilidStr, halStr) {
+        var j = String(jilidStr || '').toLowerCase();
+        var rank = 1;
+        if (j.indexOf('wafa 1') !== -1 || j === '1' || j === 'wafa1') rank = 1;
+        else if (j.indexOf('wafa 2') !== -1 || j === '2' || j === 'wafa2') rank = 2;
+        else if (j.indexOf('wafa 3') !== -1 || j === '3' || j === 'wafa3') rank = 3;
+        else if (j.indexOf('wafa 4') !== -1 || j === '4' || j === 'wafa4') rank = 4;
+        else if (j.indexOf('wafa 5') !== -1 || j === '5' || j === 'wafa5') rank = 5;
+        else if (j.indexOf('tajwid') !== -1) rank = 6;
+        else if (j.indexOf('ghorib') !== -1) rank = 7;
+        var hal = parseInt(halStr, 10) || 1;
+        return (rank * 1000) + Math.min(999, hal);
+    }
+
+    // Perhitungan Skor Baku Tahfidz (Juz 30 -> 26 & Urutan Surah)
+    function calcTahfidzScore(juzStr, surahStr, ayatStr) {
+        var j = String(juzStr || '').toLowerCase().trim();
+        var juzWeight = 10000;
+        if (j.indexOf('30') !== -1) juzWeight = 10000;
+        else if (j.indexOf('29') !== -1) juzWeight = 20000;
+        else if (j.indexOf('28') !== -1) juzWeight = 30000;
+        else if (j.indexOf('27') !== -1) juzWeight = 40000;
+        else if (j.indexOf('26') !== -1) juzWeight = 50000;
+
+        var cleanS = String(surahStr || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        var sIdx = 0;
+        var list = KELOMPOK_SURAH_JUZ_MAP[juzStr] || KELOMPOK_SURAH_JUZ_MAP['Juz 30'] || [];
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].toLowerCase().replace(/[^a-z0-9]/g, '') === cleanS) {
+                sIdx = i;
+                break;
+            }
+        }
+        var ayat = parseInt(ayatStr, 10) || 1;
+        return juzWeight + (sIdx * 100) + Math.min(99, ayat);
+    }
+
+    function simulateAutoGrouping() {
+        // Ambil kriteria
+        var radCrit = document.querySelector('input[name="autoGroupCriterion"]:checked');
+        var criterion = radCrit ? radCrit.value : 'wafa';
+
+        // Ambil kelas terpilih
+        var selectedClasses = [];
+        document.querySelectorAll('input[name="autoGroupClass"]:checked').forEach(function (cb) {
+            selectedClasses.push(cb.value.toLowerCase().replace(/[^a-z0-9]/g, ''));
+        });
+
+        if (selectedClasses.length === 0) {
+            showToast('Pilih minimal satu kelas rombel sumber.', 'error');
+            return;
+        }
+
+        // Jumlah kelompok yang diinginkan
+        var numGroupsInput = document.getElementById('autoGroupNumGroups');
+        var numGroups = parseInt(numGroupsInput ? numGroupsInput.value : 3, 10) || 3;
+        if (numGroups < 1) numGroups = 1;
+
+        // Ambil siswa sumber dari kandidat
+        var pool = (lastLoadedKelompokCandidates || []).filter(function (s) {
+            var kCode = String(s.idKelas || s.namaKelas || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (kCode === '3a' || kCode === 'k3a') kCode = '3';
+            for (var c = 0; c < selectedClasses.length; c++) {
+                var selC = selectedClasses[c];
+                if (selC === '3a' || selC === 'k3a') selC = '3';
+                if (kCode === selC || kCode.indexOf(selC) !== -1 || selC.indexOf(kCode) !== -1) {
+                    return true;
+                }
+            }
+            return false;
+        });
+
+        if (pool.length === 0) {
+            showToast('Tidak ada siswa pada kelas rombel yang dicentang.', 'error');
+            return;
+        }
+
+        // Hitung skor untuk masing-masing siswa
+        pool.forEach(function (s) {
+            s._wafaScore = calcWafaScore(s.wafaJilid, s.wafaHalaman);
+            s._tahfidzScore = calcTahfidzScore(s.tahfidzJuz, s.tahfidzSurah, s.tahfidzAyat);
+
+            if (criterion === 'wafa') {
+                s._finalScore = s._wafaScore * 1000 + (s._tahfidzScore % 1000);
+            } else if (criterion === 'tahfidz') {
+                s._finalScore = s._tahfidzScore * 1000 + (s._wafaScore % 1000);
+            } else {
+                // Kombinasi seimbang
+                s._finalScore = (s._wafaScore * 10) + s._tahfidzScore;
+            }
+        });
+
+        // Urutkan siswa berdasarkan skor terdekat
+        pool.sort(function (a, b) {
+            if (a._finalScore !== b._finalScore) return a._finalScore - b._finalScore;
+            return a.namaSiswa.localeCompare(b.namaSiswa, 'id');
+        });
+
+        // Pembagian proporsional habis (balanced chunks)
+        var totalSiswa = pool.length;
+        if (numGroups > totalSiswa) numGroups = totalSiswa;
+
+        var baseSize = Math.floor(totalSiswa / numGroups);
+        var remainder = totalSiswa % numGroups;
+
+        var groups = [];
+        var currentIndex = 0;
+        for (var g = 0; g < numGroups; g++) {
+            var thisGroupSize = baseSize + (g < remainder ? 1 : 0);
+            var groupStudents = pool.slice(currentIndex, currentIndex + thisGroupSize);
+            currentIndex += thisGroupSize;
+
+            groups.push({
+                groupIndex: g,
+                teacher: null, // Dipilih pasca simulasi
+                students: groupStudents
+            });
+        }
+
+        simulatedAutoGroupGroups = groups;
+        rebuildAutoGroupAssignments();
+        renderAutoGroupCards();
+
+        var resSec = document.getElementById('sectionAutoGroupSimulationResult');
+        var badgeSum = document.getElementById('badgeAutoGroupSummary');
+        var btnSub = document.getElementById('btnSubmitAutoGrouping');
+
+        if (badgeSum) {
+            badgeSum.innerHTML = totalSiswa + ' Siswa &bull; Terbagi Rata ke ' + groups.length + ' Kelompok';
+        }
+        if (resSec) resSec.classList.remove('hidden');
+        if (btnSub) btnSub.disabled = false;
+
+        showToast('Simulasi berhasil! ' + totalSiswa + ' siswa terbagi rata ke ' + groups.length + ' kelompok. Silakan pilih guru dan geser/tukar siswa jika diperlukan.', 'success');
+    }
+
+    function renderAutoGroupCards() {
+        var cardCtn = document.getElementById('containerAutoGroupCards');
+        if (!cardCtn) return;
+
+        var radCrit = document.querySelector('input[name="autoGroupCriterion"]:checked');
+        var criterion = radCrit ? radCrit.value : 'wafa';
+
+        var allAvailableTeachers = (typeof initialData !== 'undefined' && initialData.guru && initialData.guru.length > 0)
+            ? initialData.guru
+            : [];
+
+        var cardsHtml = '';
+        var numGroups = (simulatedAutoGroupGroups || []).length;
+
+        simulatedAutoGroupGroups.forEach(function (grp, gIdx) {
+            var sList = grp.students || [];
+            var firstS = sList[0] || {};
+            var lastS = sList[sList.length - 1] || {};
+
+            var rentangText = '-';
+            if (sList.length > 0) {
+                var wafaRange = (firstS.wafaJilid || 'Wafa 1') + ' (Hal ' + (firstS.wafaHalaman || '1') + ') &mdash; ' + (lastS.wafaJilid || 'Wafa 1') + ' (Hal ' + (lastS.wafaHalaman || '1') + ')';
+                var tahfidzRange = (firstS.tahfidzSurah || 'Surah') + ' &mdash; ' + (lastS.tahfidzSurah || 'Surah');
+                if (criterion === 'tahfidz') {
+                    rentangText = tahfidzRange + ' &bull; ' + wafaRange;
+                } else {
+                    rentangText = wafaRange + ' &bull; ' + tahfidzRange;
+                }
+            }
+
+            var teacherSelectOptionsHtml = '<option value="">-- Pilih Guru Pembimbing --</option>';
+            allAvailableTeachers.forEach(function (t) {
+                var isSelected = (grp.teacher && grp.teacher.id === t.id) ? 'selected' : '';
+                teacherSelectOptionsHtml += '<option value="' + t.id + '" ' + isSelected + '>' + t.nama + '</option>';
+            });
+
+            // Opsi pindah kelompok untuk dropdown per siswa
+            var optionsPindahHtml = '';
+            for (var og = 0; og < numGroups; og++) {
+                if (og !== gIdx) {
+                    optionsPindahHtml += '<option value="' + og + '">Ke Kelompok ' + (og + 1) + '</option>';
+                }
+            }
+
+            var studentsHtml = '';
+            if (sList.length === 0) {
+                studentsHtml = '<div class="text-center py-5 text-gray-400 text-xs italic">Kelompok ini kosong. Pindahkan siswa ke sini.</div>';
+            } else {
+                studentsHtml = sList.map(function (s, sIdx) {
+                    var wText = (s.wafaJilid || 'Wafa 1') + (s.wafaHalaman ? ' (Hal ' + s.wafaHalaman + ')' : '');
+                    var tText = (s.tahfidzSurah && s.tahfidzSurah !== '-') ? (s.tahfidzSurah + (s.tahfidzAyat ? ' ' + s.tahfidzAyat : '')) : 'Tahfidz -';
+
+                    var wBadge = '<span class="text-teal-800 bg-teal-50 border border-teal-200/80 text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 shadow-2xs">' + wText + '</span>';
+                    var tBadge = '<span class="text-indigo-800 bg-indigo-50 border border-indigo-200/80 text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 shadow-2xs">' + tText + '</span>';
+
+                    var badgesOrderHtml = '';
+                    if (criterion === 'tahfidz') {
+                        badgesOrderHtml = tBadge + wBadge;
+                    } else {
+                        badgesOrderHtml = wBadge + tBadge;
+                    }
+
+                    return '<div draggable="true" ' +
+                        'ondragstart="dragStartAutoGroup(event, ' + gIdx + ', \'' + s.idSiswa + '\')" ' +
+                        'class="flex items-center justify-between text-xs p-2 bg-white border border-gray-100 rounded-xl shadow-2xs hover:border-teal-400 hover:shadow-xs transition cursor-grab active:cursor-grabbing group">' +
+                        '<div class="flex items-center gap-1.5 min-w-0 flex-1 mr-1.5">' +
+                        '<i class="fa-solid fa-grip-vertical text-gray-300 group-hover:text-teal-500 text-[10px] shrink-0" title="Geser untuk pindah kelompok"></i>' +
+                        '<span class="font-bold text-gray-800 truncate text-[11px] min-w-0">' + (sIdx + 1) + '. ' + s.namaSiswa + '</span>' +
+                        '</div>' +
+                        '<div class="flex items-center gap-1 shrink-0">' +
+                        badgesOrderHtml +
+                        '<select onchange="moveStudentAutoGroup(' + gIdx + ', \'' + s.idSiswa + '\', this.value)" ' +
+                        'class="md:hidden text-[9px] font-bold bg-slate-50 border border-gray-200 text-gray-600 rounded-lg px-1.5 py-0.5 outline-none hover:bg-teal-50 hover:border-teal-300 cursor-pointer shrink-0 ml-0.5" ' +
+                        'title="Pindahkan siswa ini ke kelompok lain">' +
+                        '<option value="" selected disabled>Pindah &rarr;</option>' +
+                        optionsPindahHtml +
+                        '</select>' +
+                        '</div>' +
+                        '</div>';
+                }).join('');
+            }
+
+            cardsHtml += '<div class="bg-white rounded-2xl border border-teal-200 shadow-2xs p-3.5 space-y-2.5 transition hover:shadow-xs">' +
+                '<div class="flex items-start justify-between border-b border-gray-100 pb-2.5 gap-2">' +
+                '<div class="flex items-center gap-2 flex-1 min-w-0">' +
+                '<span class="w-7 h-7 rounded-xl bg-teal-600 text-white flex items-center justify-center font-black text-xs shrink-0 shadow-2xs">' + (gIdx + 1) + '</span>' +
+                '<div class="flex-1 min-w-0">' +
+                '<label class="block text-[10px] font-bold text-gray-500 mb-0.5"><i class="fa-solid fa-chalkboard-user text-teal-600 mr-1"></i> Guru Pembimbing: *</label>' +
+                '<select onchange="onAutoGroupTeacherChange(' + gIdx + ', this.value)" class="w-full bg-slate-50 border border-teal-300 rounded-xl px-2.5 py-1 text-xs font-bold text-teal-950 focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none truncate transition cursor-pointer">' +
+                teacherSelectOptionsHtml +
+                '</select>' +
+                '</div>' +
+                '</div>' +
+                '<span id="badgeGroupCount_' + gIdx + '" class="bg-teal-50 text-teal-800 text-[10px] font-black px-2.5 py-1 rounded-full border border-teal-200 shrink-0 self-start mt-3.5">' + sList.length + ' Siswa</span>' +
+                '</div>' +
+                '<div class="text-[10px] text-teal-900 bg-teal-50/60 p-1.5 rounded-lg font-medium flex items-center gap-1.5">' +
+                '<i class="fa-solid fa-arrows-left-right text-teal-600"></i>' +
+                '<span>Rentang Capaian: ' + rentangText + '</span>' +
+                '</div>' +
+                '<div id="groupStudentList_' + gIdx + '" ' +
+                'ondragover="allowDropAutoGroup(event)" ' +
+                'ondragleave="onDragLeaveAutoGroup(event)" ' +
+                'ondrop="dropAutoGroup(event, ' + gIdx + ')" ' +
+                'class="max-h-60 overflow-y-auto space-y-1.5 pr-1 custom-scrollbar min-h-20 p-1 rounded-xl transition bg-slate-50/50 border border-dashed border-gray-200">' +
+                studentsHtml +
+                '</div>' +
+                '</div>';
+        });
+
+        cardCtn.innerHTML = cardsHtml;
+    }
+
+    function dragStartAutoGroup(ev, fromGroupIdx, studentId) {
+        ev.dataTransfer.setData('text/fromGroup', String(fromGroupIdx));
+        ev.dataTransfer.setData('text/studentId', String(studentId));
+        ev.dataTransfer.effectAllowed = 'move';
+    }
+
+    function allowDropAutoGroup(ev) {
+        ev.preventDefault();
+        ev.dataTransfer.dropEffect = 'move';
+        var targetList = ev.currentTarget;
+        if (targetList) {
+            targetList.classList.add('bg-teal-100/70', 'border-teal-400');
+        }
+    }
+
+    function onDragLeaveAutoGroup(ev) {
+        var targetList = ev.currentTarget;
+        if (targetList) {
+            targetList.classList.remove('bg-teal-100/70', 'border-teal-400');
+        }
+    }
+
+    function dropAutoGroup(ev, toGroupIdx) {
+        ev.preventDefault();
+        var targetList = ev.currentTarget;
+        if (targetList) {
+            targetList.classList.remove('bg-teal-100/70', 'border-teal-400');
+        }
+        var fromGroupIdx = parseInt(ev.dataTransfer.getData('text/fromGroup'), 10);
+        var studentId = ev.dataTransfer.getData('text/studentId');
+        if (!isNaN(fromGroupIdx) && studentId) {
+            moveStudentAutoGroup(fromGroupIdx, studentId, toGroupIdx);
+        }
+    }
+
+    function moveStudentAutoGroup(fromGroupIdx, studentId, toGroupIdx) {
+        toGroupIdx = parseInt(toGroupIdx, 10);
+        if (isNaN(toGroupIdx) || fromGroupIdx === toGroupIdx) return;
+        if (!simulatedAutoGroupGroups || !simulatedAutoGroupGroups[fromGroupIdx] || !simulatedAutoGroupGroups[toGroupIdx]) return;
+
+        var sIdx = simulatedAutoGroupGroups[fromGroupIdx].students.findIndex(function (s) {
+            return String(s.idSiswa) === String(studentId);
+        });
+        if (sIdx === -1) return;
+
+        var student = simulatedAutoGroupGroups[fromGroupIdx].students.splice(sIdx, 1)[0];
+        simulatedAutoGroupGroups[toGroupIdx].students.push(student);
+
+        rebuildAutoGroupAssignments();
+        renderAutoGroupCards();
+        showToast('Siswa ' + student.namaSiswa + ' dipindahkan ke Kelompok ' + (toGroupIdx + 1), 'info');
+    }
+
+    function rebuildAutoGroupAssignments() {
+        simulatedAutoGroupAssignments = [];
+        (simulatedAutoGroupGroups || []).forEach(function (grp) {
+            var tId = (grp.teacher && grp.teacher.id) ? grp.teacher.id : '';
+            grp.students.forEach(function (s) {
+                simulatedAutoGroupAssignments.push({
+                    idSiswa: s.idSiswa,
+                    idGuru: tId,
+                    idKelas: s.idKelas || ''
+                });
+            });
+        });
+    }
+
+    function onAutoGroupTeacherChange(gIdx, newTeacherId) {
+        if (!simulatedAutoGroupGroups || !simulatedAutoGroupGroups[gIdx]) return;
+        var allTeachers = (typeof initialData !== 'undefined' && initialData.guru && initialData.guru.length > 0)
+            ? initialData.guru
+            : [];
+        var found = allTeachers.find(function (t) { return t.id === newTeacherId; });
+        if (!found && newTeacherId) {
+            found = { id: newTeacherId, nama: newTeacherId };
+        }
+        simulatedAutoGroupGroups[gIdx].teacher = found || null;
+        rebuildAutoGroupAssignments();
+    }
+
+    function executeSaveAutoGrouping() {
+        if (!simulatedAutoGroupAssignments || simulatedAutoGroupAssignments.length === 0) {
+            showToast('Tidak ada data hasil simulasi pembagian kelompok.', 'error');
+            return;
+        }
+
+        var unassignedGroupIdx = -1;
+        for (var g = 0; g < simulatedAutoGroupGroups.length; g++) {
+            var grp = simulatedAutoGroupGroups[g];
+            if (grp.students.length > 0 && (!grp.teacher || !grp.teacher.id)) {
+                unassignedGroupIdx = g;
+                break;
+            }
+        }
+
+        if (unassignedGroupIdx !== -1) {
+            showToast('Kelompok ' + (unassignedGroupIdx + 1) + ' belum memiliki Guru Pembimbing. Silakan pilih guru pembimbing terlebih dahulu.', 'error');
+            return;
+        }
+
+        var btnSub = document.getElementById('btnSubmitAutoGrouping');
+        if (btnSub) {
+            btnSub.disabled = true;
+            btnSub.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan Kelompok...';
+        }
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (btnSub) {
+                        btnSub.disabled = false;
+                        btnSub.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> <span>Terapkan &amp; Simpan ke Sistem</span>';
+                    }
+                    if (res && res.status === 'success') {
+                        closeAutoGroupingView();
+                        showToast(res.message || 'Penyusunan kelompok berhasil disimpan!', 'success');
+                        loadKelompokBelajar();
+                    } else {
+                        showToast('Gagal: ' + (res ? res.message : ''), 'error');
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    if (btnSub) {
+                        btnSub.disabled = false;
+                        btnSub.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> <span>Terapkan &amp; Simpan ke Sistem</span>';
+                    }
+                    showToast('Kesalahan server: ' + err.toString(), 'error');
+                })
+                .assignBatchStudentsToGroups(simulatedAutoGroupAssignments);
+        } else {
+            setTimeout(function () {
+                if (btnSub) {
+                    btnSub.disabled = false;
+                    btnSub.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> <span>Terapkan &amp; Simpan ke Sistem</span>';
+                }
+                closeAutoGroupingView();
+                showToast('Penyusunan otomatis berhasil diterapkan (Mode Preview).', 'success');
+                loadKelompokBelajar();
+            }, 500);
+        }
+    }
+</script>

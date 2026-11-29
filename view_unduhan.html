@@ -1,0 +1,573 @@
+<!-- ======================================================== -->
+<!-- SEKSI: PUSAT UNDUHAN DOKUMEN & LAPORAN TERPADU           -->
+<!-- ======================================================== -->
+<section id="tabPusatUnduhan" class="space-y-4 sm:space-y-6 hidden">
+
+    <!-- Header Banner Pusat Unduhan (Biru Robbani) -->
+    <div
+        class="bg-gradient-to-r from-[#005a96] via-robbaniBlue to-[#008be3] p-4 sm:p-6 rounded-2xl text-white shadow-sm border border-blue-400/20 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
+        <div class="flex items-center space-x-3">
+            <div
+                class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-lg sm:text-xl shrink-0 shadow-2xs">
+                <i class="fa-solid fa-cloud-arrow-down text-emerald-300"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h2 class="text-base sm:text-lg font-black text-white tracking-tight leading-tight">
+                        Pusat Unduhan Dokumen &amp; Laporan
+                    </h2>
+                    <span
+                        class="bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider hidden sm:inline">
+                        Sentral Arsip
+                    </span>
+                </div>
+                <p class="text-xs text-blue-100/90 mt-0.5 font-medium leading-relaxed">
+                    Portal terpusat ekspor berkas resmi SDIT Robbani Banjarbaru &mdash; Format Excel Berkolom Rapi
+                    &amp; PDF F4 Resmi
+                </p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 self-start md:self-auto">
+            <div class="bg-white/10 border border-white/20 rounded-xl px-3 py-1.5 text-right">
+                <span class="text-[9px] uppercase tracking-widest text-cyan-200 font-bold block">Standar Berkas:</span>
+                <span class="text-xs font-black text-white">Excel (.xls) &bull; PDF F4 (215 &times; 330 mm)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- KATEGORI 1: LAPORAN REKAPITULASI BULANAN                -->
+    <!-- ======================================================== -->
+    <div class="space-y-3">
+        <div
+            class="flex items-center gap-2 text-robbaniBlueDark font-black text-xs sm:text-sm uppercase tracking-wider border-b border-gray-200 pb-2">
+            <div class="w-6 h-6 rounded-lg bg-blue-50 text-robbaniBlue flex items-center justify-center text-xs">
+                <i class="fa-solid fa-calendar-check"></i>
+            </div>
+            <span>1. Laporan &amp; Rekapitulasi Capaian Bulanan</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+            <!-- Kartu 1A: Rekap Capaian Siswa (PDF F4 Resmi & Excel) -->
+            <div
+                class="bg-white/95 backdrop-blur-sm p-4 sm:p-5 rounded-2xl card-shadow border border-gray-100 flex flex-col justify-between space-y-4">
+                <div>
+                    <div class="flex items-center justify-between gap-2 border-b border-gray-100 pb-2.5">
+                        <div class="flex items-center gap-2">
+                            <span
+                                class="w-8 h-8 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center text-sm font-bold shadow-2xs">
+                                <i class="fa-solid fa-users-rectangle"></i>
+                            </span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-gray-900 leading-tight">Rekapitulasi
+                                    Siswa Bulanan</h4>
+                                <p class="text-[11px] text-gray-400">Data gabungan Wafa &amp; Tahfidz seluruh siswa per
+                                    bulan</p>
+                            </div>
+                        </div>
+                        <span
+                            class="bg-purple-100 text-purple-800 text-[10px] font-black px-2 py-0.5 rounded-full shrink-0">Laporan
+                            Utama</span>
+                    </div>
+
+                    <!-- Filter Kartu 1A -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-3 text-xs">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Filter
+                                Bulan:</label>
+                            <select id="unduhanBulananFilterBulan"
+                                class="w-full border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                <!-- Diisi via JS -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Filter
+                                Pengajar:</label>
+                            <select id="unduhanBulananFilterGuru" onchange="syncUnduhanKelasByGuru(this.id)"
+                                class="w-full border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/50 font-medium text-gray-700 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                <option value="Semua">-- Semua Pengajar --</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Filter
+                                Kelas:</label>
+                            <select id="unduhanBulananFilterKelas"
+                                class="w-full border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/50 font-medium text-gray-700 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                <option value="Semua">-- Semua Kelas --</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi Kartu 1A (Sinkron dengan Saklar Admin) -->
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+                    <button type="button" id="btnUnduhBulananExcel" onclick="unduhRekapSiswaBulananExcel()"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-3.5 py-2 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-file-excel"></i>
+                        <span>Unduh Excel</span>
+                    </button>
+                    <button type="button" id="btnUnduhBulananPDF" onclick="unduhRekapSiswaBulananPDF()"
+                        class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs px-3.5 py-2 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer"
+                        title="PDF F4 Resmi Server dengan Kop & Tanda Tangan">
+                        <i class="fa-solid fa-file-pdf"></i>
+                        <span>Unduh PDF F4 Resmi</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kartu 1B: Rekapitulasi Rombel Per Kelas (Excel Rapi) -->
+            <div
+                class="bg-white/95 backdrop-blur-sm p-4 sm:p-5 rounded-2xl card-shadow border border-gray-100 flex flex-col justify-between space-y-4">
+                <div>
+                    <div class="flex items-center justify-between gap-2 border-b border-gray-100 pb-2.5">
+                        <div class="flex items-center gap-2">
+                            <span
+                                class="w-8 h-8 rounded-xl bg-green-50 text-robbaniGreen flex items-center justify-center text-sm font-bold shadow-2xs">
+                                <i class="fa-solid fa-school"></i>
+                            </span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-gray-900 leading-tight">Rekap Capaian
+                                    Per Kelas</h4>
+                                <p class="text-[11px] text-gray-400">Tabel ringkasan persentase ketercapaian per rombel
+                                </p>
+                            </div>
+                        </div>
+                        <span
+                            class="bg-green-100 text-green-800 text-[10px] font-black px-2 py-0.5 rounded-full shrink-0">Wafa
+                            &amp; Tahfidz</span>
+                    </div>
+
+                    <!-- Filter Kartu 1B -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-3 text-xs">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Filter
+                                Bulan:</label>
+                            <select id="unduhanKelasFilterBulan"
+                                class="w-full border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                <!-- Diisi via JS -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Pilihan
+                                Program:</label>
+                            <select id="unduhanKelasFilterProgram"
+                                class="w-full border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                <option value="semua">Semua (Wafa &amp; Tahfidz)</option>
+                                <option value="wafa">Wafa Saja</option>
+                                <option value="tahfidz">Tahfidz Saja</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+                    <button type="button" id="btnUnduhKelasExcel" onclick="unduhRekapKelasExcel()"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-4 py-2 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-file-excel"></i>
+                        <span>Unduh Excel Tabel Rapi</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kartu 1C: Rekapitulasi Per Jenjang (Excel Rapi) -->
+            <div
+                class="bg-white/95 backdrop-blur-sm p-4 sm:p-5 rounded-2xl card-shadow border border-gray-100 flex flex-col justify-between space-y-4">
+                <div>
+                    <div class="flex items-center justify-between gap-2 border-b border-gray-100 pb-2.5">
+                        <div class="flex items-center gap-2">
+                            <span
+                                class="w-8 h-8 rounded-xl bg-blue-50 text-robbaniBlue flex items-center justify-center text-sm font-bold shadow-2xs">
+                                <i class="fa-solid fa-layer-group"></i>
+                            </span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-gray-900 leading-tight">Rekap Capaian
+                                    Per Jenjang</h4>
+                                <p class="text-[11px] text-gray-400">Tabel agregat jenjang 1, 2, dan 3 (gabungan
+                                    paralel)</p>
+                            </div>
+                        </div>
+                        <span
+                            class="bg-blue-100 text-robbaniBlue text-[10px] font-black px-2 py-0.5 rounded-full shrink-0">Wafa
+                            &amp; Tahfidz</span>
+                    </div>
+
+                    <!-- Filter Kartu 1C -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-3 text-xs">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Filter
+                                Bulan:</label>
+                            <select id="unduhanJenjangFilterBulan"
+                                class="w-full border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                <!-- Diisi via JS -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Pilihan
+                                Program:</label>
+                            <select id="unduhanJenjangFilterProgram"
+                                class="w-full border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                <option value="semua">Semua (Wafa &amp; Tahfidz)</option>
+                                <option value="wafa">Wafa Saja</option>
+                                <option value="tahfidz">Tahfidz Saja</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+                    <button type="button" id="btnUnduhJenjangExcel" onclick="unduhRekapJenjangExcel()"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-4 py-2 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-file-excel"></i>
+                        <span>Unduh Excel Tabel Rapi</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kartu 1D: Rekapitulasi Per Guru Pengajar (Excel Rapi) -->
+            <div
+                class="bg-white/95 backdrop-blur-sm p-4 sm:p-5 rounded-2xl card-shadow border border-gray-100 flex flex-col justify-between space-y-4">
+                <div>
+                    <div class="flex items-center justify-between gap-2 border-b border-gray-100 pb-2.5">
+                        <div class="flex items-center gap-2">
+                            <span
+                                class="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-sm font-bold shadow-2xs">
+                                <i class="fa-solid fa-chalkboard-user"></i>
+                            </span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-gray-900 leading-tight">Rekap Capaian
+                                    Per Pengajar</h4>
+                                <p class="text-[11px] text-gray-400">Rincian per guru lengkap dengan kolom evaluasi
+                                    &amp; tindak lanjut</p>
+                            </div>
+                        </div>
+                        <span
+                            class="bg-teal-100 text-teal-800 text-[10px] font-black px-2 py-0.5 rounded-full shrink-0">Evaluasi
+                            Guru</span>
+                    </div>
+
+                    <!-- Filter Kartu 1D -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-3 text-xs">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Filter
+                                Bulan:</label>
+                            <select id="unduhanPengajarFilterBulan"
+                                class="w-full border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                <!-- Diisi via JS -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Pilihan
+                                Program:</label>
+                            <select id="unduhanPengajarFilterProgram"
+                                class="w-full border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                <option value="semua">Semua (Wafa &amp; Tahfidz)</option>
+                                <option value="wafa">Wafa Saja</option>
+                                <option value="tahfidz">Tahfidz Saja</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+                    <button type="button" id="btnUnduhPengajarExcel" onclick="unduhRekapPengajarExcel()"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-4 py-2 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-file-excel"></i>
+                        <span>Unduh Excel Tabel Rapi</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- KATEGORI 2: LAPORAN OPERASIONAL HARIAN TERPADU           -->
+    <!-- ======================================================== -->
+    <div class="space-y-3 pt-2">
+        <div
+            class="flex items-center gap-2 text-robbaniBlueDark font-black text-xs sm:text-sm uppercase tracking-wider border-b border-gray-200 pb-2">
+            <div class="w-6 h-6 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center text-xs">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+            </div>
+            <span>2. Laporan &amp; Rekapitulasi Operasional Harian</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+            <!-- Kartu 2A: Jurnal Mengajar Harian (Tanpa Pilihan 'Semua Pengajar') -->
+            <div
+                class="bg-white/95 backdrop-blur-sm p-4 sm:p-5 rounded-2xl card-shadow border border-gray-100 flex flex-col justify-between space-y-4">
+                <div>
+                    <div class="flex items-center justify-between gap-2 border-b border-gray-100 pb-2.5">
+                        <div class="flex items-center gap-2">
+                            <span
+                                class="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-sm font-bold shadow-2xs">
+                                <i class="fa-solid fa-book-bookmark"></i>
+                            </span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-gray-900 leading-tight">Rekap Jurnal
+                                    Mengajar</h4>
+                                <p class="text-[11px] text-gray-400">Sesi talaqqi, muraja'ah, &amp; absensi</p>
+                            </div>
+                        </div>
+                        <span
+                            class="bg-teal-100 text-teal-800 text-[10px] font-black px-2 py-0.5 rounded-full shrink-0">Harian</span>
+                    </div>
+
+                    <div class="space-y-2.5 pt-3 text-xs">
+                        <!-- Filter Guru Khusus Admin (Daftar Pengajar Asli Tanpa 'Semua Pengajar') -->
+                        <div id="wrapUnduhanJurnalFilterGuru" class="hidden">
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Filter Pengajar
+                                (Admin):</label>
+                            <select id="unduhanJurnalFilterGuru" onchange="syncUnduhanKelasByGuru(this.id)"
+                                class="w-full border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                <!-- Diisi via JS: hanya nama guru asli -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Filter
+                                Kelas:</label>
+                            <select id="unduhanJurnalFilterKelas"
+                                class="w-full border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                <option value="">Semua Kelas</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Tgl
+                                    Mulai:</label>
+                                <input type="date" id="unduhanJurnalTglMulai"
+                                    class="w-full border border-gray-200 rounded-xl px-2 py-1.5 text-xs bg-gray-50/50 font-medium text-gray-800 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Tgl
+                                    Selesai:</label>
+                                <input type="date" id="unduhanJurnalTglSelesai"
+                                    class="w-full border border-gray-200 rounded-xl px-2 py-1.5 text-xs bg-gray-50/50 font-medium text-gray-800 outline-none">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+                    <button type="button" id="btnUnduhJurnalExcel" onclick="unduhJurnalHarianExcel()"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-3 py-2 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-file-excel"></i>
+                        <span>Excel</span>
+                    </button>
+                    <button type="button" id="btnUnduhJurnalPDF" onclick="unduhJurnalHarianPDF()"
+                        class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs px-3 py-2 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-file-pdf"></i>
+                        <span>PDF F4</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kartu 2B: Capaian Harian Siswa (Tanpa Pilihan 'Semua Pengajar') -->
+            <div
+                class="bg-white/95 backdrop-blur-sm p-4 sm:p-5 rounded-2xl card-shadow border border-gray-100 flex flex-col justify-between space-y-4">
+                <div>
+                    <div class="flex items-center justify-between gap-2 border-b border-gray-100 pb-2.5">
+                        <div class="flex items-center gap-2">
+                            <span
+                                class="w-8 h-8 rounded-xl bg-green-50 text-robbaniGreen flex items-center justify-center text-sm font-bold shadow-2xs">
+                                <i class="fa-solid fa-graduation-cap"></i>
+                            </span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-gray-900 leading-tight">Rekap Capaian
+                                    Setoran</h4>
+                                <p class="text-[11px] text-gray-400">Riwayat jilid Wafa &amp; juz hafalan harian</p>
+                            </div>
+                        </div>
+                        <span
+                            class="bg-green-100 text-green-800 text-[10px] font-black px-2 py-0.5 rounded-full shrink-0">Harian</span>
+                    </div>
+
+                    <div class="space-y-2.5 pt-3 text-xs">
+                        <!-- Filter Guru Khusus Admin (Daftar Pengajar Asli Tanpa 'Semua Pengajar') -->
+                        <div id="wrapUnduhanCapaianFilterGuru" class="hidden">
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Filter Pengajar
+                                (Admin):</label>
+                            <select id="unduhanCapaianFilterGuru" onchange="syncUnduhanKelasByGuru(this.id)"
+                                class="w-full border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                <!-- Diisi via JS: hanya nama guru asli -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Filter
+                                Kelas:</label>
+                            <select id="unduhanCapaianFilterKelas"
+                                class="w-full border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                <option value="">Semua Kelas</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Tgl
+                                    Mulai:</label>
+                                <input type="date" id="unduhanCapaianTglMulai"
+                                    class="w-full border border-gray-200 rounded-xl px-2 py-1.5 text-xs bg-gray-50/50 font-medium text-gray-800 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Tgl
+                                    Selesai:</label>
+                                <input type="date" id="unduhanCapaianTglSelesai"
+                                    class="w-full border border-gray-200 rounded-xl px-2 py-1.5 text-xs bg-gray-50/50 font-medium text-gray-800 outline-none">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+                    <button type="button" id="btnUnduhCapaianExcel" onclick="unduhCapaianHarianExcel()"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-3 py-2 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-file-excel"></i>
+                        <span>Excel</span>
+                    </button>
+                    <button type="button" id="btnUnduhCapaianPDF" onclick="unduhCapaianHarianPDF()"
+                        class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs px-3 py-2 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-file-pdf"></i>
+                        <span>PDF F4</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kartu 2C: Rekap Presensi Siswa (Tanpa Pilihan 'Semua Pengajar') -->
+            <div
+                class="bg-white/95 backdrop-blur-sm p-4 sm:p-5 rounded-2xl card-shadow border border-gray-100 flex flex-col justify-between space-y-4">
+                <div>
+                    <div class="flex items-center justify-between gap-2 border-b border-gray-100 pb-2.5">
+                        <div class="flex items-center gap-2">
+                            <span
+                                class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm font-bold shadow-2xs">
+                                <i class="fa-solid fa-user-check"></i>
+                            </span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-gray-900 leading-tight">Rekap Presensi
+                                    Kehadiran</h4>
+                                <p class="text-[11px] text-gray-400">Status hadir, sakit, izin, dan alpa</p>
+                            </div>
+                        </div>
+                        <span
+                            class="bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full shrink-0">Presensi</span>
+                    </div>
+
+                    <div class="space-y-2.5 pt-3 text-xs">
+                        <!-- Filter Guru Khusus Admin (Daftar Pengajar Asli Tanpa 'Semua Pengajar') -->
+                        <div id="wrapUnduhanPresensiFilterGuru" class="hidden">
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Filter Pengajar
+                                (Admin):</label>
+                            <select id="unduhanPresensiFilterGuru" onchange="syncUnduhanKelasByGuru(this.id)"
+                                class="w-full border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                <!-- Diisi via JS: hanya nama guru asli -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Filter
+                                Kelas:</label>
+                            <select id="unduhanPresensiFilterKelas"
+                                class="w-full border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                                <option value="">Semua Kelas</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Tgl
+                                    Mulai:</label>
+                                <input type="date" id="unduhanPresensiTglMulai"
+                                    class="w-full border border-gray-200 rounded-xl px-2 py-1.5 text-xs bg-gray-50/50 font-medium text-gray-800 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Tgl
+                                    Selesai:</label>
+                                <input type="date" id="unduhanPresensiTglSelesai"
+                                    class="w-full border border-gray-200 rounded-xl px-2 py-1.5 text-xs bg-gray-50/50 font-medium text-gray-800 outline-none">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+                    <button type="button" id="btnUnduhPresensiExcel" onclick="unduhPresensiHarianExcel()"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-3 py-2 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-file-excel"></i>
+                        <span>Excel</span>
+                    </button>
+                    <button type="button" id="btnUnduhPresensiPDF" onclick="unduhPresensiHarianPDF()"
+                        class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs px-3 py-2 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-file-pdf"></i>
+                        <span>PDF F4</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- KATEGORI 3: ASESMEN PENJAMINAN MUTU (QA) AL-QUR'AN       -->
+    <!-- ======================================================== -->
+    <div class="space-y-3 pt-2">
+        <div
+            class="flex items-center gap-2 text-robbaniBlueDark font-black text-xs sm:text-sm uppercase tracking-wider border-b border-gray-200 pb-2">
+            <div class="w-6 h-6 rounded-lg bg-blue-50 text-robbaniBlue flex items-center justify-center text-xs">
+                <i class="fa-solid fa-award"></i>
+            </div>
+            <span>3. Asesmen Penjaminan Mutu (QA) Al-Qur'an Standar Kelulusan</span>
+        </div>
+
+        <!-- Kartu 3A: Laporan Asesmen QA Al-Qur'an (Excel Berkolom Rapi) -->
+        <div
+            class="bg-white/95 backdrop-blur-sm p-4 sm:p-5 rounded-2xl card-shadow border border-blue-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex-1 space-y-2">
+                <div class="flex items-center gap-2">
+                    <span
+                        class="w-8 h-8 rounded-xl bg-blue-50 text-robbaniBlue flex items-center justify-center text-sm font-bold shadow-2xs">
+                        <i class="fa-solid fa-award"></i>
+                    </span>
+                    <div>
+                        <h4 class="font-extrabold text-xs sm:text-sm text-gray-900 leading-tight">Laporan Asesmen QA
+                            Al-Qur'an (5 Indikator Mutu)</h4>
+                        <p class="text-[11px] text-gray-400">Header teks lengkap indikator &amp; target jenjang &bull;
+                            Huruf hitam murni &bull; Total skor angka murni</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-xs">
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Filter Pengajar:</label>
+                        <select id="unduhanQAFilterGuru" onchange="syncUnduhanKelasByGuru(this.id)"
+                            class="w-full border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/50 font-medium text-gray-700 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                            <option value="Semua">-- Semua Guru Pengajar --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Filter Kelas:</label>
+                        <select id="unduhanQAFilterKelas"
+                            class="w-full border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                            <option value="Semua">-- Semua Kelas --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Filter Bulan:</label>
+                        <select id="unduhanQAFilterBulan"
+                            class="w-full border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                            <option value="Semua">-- Semua Bulan --</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end shrink-0 pt-2 md:pt-0">
+                <button type="button" id="btnUnduhQAExcel" onclick="unduhQAExcelPusat()"
+                    class="w-full sm:w-auto bg-robbaniBlueDark hover:bg-robbaniBlue text-white font-extrabold text-xs px-5 py-2.5 rounded-xl transition active:scale-95 shadow-sm flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-file-excel text-emerald-300 text-sm"></i>
+                    <span>Unduh Excel QA Rapi</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+</section>

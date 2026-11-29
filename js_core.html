@@ -1,0 +1,1667 @@
+<script>
+    /**
+     * ============================================================================
+     * SDIT ROBBANI BANJARBARU - SISTEM INTEGRASI MONITORING & JURNAL HARIAN
+     * File: js_core.html (MODUL JS 1: CORE STATE, AUTHENTICATION & UI SHELL)
+     * Assistant: 🤖 ZettBOT 3.2 by Zettbos
+     * Revisi:
+     *   - Memperbaiki getDefaultMonthName() dan inisialisasi defaultBulan agar
+     *     secara otomatis berpindah ke Oktober (atau bulan yang sesuai kalender aktif)
+     *     pada tanggal 1 s.d. 25, dan bulan berjalan pada tanggal >= 26.
+     *   - Menghapus keterikatan statis pada September.
+     *   - Mempertahankan 100% tata letak, fungsionalitas sesi, dan gaya antarmuka.
+     * ============================================================================
+     */
+
+    // 1. STATE IDENTITAS & SESI PENGGUNA
+    var currentUser = {
+        idUser: 'USR-PUBLIC',
+        nama: 'Tamu Publik',
+        role: 'tamu', // 'tamu', 'guru', 'admin'
+        idGuru: ''
+    };
+
+    // 2. STATE DATA MASTER DARI SERVER
+    var initialData = {
+        guru: [],
+        kelas: [],
+        bulan: [
+            "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+            "Januari", "Februari", "Maret", "April", "Mei", "Juni"
+        ],
+        defaultBulan: (function () {
+            var now = new Date();
+            var day = now.getDate();
+            var monthIdx = now.getMonth();
+            var monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            return (day < 26) ? monthNames[(monthIdx - 1 + 12) % 12] : monthNames[monthIdx];
+        })(),
+        surahMap: {},
+        settings: {},
+        branding: {
+            logoUtamaUrl: 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz',
+            logoSidebarUrl: 'https://lh3.googleusercontent.com/d/1tBfEmEKCQAHQCDUzjU1xdueGnqHXLpeQ',
+            logoDokumenUrl: 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz',
+            logoWafaUrl: 'https://lh3.googleusercontent.com/d/1dVXUFJPAsLKqM2ni8Tw1K-qKi1OKTWGi',
+            loginBackgroundUrl: '',
+            headerTitle: "Monitoring Pembelajaran Al-Qur'an & Tahfidz",
+            headerSubtitle: "SDIT ROBBANI BANJARBARU",
+            namaAplikasi: "Sistem Al-Qur'an Terpadu",
+            subAplikasi: "Harian & Bulanan",
+            namaSekolah: "SDIT ROBBANI BANJARBARU",
+            alamatSekolah: "Jl. Bumi Berkat 5, RT. 10 Sungai Ulin",
+            footerCopyright: "© 2026 Al-Qur'an Daily & Monitoring — SDIT Robbani Banjarbaru",
+            footerDeveloper: "Muhammad Azmal Mushaffa, S.Pd., M.M."
+        },
+        userList: []
+    };
+
+    // 3. GLOBAL CHART INSTANCES (Dapat diakses seluruh modul)
+    var chartCapaian = null;
+    var chartWafaDistribusi = null;
+    var chartTahfidzDistribusi = null;
+    var chartSemester = null;
+    var chartWafaDaily = null;
+    var chartTahfidzDaily = null;
+
+    // 4. GLOBAL VIEW CONTROLLERS
+    var currentSemester = 'ganjil';
+    var currentRekapView = 'kelas';
+    var selectedSurahList = [];
+    var isFilterBelumSetorActive = false;
+
+    // 5. EVENT LISTENER AWAL APLIKASI
+    window.addEventListener('DOMContentLoaded', function () {
+        initApp();
+        // Fail-safe auto dismiss preloader (maksimal 1.5 detik jika aset CDN lambat)
+        setTimeout(dismissAppPreloader, 1500);
+    });
+
+    window.addEventListener('load', function () {
+        setTimeout(dismissAppPreloader, 350);
+    });
+
+    function dismissAppPreloader() {
+        var preloader = document.getElementById('appPreloader');
+        if (!preloader) return;
+        preloader.style.opacity = '0';
+        preloader.style.pointerEvents = 'none';
+        setTimeout(function () {
+            if (preloader && preloader.parentNode) {
+                preloader.parentNode.removeChild(preloader);
+            }
+        }, 450);
+    }
+
+    // Listener sinkronisasi layout saat ukuran jendela berubah
+    window.addEventListener('resize', function () {
+        var sidebar = document.getElementById('sidebar');
+        var overlay = document.getElementById('sidebarOverlay');
+        if (!sidebar) return;
+
+        if (window.innerWidth >= 768) {
+            sidebar.classList.remove('mobile-closed', 'mobile-open', '-translate-x-full');
+            if (overlay) overlay.classList.add('hidden');
+        } else {
+            if (!sidebar.classList.contains('mobile-open')) {
+                sidebar.classList.add('mobile-closed', '-translate-x-full');
+            }
+        }
+    });
+
+    // Helper standardisasi nama kelas tampilan (Mendukung jenjang 1-6 dan rombel A/B/dll)
+    function formatClassDisplay(classStr) {
+        if (!classStr) return '-';
+        var s = String(classStr).trim();
+        if (s.toLowerCase().indexOf('semua') !== -1) return 'Semua Kelas';
+        var compact = s.toLowerCase().replace(/^kelas\s*/i, '').replace(/^k[-_\s]*/i, '').replace(/[^a-z0-9]/g, '');
+        var m = compact.match(/^([1-6])([a-z])?$/);
+        if (m) {
+            return m[2] ? ('Kelas ' + m[1] + ' ' + m[2].toUpperCase()) : ('Kelas ' + m[1]);
+        }
+        if (!/^kelas/i.test(s) && /^[0-9]/.test(s)) {
+            return 'Kelas ' + s;
+        }
+        return s;
+    }
+
+    // Helper konversi otomatis URL Google Drive (View/Share) menjadi direct image URL
+    function normalizeGoogleDriveImageUrl(url) {
+        if (!url) return '';
+        var s = String(url).trim();
+        var match = s.match(/\/d\/([a-zA-Z0-9_-]+)/) || s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+        if (match && match[1]) {
+            return 'https://lh3.googleusercontent.com/d/' + match[1];
+        }
+        return s;
+    }
+
+    function applyLoginPageBranding(b) {
+        var bodyEl = document.getElementById('appBody');
+        var ssrLogo = bodyEl ? String(bodyEl.getAttribute('data-login-logo') || '').trim() : '';
+        var ssrBg = bodyEl ? String(bodyEl.getAttribute('data-login-bg') || '').trim() : '';
+        var srcObj = b || ((typeof initialData !== 'undefined' && initialData.branding) ? initialData.branding : {});
+
+        var rawLogo = String(srcObj.logoUtamaUrl || ssrLogo || 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz').trim();
+        var urlLogo = normalizeGoogleDriveImageUrl(rawLogo) || 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz';
+        var loginLogoEl = document.getElementById('loginPageLogoImg');
+        if (loginLogoEl) {
+            loginLogoEl.src = urlLogo;
+        }
+
+        var rawBg = (srcObj && srcObj.loginBackgroundUrl !== undefined) ? String(srcObj.loginBackgroundUrl || '').trim() : ssrBg;
+        var urlBg = rawBg ? normalizeGoogleDriveImageUrl(rawBg) : '';
+        var loginBgEl = document.getElementById('loginPageBgImg');
+        var loginScrimEl = document.getElementById('loginPageBgScrim');
+        if (loginBgEl) {
+            if (urlBg) {
+                loginBgEl.src = urlBg;
+                loginBgEl.style.display = '';
+                if (loginScrimEl) loginScrimEl.style.display = '';
+            } else {
+                loginBgEl.removeAttribute('src');
+                loginBgEl.style.display = 'none';
+                if (loginScrimEl) loginScrimEl.style.display = 'none';
+            }
+        }
+    }
+
+    function applyBrandingToUI(b) {
+        if (!b) return;
+        try {
+            // 1. Logo Sidebar
+            var sidebarLogo = document.getElementById('sidebarAppLogo');
+            var urlSide = normalizeGoogleDriveImageUrl(b.logoSidebarUrl) || 'https://lh3.googleusercontent.com/d/1tBfEmEKCQAHQCDUzjU1xdueGnqHXLpeQ';
+            if (sidebarLogo) sidebarLogo.src = urlSide;
+
+            // 2. Logo Header Menu Utama + Logo & Background Halaman Login
+            var headerLogo = document.getElementById('headerSchoolLogo');
+            var urlUtama = normalizeGoogleDriveImageUrl(b.logoUtamaUrl) || 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz';
+            if (headerLogo) headerLogo.src = urlUtama;
+            applyLoginPageBranding(b);
+
+            // 3. Logo Kop Dokumen / Rapor
+            var kopLogoRobbani = document.getElementById('raportKopLogoRobbani');
+            var urlDokumen = normalizeGoogleDriveImageUrl(b.logoDokumenUrl || b.logoSekolahUrl) || 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz';
+            if (kopLogoRobbani) kopLogoRobbani.src = urlDokumen;
+
+            var kopLogoWafa = document.getElementById('raportKopLogoWafa');
+            var urlWafa = (b.logoWafaUrl && b.logoWafaUrl.indexOf('1484P7') === -1)
+                ? normalizeGoogleDriveImageUrl(b.logoWafaUrl)
+                : 'https://lh3.googleusercontent.com/d/1dVXUFJPAsLKqM2ni8Tw1K-qKi1OKTWGi';
+            if (kopLogoWafa) kopLogoWafa.src = urlWafa;
+
+            // 4. Logo Layar Loading Awal (Preloader)
+            if (b.logoPreloaderUrl) {
+                try {
+                    localStorage.setItem('robbani_custom_logo_preloader', b.logoPreloaderUrl);
+                } catch (eCache) {}
+                var pImg = document.getElementById('preloaderCustomLogo');
+                var pIco = document.getElementById('preloaderDefaultIcon');
+                var pBox = document.getElementById('preloaderLogoContainer');
+                if (pImg) {
+                    pImg.src = b.logoPreloaderUrl;
+                    pImg.style.display = 'block';
+                    if (pIco) pIco.style.display = 'none';
+                    if (pBox) pBox.style.background = '#ffffff';
+                }
+            } else if (b.logoPreloaderUrl === '') {
+                try {
+                    localStorage.removeItem('robbani_custom_logo_preloader');
+                } catch (eCache) {}
+            }
+
+            // 5. Foto Latar Belakang (Watermark)
+            var watermarkImg = document.getElementById('appWatermarkImg');
+            var urlWatermark = b.backgroundWatermarkUrl ? normalizeGoogleDriveImageUrl(b.backgroundWatermarkUrl) : '';
+            if (urlWatermark) {
+                var cropX = (!isNaN(parseInt(b.backgroundWatermarkOffsetX, 10))) ? Math.min(50, Math.max(-50, parseInt(b.backgroundWatermarkOffsetX, 10))) : 0;
+                var cropY = (!isNaN(parseInt(b.backgroundWatermarkOffsetY, 10))) ? Math.min(50, Math.max(-50, parseInt(b.backgroundWatermarkOffsetY, 10))) : 0;
+                var cropZoom = (!isNaN(parseInt(b.backgroundWatermarkZoom, 10))) ? Math.min(220, Math.max(50, parseInt(b.backgroundWatermarkZoom, 10))) : 105;
+                var cropOpacity = (!isNaN(parseInt(b.backgroundWatermarkOpacity, 10))) ? Math.min(35, Math.max(3, parseInt(b.backgroundWatermarkOpacity, 10))) : 9;
+                try {
+                    localStorage.setItem('robbani_custom_watermark_url', urlWatermark);
+                    localStorage.setItem('robbani_custom_watermark_crop', JSON.stringify({ v: 2, x: cropX, y: cropY, zoom: cropZoom, opacity: cropOpacity }));
+                } catch (eWmCache) {}
+                if (watermarkImg) {
+                    watermarkImg.src = urlWatermark;
+                    watermarkImg.style.display = '';
+                    watermarkImg.style.objectPosition = 'center center';
+                    watermarkImg.style.transformOrigin = 'center center';
+                    watermarkImg.style.transform = 'translate(' + cropX + '%, ' + cropY + '%) scale(' + (cropZoom / 100) + ')';
+                    watermarkImg.style.opacity = String(cropOpacity / 100);
+                    if (b.namaSekolah) watermarkImg.alt = 'Latar Belakang ' + b.namaSekolah;
+                }
+            } else {
+                try {
+                    localStorage.removeItem('robbani_custom_watermark_url');
+                    localStorage.removeItem('robbani_custom_watermark_crop');
+                } catch (eWmCache) {}
+                if (watermarkImg) {
+                    watermarkImg.removeAttribute('src');
+                    watermarkImg.style.display = 'none';
+                }
+            }
+
+            // 6. Judul Tab Browser & Nama Sekolah Preloader
+            var titleMain = String(b.headerTitle || "Monitoring Pembelajaran Al-Qur'an & Tahfidz").trim();
+            var titleSchool = String(b.namaSekolah || b.headerSubtitle || '').trim();
+            document.title = titleSchool ? (titleMain + ' - ' + titleSchool) : titleMain;
+
+            if (titleSchool) {
+                try {
+                    localStorage.setItem('robbani_custom_school_name', titleSchool);
+                } catch (eSchoolCache) {}
+                var preloaderSub = document.getElementById('preloaderAppSub');
+                if (preloaderSub) preloaderSub.textContent = titleSchool;
+            }
+
+            // Judul Header Atas & Sub-judul
+            var headerTitleEl = document.getElementById('headerMainTitle') || document.getElementById('headerTitle');
+            if (headerTitleEl && b.headerTitle) headerTitleEl.textContent = b.headerTitle;
+
+            var headerSub = document.getElementById('headerSubtitle');
+            if (headerSub) headerSub.textContent = b.headerSubtitle || b.namaSekolah || 'SDIT Robbani';
+
+            // Teks Nama & Sub-judul Sidebar
+            var sidebarName = document.getElementById('sidebarAppName');
+            if (sidebarName && b.namaAplikasi) sidebarName.textContent = b.namaAplikasi;
+
+            var sidebarSub = document.getElementById('sidebarAppSub');
+            if (sidebarSub && b.subAplikasi) sidebarSub.textContent = b.subAplikasi;
+
+            var prevSekolah = document.getElementById('previewSekolah');
+            var raportSekolahSetting = (typeof initialData !== 'undefined' && initialData && initialData.raportSettings && initialData.raportSettings.namaSekolah)
+                ? initialData.raportSettings.namaSekolah
+                : '';
+            if (prevSekolah && raportSekolahSetting) {
+                prevSekolah.textContent = raportSekolahSetting;
+            }
+
+            var sideCopy = document.getElementById('sidebarFooterCopy');
+            if (sideCopy && b.footerCopyright) {
+                sideCopy.innerHTML = b.footerCopyright.replace(/\n/g, '<br>');
+            }
+
+            var sideDev = document.getElementById('sidebarFooterDev');
+            if (sideDev && b.footerDeveloper) {
+                sideDev.innerHTML = 'Developed by <span class="text-white font-extrabold">' + b.footerDeveloper + '</span>';
+            }
+
+            var footCopy = document.getElementById('footerCopyrightText');
+            if (footCopy && b.footerCopyright) footCopy.textContent = b.footerCopyright;
+
+            var footDev = document.getElementById('footerDeveloperText');
+            if (footDev && b.footerDeveloper) footDev.textContent = b.footerDeveloper;
+        } catch (e) {
+            console.warn('Notice applyBrandingToUI:', e);
+        }
+    }
+
+    function initApp() {
+        updateHeaderAcademicInfo();
+        checkAuthSession();
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (response) {
+                    if (response && response.status === 'success') {
+                        initialData = response;
+                        applyBrandingToUI(response.branding || initialData.branding);
+                        if (typeof applyRaportVisualSettingsToDom === 'function') {
+                            applyRaportVisualSettingsToDom(document.getElementById('raportPaperPreview'), response.raportSettings || {});
+                        }
+                        populateInitialDropdowns(response);
+                        if (typeof loadDashboard === 'function') {
+                            loadDashboard();
+                        }
+                        // Pengecekan otomatis pesan pengingat saat startup
+                        if (typeof loadPesanNotifications === 'function') {
+                            loadPesanNotifications();
+                        }
+                        dismissAppPreloader();
+                    } else {
+                        showToast('Gagal memuat data awal sistem: ' + (response ? response.message : ''), 'error');
+                        dismissAppPreloader();
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    showToast('Koneksi Google Apps Script gagal: ' + err.toString(), 'error');
+                    dismissAppPreloader();
+                })
+                .getInitialData();
+        } else {
+            // Mode Sandbox / Canvas Safe-Preview Fallback
+            applyBrandingToUI(initialData.branding);
+            if (typeof applyRaportVisualSettingsToDom === 'function') {
+                applyRaportVisualSettingsToDom(document.getElementById('raportPaperPreview'), initialData.raportSettings || {});
+            }
+            populateInitialDropdowns(initialData);
+            if (typeof loadDashboard === 'function') {
+                loadDashboard();
+            }
+            if (typeof loadPesanNotifications === 'function') {
+                loadPesanNotifications();
+            }
+            dismissAppPreloader();
+        }
+    }
+
+    function updateHeaderAcademicInfo() {
+        try {
+            var d = new Date();
+            var monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            var dateStr = d.getDate() + ' ' + monthNames[d.getMonth()] + ' ' + d.getFullYear();
+            var elDate = document.getElementById('headerCurrentDate');
+            if (elDate) elDate.innerText = 'Banjarbaru, ' + dateStr;
+
+            var semBadge = document.getElementById('headerSemBadge');
+            if (semBadge) {
+                var m = d.getMonth();
+                semBadge.innerText = (m >= 6) ? 'Semester Ganjil' : 'Semester Genap';
+            }
+        } catch (e) {
+            console.error('Error updateHeaderAcademicInfo:', e);
+        }
+    }
+
+    function getDefaultMonthName() {
+        var now = new Date();
+        var day = now.getDate();
+        var monthIdx = now.getMonth();
+        var monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+        if (day < 26) {
+            var prevIdx = (monthIdx - 1 + 12) % 12;
+            return monthNames[prevIdx];
+        }
+        return monthNames[monthIdx];
+    }
+
+    function populateInitialDropdowns(data) {
+        var bulanList = (data && data.bulan && data.bulan.length > 0) ? data.bulan : [
+            "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+            "Januari", "Februari", "Maret", "April", "Mei", "Juni"
+        ];
+        var defaultBulanName = (data && data.defaultBulan) ? data.defaultBulan : getDefaultMonthName();
+
+        var selDashBulan = document.getElementById('dashFilterBulan');
+        var selInputBulan = document.getElementById('inputBulan');
+        var selRekapBulan = document.getElementById('rekapFilterBulan');
+        var selAuditBulan = document.getElementById('auditFilterBulan');
+
+        var bulanOptionsHtml = '';
+        bulanList.forEach(function (b) {
+            var isSel = (b.toLowerCase() === defaultBulanName.toLowerCase()) ? 'selected' : '';
+            bulanOptionsHtml += '<option value="' + b + '" ' + isSel + '>' + b + '</option>';
+        });
+
+        if (selDashBulan) selDashBulan.innerHTML = bulanOptionsHtml;
+        if (selInputBulan) selInputBulan.innerHTML = '<option value="">-- Pilih Bulan --</option>' + bulanOptionsHtml;
+        if (selRekapBulan) selRekapBulan.innerHTML = '<option value="Semua">-- Semua Bulan --</option>' + bulanOptionsHtml;
+        if (selAuditBulan) selAuditBulan.innerHTML = bulanOptionsHtml;
+
+        var guruList = (data && data.guru) ? data.guru : [];
+        var guruOptionsHtml = '<option value="Semua">-- Semua Pengajar --</option>';
+        var guruInputOptionsHtml = '<option value="">-- Pilih Guru --</option>';
+        var dailyGuruOptionsHtml = ''; // KHUSUS HARIAN: Murni daftar guru pengajar (TANPA Semua Pengajar)
+
+        guruList.forEach(function (g) {
+            guruOptionsHtml += '<option value="' + g.nama + '">' + g.nama + '</option>';
+            guruInputOptionsHtml += '<option value="' + g.id + '">' + g.nama + '</option>';
+            dailyGuruOptionsHtml += '<option value="' + g.nama + '">' + g.nama + '</option>';
+        });
+
+        var selDashGuru = document.getElementById('dashFilterGuru');
+        var selRekapGuru = document.getElementById('rekapFilterGuru');
+        var selKelompokGuru = document.getElementById('kelompokFilterGuru');
+        var selInputGuru = document.getElementById('inputGuru');
+        var selDailySupervisor = document.getElementById('dailyFilterGuruAdmin');
+        var selNewKelompokGuru = document.getElementById('newKelompokGuruSelect');
+        var selSingleStudentGuru = document.getElementById('singleStudentGuruSelect');
+        var selFilterCapaianGuru = document.getElementById('filterCapaianGuru');
+
+        if (selDashGuru) selDashGuru.innerHTML = guruOptionsHtml;
+        if (selRekapGuru) selRekapGuru.innerHTML = guruOptionsHtml;
+        if (selKelompokGuru) selKelompokGuru.innerHTML = guruOptionsHtml;
+        if (selInputGuru) selInputGuru.innerHTML = guruInputOptionsHtml;
+        if (selDailySupervisor) selDailySupervisor.innerHTML = dailyGuruOptionsHtml;
+        if (selNewKelompokGuru) selNewKelompokGuru.innerHTML = guruInputOptionsHtml;
+        if (selSingleStudentGuru) selSingleStudentGuru.innerHTML = guruInputOptionsHtml;
+        if (selFilterCapaianGuru) selFilterCapaianGuru.innerHTML = guruOptionsHtml;
+
+        var kelasList = (data && data.kelas) ? data.kelas : [];
+        var kelasOptionsHtml = '<option value="Semua">-- Semua Kelas --</option>';
+        var kelasInputOptionsHtml = '<option value="">-- Pilih Kelas --</option>';
+        var dailyKelasOptionsHtml = '<option value="">-- Pilih Kelas --</option>';
+
+        kelasList.forEach(function (k) {
+            kelasOptionsHtml += '<option value="' + k.id + '">' + k.nama + '</option>';
+            kelasInputOptionsHtml += '<option value="' + k.id + '">' + k.nama + '</option>';
+            dailyKelasOptionsHtml += '<option value="' + k.id + '">' + k.nama + '</option>';
+        });
+
+        var selRekapKelas = document.getElementById('rekapFilterKelas');
+        var selKelompokKelas = document.getElementById('kelompokFilterKelas');
+        var selInputKelas = document.getElementById('inputKelas');
+        var selPresensiKelas = document.getElementById('presensiKelasSelect');
+        var selJurnalKelas = document.getElementById('jurnalKelas');
+        var selFilterJurnalKelas = document.getElementById('filterJurnalKelas');
+        var selFilterCapaianKelas = document.getElementById('filterCapaianKelas');
+        var selNewKelompokKelas = document.getElementById('newKelompokKelasSelect');
+        var selModalFilterKelas = document.getElementById('modalFilterKelas');
+        var selJadwalKelas = document.getElementById('jadwalKelasInput');
+        var selDailyKelas = document.getElementById('dailyFilterKelas');
+        var selCapaianFormKelas = document.getElementById('capaianKelasSelect');
+        var selQAKelas = document.getElementById('qaFilterKelasSelect');
+
+        if (selRekapKelas) selRekapKelas.innerHTML = kelasOptionsHtml;
+        if (selKelompokKelas) selKelompokKelas.innerHTML = kelasOptionsHtml;
+        if (selInputKelas) selInputKelas.innerHTML = kelasInputOptionsHtml;
+        if (selPresensiKelas) selPresensiKelas.innerHTML = kelasInputOptionsHtml;
+        if (selJurnalKelas) selJurnalKelas.innerHTML = kelasInputOptionsHtml;
+        if (selFilterJurnalKelas) selFilterJurnalKelas.innerHTML = '<option value="">Semua Kelas</option>' + kelasInputOptionsHtml;
+        if (selFilterCapaianKelas) selFilterCapaianKelas.innerHTML = '<option value="">Semua Kelas</option>' + kelasInputOptionsHtml;
+        if (selNewKelompokKelas) selNewKelompokKelas.innerHTML = kelasOptionsHtml;
+        if (selModalFilterKelas) selModalFilterKelas.innerHTML = kelasOptionsHtml;
+        if (selJadwalKelas) selJadwalKelas.innerHTML = kelasInputOptionsHtml;
+        if (selDailyKelas) selDailyKelas.innerHTML = dailyKelasOptionsHtml;
+        if (selCapaianFormKelas) selCapaianFormKelas.innerHTML = dailyKelasOptionsHtml;
+        if (selQAKelas) selQAKelas.innerHTML = kelasInputOptionsHtml;
+
+        if (typeof populateDashboardRekapFilterDropdown === 'function') {
+            populateDashboardRekapFilterDropdown(kelasList);
+        }
+
+        var inpTglTarik = document.getElementById('inputTanggalTarikHarian');
+        if (inpTglTarik && !inpTglTarik.value) {
+            var now = new Date();
+            var y = now.getFullYear();
+            var m = String(now.getMonth() + 1).padStart(2, '0');
+            var d = String(now.getDate()).padStart(2, '0');
+            inpTglTarik.value = y + '-' + m + '-' + d;
+        }
+
+        populateLoginDropdown(data.userList);
+
+        if (typeof initSurahSelectionMenu === 'function') {
+            initSurahSelectionMenu();
+        }
+
+        applyRoleAccess();
+        if (typeof syncAllClassDropdownsForRoleOrTeacher === 'function') {
+            syncAllClassDropdownsForRoleOrTeacher();
+        }
+    }
+
+    /**
+     * Format Nama Siswa menjadi Title Case (Kapital di setiap awal kata)
+     */
+    function formatStudentNameTitleCase(rawName) {
+        var s = String(rawName || '').trim().replace(/\s+/g, ' ');
+        if (!s) return '';
+        return s.split(' ').map(function (word) {
+            if (!word) return '';
+            return word.split('-').map(function (part) {
+                if (!part) return '';
+                var lower = part.toLowerCase();
+                return lower.replace(/^([^a-z0-9]*)([a-z])/, function (m, pfx, ch) {
+                    return pfx + ch.toUpperCase();
+                });
+            }).join('-');
+        }).join(' ');
+    }
+
+    /**
+     * Helper Terpusat: Menentukan ID Guru yang aktif dari value dropdown / nama guru
+     */
+    function resolveGuruIdForClassFilter(guruVal) {
+        var raw = String(guruVal || '').trim();
+        if (!raw || /^semua/i.test(raw) || raw.indexOf('--') === 0) return '';
+        var gList = (typeof initialData !== 'undefined' && initialData && initialData.guru) ? initialData.guru : [];
+        var rawLow = raw.toLowerCase();
+        var rawNorm = (typeof normGuruKeyClient === 'function') ? normGuruKeyClient(raw) : rawLow.replace(/[^a-z0-9]/g, '');
+
+        for (var i = 0; i < gList.length; i++) {
+            var gId = String(gList[i].id || '').trim();
+            var gNama = String(gList[i].nama || '').trim();
+            if (gId.toLowerCase() === rawLow || gNama.toLowerCase() === rawLow) return gId;
+            if (rawNorm && ((typeof normGuruKeyClient === 'function' ? normGuruKeyClient(gNama) : gNama.toLowerCase().replace(/[^a-z0-9]/g, '')) === rawNorm)) {
+                return gId;
+            }
+        }
+        return raw;
+    }
+
+    /**
+     * Mengambil daftar kelas khusus yang diampu guru tertentu (atau semua kelas bila 'Semua')
+     */
+    function getClassesForTeacherFilter(guruIdentifier, respectExplicitAll) {
+        var allKelas = (typeof initialData !== 'undefined' && initialData && Array.isArray(initialData.kelas)) ? initialData.kelas : [];
+        var gMap = (typeof initialData !== 'undefined' && initialData && initialData.guruKelasMap) ? initialData.guruKelasMap : null;
+
+        var isGuruRole = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'guru');
+        var effectiveGuru = guruIdentifier;
+        if (!respectExplicitAll && isGuruRole && (!effectiveGuru || /^semua/i.test(String(effectiveGuru)))) {
+            effectiveGuru = currentUser.idGuru || currentUser.nama || '';
+        }
+
+        var resolvedId = resolveGuruIdForClassFilter(effectiveGuru);
+        if (!resolvedId) return allKelas;
+        if (!gMap) return allKelas;
+
+        if (Array.isArray(gMap[resolvedId])) {
+            return gMap[resolvedId];
+        }
+        // Fallback pencocokan kunci di guruKelasMap
+        var keys = Object.keys(gMap);
+        for (var i = 0; i < keys.length; i++) {
+            if (keys[i].toLowerCase() === resolvedId.toLowerCase()) {
+                return Array.isArray(gMap[keys[i]]) ? gMap[keys[i]] : [];
+            }
+        }
+        return [];
+    }
+
+    /**
+     * Memperbarui opsi <select> kelas berdasarkan guru yang sedang aktif/dipilih
+     */
+    function syncKelasSelectForTeacher(selectId, guruIdentifier, mode) {
+        var sel = document.getElementById(selectId);
+        if (!sel) return;
+
+        var prevVal = sel.value;
+        var classes = getClassesForTeacherFilter(guruIdentifier);
+        var resolvedGuru = resolveGuruIdForClassFilter(guruIdentifier);
+        var hasNoAssignedClass = Boolean(resolvedGuru && classes.length === 0 && initialData && initialData.guruKelasMap);
+
+        var html = '';
+        if (mode === 'semua') {
+            html = '<option value="Semua">-- Semua Kelas --</option>';
+        } else if (mode === 'empty_semua') {
+            html = '<option value="">Semua Kelas</option>';
+        } else if (mode === 'raport_rekap_admin') {
+            html = '<option value="Semua">-- Semua Kelas --</option>';
+        } else {
+            html = hasNoAssignedClass
+                ? '<option value="">-- Belum Ada Kelas Binaan --</option>'
+                : '<option value="">-- Pilih Kelas --</option>';
+        }
+
+        classes.forEach(function (k) {
+            var label = (typeof formatClassDisplay === 'function') ? formatClassDisplay(k.nama || k.id) : (k.nama || k.id);
+            html += '<option value="' + k.id + '">' + label + '</option>';
+        });
+
+        sel.innerHTML = html;
+
+        if (prevVal && sel.querySelector('option[value="' + prevVal.replace(/"/g, '\\"') + '"]')) {
+            sel.value = prevVal;
+        } else if (mode === 'semua' || mode === 'raport_rekap_admin') {
+            sel.value = 'Semua';
+        } else {
+            sel.value = '';
+        }
+    }
+
+    /**
+     * Sinkronkan seluruh dropdown Kelas & Jenjang di semua modul sesuai role / guru terpilih
+     */
+    function syncAllClassDropdownsForRoleOrTeacher() {
+        var isGuru = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'guru');
+        var teacherId = isGuru ? (currentUser.idGuru || currentUser.nama || '') : '';
+
+        var getGuruVal = function (selId) {
+            if (isGuru) return teacherId;
+            var el = document.getElementById(selId);
+            return el ? el.value : '';
+        };
+
+        // 1. Dashboard Bulanan (Opsi 1: Penuh bila '-- Semua Pengajar --', menyaring hanya bila 1 guru dipilih)
+        if (typeof populateDashboardRekapFilterDropdown === 'function') {
+            var elDashG = document.getElementById('dashFilterGuru');
+            var dashGuruVal = elDashG ? elDashG.value : 'Semua';
+            populateDashboardRekapFilterDropdown(getClassesForTeacherFilter(dashGuruVal, true));
+        }
+        // 2. Input Bulanan & Rekap Siswa Bulanan
+        syncKelasSelectForTeacher('inputKelas', getGuruVal('inputGuru'), 'pilih');
+        syncKelasSelectForTeacher('rekapFilterKelas', getGuruVal('rekapFilterGuru'), 'semua');
+
+        // 3. Dashboard Harian, Presensi, Jurnal, Capaian & QA
+        syncKelasSelectForTeacher('dailyFilterKelas', getGuruVal('dailyFilterGuruAdmin'), 'pilih');
+        syncKelasSelectForTeacher('presensiKelasSelect', teacherId, 'pilih');
+        syncKelasSelectForTeacher('jurnalKelas', teacherId, 'pilih');
+        syncKelasSelectForTeacher('filterJurnalKelas', teacherId, 'empty_semua');
+        syncKelasSelectForTeacher('capaianKelasSelect', teacherId, 'pilih');
+        syncKelasSelectForTeacher('filterCapaianKelas', getGuruVal('filterCapaianGuru'), 'empty_semua');
+        syncKelasSelectForTeacher('qaFilterKelasSelect', teacherId, 'pilih');
+
+        // 4. Rapor
+        if (typeof syncRaportKelasOptionsForTeacher === 'function') {
+            syncRaportKelasOptionsForTeacher();
+        }
+
+        // 5. Pusat Unduhan
+        syncKelasSelectForTeacher('unduhanBulananFilterKelas', getGuruVal('unduhanBulananFilterGuru'), 'semua');
+        syncKelasSelectForTeacher('unduhanJurnalFilterKelas', getGuruVal('unduhanJurnalFilterGuru'), 'empty_semua');
+        syncKelasSelectForTeacher('unduhanCapaianFilterKelas', getGuruVal('unduhanCapaianFilterGuru'), 'empty_semua');
+        syncKelasSelectForTeacher('unduhanPresensiFilterKelas', getGuruVal('unduhanPresensiFilterGuru'), 'empty_semua');
+        syncKelasSelectForTeacher('unduhanQAFilterKelas', getGuruVal('unduhanQAFilterGuru'), 'semua');
+
+        // 6. Daftar Kelompok (Checklist Kelas)
+        if (typeof syncKelompokChecklistFiltersForGuru === 'function') {
+            syncKelompokChecklistFiltersForGuru(true);
+        }
+    }
+
+    /**
+     * Helper Terpadu: Membangun HTML Matriks Checklist Ringkas 1 Baris per Jenjang (6 baris, bukan 24 baris)
+     * Digunakan oleh Dashboard Bulanan & Daftar Kelompok
+     */
+    function buildKelasMatrixByJenjangHtml(kelasList, cfg) {
+        var c = cfg || {};
+        var jenjangCbClass = c.jenjangCbClass || 'chk-matrix-jenjang';
+        var kelasCbClass = c.kelasCbClass || 'chk-matrix-kelas';
+        var onJenjangChange = c.onJenjangChange || '';
+        var onKelasChange = c.onKelasChange || '';
+        var useIdAsValue = Boolean(c.useIdAsValue);
+        var checkedCanonMap = c.checkedCanonMap || null;
+
+        var seenCanon = {};
+        var parsedClasses = [];
+        (kelasList || []).forEach(function (k) {
+            var rawNama = String((k && k.nama) || '').trim();
+            var rawId = String((k && k.id) || '').trim();
+            var shortCode = rawNama
+                ? rawNama.replace(/^kelas\s*/i, '').trim()
+                : rawId.replace(/^kelas\s*/i, '').replace(/^k[-_\s]*/i, '').trim();
+            if (!shortCode) return;
+            var canon = shortCode.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (!canon || seenCanon[canon]) return;
+            seenCanon[canon] = true;
+
+            var digitMatch = shortCode.match(/\d+/);
+            var jenjangNum = digitMatch ? digitMatch[0] : 'Lain';
+            var compactCode = shortCode.replace(/\s+/g, '');
+            var fullLabel = /^kelas\s+/i.test(rawNama) ? rawNama : ('Kelas ' + shortCode);
+            parsedClasses.push({
+                id: rawId || shortCode,
+                shortCode: shortCode,
+                compactCode: compactCode,
+                canon: canon,
+                jenjangNum: jenjangNum,
+                optVal: useIdAsValue ? (rawId || shortCode) : (compactCode || rawId),
+                fullLabel: fullLabel
+            });
+        });
+
+        parsedClasses.sort(function (a, b) {
+            var numA = parseInt(a.jenjangNum || '999', 10);
+            var numB = parseInt(b.jenjangNum || '999', 10);
+            if (numA !== numB) return numA - numB;
+            return a.shortCode.localeCompare(b.shortCode, 'id', { numeric: true });
+        });
+
+        var jenjangMap = {};
+        parsedClasses.forEach(function (item) {
+            if (!jenjangMap[item.jenjangNum]) jenjangMap[item.jenjangNum] = [];
+            jenjangMap[item.jenjangNum].push(item);
+        });
+
+        var jenjangKeys = Object.keys(jenjangMap).sort(function (a, b) {
+            return (parseInt(a, 10) || 999) - (parseInt(b, 10) || 999);
+        });
+
+        if (jenjangKeys.length === 0) {
+            return {
+                html: '<div class="p-3 text-center text-xs text-gray-400 font-medium">Belum ada kelas terdaftar.</div>',
+                totalClasses: 0,
+                jenjangKeys: []
+            };
+        }
+
+        var esc = function (s) {
+            return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        };
+
+        var html = '';
+        jenjangKeys.forEach(function (jk) {
+            var items = jenjangMap[jk];
+            var allInJenjangChecked = items.every(function (it) {
+                return !checkedCanonMap || Boolean(checkedCanonMap[it.canon] || checkedCanonMap[it.optVal]);
+            });
+            var jTitle = (jk === 'Lain') ? 'Lainnya' : ('Jenjang ' + jk);
+
+            html += '<div class="flex flex-wrap items-center gap-1.5 px-2 py-1.5 rounded-xl bg-slate-50/90 border border-slate-100">' +
+                '<label class="flex items-center gap-1.5 min-w-[88px] text-[11px] font-extrabold text-robbaniBlueDark cursor-pointer select-none shrink-0 pr-1.5 border-r border-slate-200">' +
+                '<input type="checkbox" data-jenjang="' + esc(jk) + '" ' + (allInJenjangChecked ? 'checked' : '') + ' onchange="' + onJenjangChange + '(this)" class="' + jenjangCbClass + ' w-3.5 h-3.5 rounded text-robbaniBlue focus:ring-robbaniBlue cursor-pointer">' +
+                '<span>' + esc(jTitle) + '</span>' +
+                '</label>' +
+                '<div class="flex flex-wrap items-center gap-1 flex-1">';
+
+            items.forEach(function (it) {
+                var isChecked = !checkedCanonMap || Boolean(checkedCanonMap[it.canon] || checkedCanonMap[it.optVal]);
+                html += '<label class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-gray-200 hover:border-robbaniBlue cursor-pointer select-none text-[11px] font-bold text-gray-700 transition">' +
+                    '<input type="checkbox" value="' + esc(it.optVal) + '" data-jenjang="' + esc(jk) + '" data-canon="' + esc(it.canon) + '" data-label="' + esc(it.compactCode) + '" data-full-label="' + esc(it.fullLabel) + '" ' + (isChecked ? 'checked' : '') + ' onchange="' + onKelasChange + '(this)" class="' + kelasCbClass + ' w-3 h-3 rounded text-robbaniBlue focus:ring-robbaniBlue cursor-pointer">' +
+                    '<span>' + esc(it.compactCode) + '</span>' +
+                    '</label>';
+            });
+
+            html += '</div></div>';
+        });
+
+        return {
+            html: html,
+            totalClasses: parsedClasses.length,
+            jenjangKeys: jenjangKeys
+        };
+    }
+
+    function computeCompactKelasSelectionLabel(allCbs, totalLabelAll) {
+        var checkedItems = [];
+        var jenjangTotals = {};
+        var jenjangChecked = {};
+        allCbs.forEach(function (cb) {
+            var jk = cb.getAttribute('data-jenjang') || '';
+            jenjangTotals[jk] = (jenjangTotals[jk] || 0) + 1;
+            if (cb.checked) {
+                jenjangChecked[jk] = (jenjangChecked[jk] || 0) + 1;
+                checkedItems.push(cb.getAttribute('data-label') || cb.value);
+            }
+        });
+        if (allCbs.length === 0) return 'Belum Ada Kelas';
+        if (checkedItems.length === allCbs.length) return totalLabelAll || ('Seluruh Siswa (' + allCbs.length + ' Kelas)');
+        if (checkedItems.length === 0) return '0 Kelas Dipilih';
+
+        // Cek apakah tepat 1 jenjang penuh yang dicentang
+        var fullJenjangs = Object.keys(jenjangTotals).filter(function (jk) {
+            return jenjangChecked[jk] === jenjangTotals[jk];
+        });
+        var hasPartialJenjang = Object.keys(jenjangTotals).some(function (jk) {
+            return jenjangChecked[jk] > 0 && jenjangChecked[jk] < jenjangTotals[jk];
+        });
+        if (fullJenjangs.length === 1 && !hasPartialJenjang) {
+            return 'Jenjang ' + fullJenjangs[0] + ' (' + checkedItems.length + ' Kelas)';
+        }
+        if (checkedItems.length <= 3) return checkedItems.join(', ');
+        return checkedItems.length + ' Kelas Dipilih';
+    }
+
+    var dashKelasPopoverDirty = false;
+
+    function closeDashKelasPopover(autoApplyIfDirty) {
+        var pop = document.getElementById('dashKelasPopover');
+        if (!pop || pop.classList.contains('hidden')) return;
+        pop.classList.add('hidden');
+        if (autoApplyIfDirty && dashKelasPopoverDirty) {
+            applyDashKelasSelection();
+        }
+    }
+
+    function toggleDashKelasPopover(ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        var pop = document.getElementById('dashKelasPopover');
+        if (!pop) return;
+        var isHidden = pop.classList.contains('hidden');
+        if (isHidden) {
+            dashKelasPopoverDirty = false;
+            pop.classList.remove('hidden');
+        } else {
+            closeDashKelasPopover(true);
+        }
+    }
+
+    document.addEventListener('click', function (e) {
+        var wrap = document.getElementById('dashKelasDropdownWrap');
+        if (wrap && wrap.contains(e.target)) return;
+        closeDashKelasPopover(true);
+    });
+
+    function syncDashKelasCheckStatesOnly() {
+        var allCbs = document.querySelectorAll('#listDashKelasMatrix .chk-dash-kelas');
+        var checkedCnt = 0;
+        var jTotals = {}, jChecked = {};
+        allCbs.forEach(function (cb) {
+            var jk = cb.getAttribute('data-jenjang') || '';
+            jTotals[jk] = (jTotals[jk] || 0) + 1;
+            if (cb.checked) {
+                checkedCnt++;
+                jChecked[jk] = (jChecked[jk] || 0) + 1;
+            }
+        });
+        document.querySelectorAll('#listDashKelasMatrix .chk-dash-jenjang').forEach(function (jcb) {
+            var jk = jcb.getAttribute('data-jenjang') || '';
+            jcb.checked = Boolean(jTotals[jk] && jChecked[jk] === jTotals[jk]);
+        });
+        var cbAll = document.getElementById('checkAllDashKelas');
+        if (cbAll) cbAll.checked = (allCbs.length > 0 && checkedCnt === allCbs.length);
+
+        var lbl = document.getElementById('dashKelasBtnLabel');
+        if (lbl) lbl.textContent = computeCompactKelasSelectionLabel(allCbs, 'Seluruh Siswa');
+        var cntEl = document.getElementById('dashKelasSelectedCount');
+        if (cntEl) {
+            cntEl.textContent = (allCbs.length > 0 && checkedCnt === allCbs.length)
+                ? ('Seluruh Siswa (' + allCbs.length + ' Kelas)')
+                : (checkedCnt + ' / ' + allCbs.length + ' Kelas');
+        }
+    }
+
+    function toggleAllDashKelas(master) {
+        var chk = Boolean(master && master.checked);
+        document.querySelectorAll('#listDashKelasMatrix .chk-dash-kelas').forEach(function (cb) { cb.checked = chk; });
+        dashKelasPopoverDirty = true;
+        syncDashKelasCheckStatesOnly();
+    }
+
+    function clearAllDashKelas() {
+        document.querySelectorAll('#listDashKelasMatrix .chk-dash-kelas').forEach(function (cb) { cb.checked = false; });
+        dashKelasPopoverDirty = true;
+        syncDashKelasCheckStatesOnly();
+    }
+
+    function toggleDashJenjangGroup(jcb) {
+        var jk = jcb ? (jcb.getAttribute('data-jenjang') || '') : '';
+        var chk = Boolean(jcb && jcb.checked);
+        document.querySelectorAll('#listDashKelasMatrix .chk-dash-kelas').forEach(function (cb) {
+            if ((cb.getAttribute('data-jenjang') || '') === jk) cb.checked = chk;
+        });
+        dashKelasPopoverDirty = true;
+        syncDashKelasCheckStatesOnly();
+    }
+
+    function onDashKelasItemCheck() {
+        dashKelasPopoverDirty = true;
+        syncDashKelasCheckStatesOnly();
+    }
+
+    function applyDashKelasSelection() {
+        dashKelasPopoverDirty = false;
+        var pop = document.getElementById('dashKelasPopover');
+        if (pop) pop.classList.add('hidden');
+
+        var hiddenIn = document.getElementById('dashFilterJenjangRombel');
+        var allCbs = document.querySelectorAll('#listDashKelasMatrix .chk-dash-kelas');
+        var checkedVals = [];
+        allCbs.forEach(function (cb) {
+            if (cb.checked) checkedVals.push(cb.value);
+        });
+
+        if (hiddenIn) {
+            if (allCbs.length === 0 || checkedVals.length === allCbs.length) {
+                hiddenIn.value = 'seluruh_siswa';
+            } else if (checkedVals.length === 0) {
+                hiddenIn.value = 'none';
+            } else {
+                hiddenIn.value = checkedVals.join(',');
+            }
+        }
+        syncDashKelasCheckStatesOnly();
+        if (typeof loadDashboard === 'function') {
+            loadDashboard();
+        }
+    }
+
+    /**
+     * Membangun isi Matriks Checklist Kelas Dashboard Bulanan secara otomatis per Jenjang
+     */
+    function populateDashboardRekapFilterDropdown(kelasList) {
+        var matrixEl = document.getElementById('listDashKelasMatrix');
+        var hiddenIn = document.getElementById('dashFilterJenjangRombel');
+        if (!matrixEl) return;
+
+        var res = buildKelasMatrixByJenjangHtml(kelasList, {
+            jenjangCbClass: 'chk-dash-jenjang',
+            kelasCbClass: 'chk-dash-kelas',
+            onJenjangChange: 'toggleDashJenjangGroup',
+            onKelasChange: 'onDashKelasItemCheck',
+            useIdAsValue: false
+        });
+        matrixEl.innerHTML = res.html;
+        if (hiddenIn) hiddenIn.value = 'seluruh_siswa';
+        dashKelasPopoverDirty = false;
+        syncDashKelasCheckStatesOnly();
+    }
+
+    function populateLoginDropdown(userList) {
+        var selLogin = document.getElementById('loginUserSelect');
+        if (!selLogin) return;
+        var prevVal = selLogin.value;
+        var html = '<option value="">Pilih Pengguna</option>';
+        (userList || []).forEach(function (u) {
+            var roleBadge = (u.role === 'admin') ? ' [Admin]' : ' [Guru]';
+            html += '<option value="' + u.idUser + '">' + u.nama + roleBadge + '</option>';
+        });
+        selLogin.innerHTML = html;
+        if (prevVal && selLogin.querySelector('option[value="' + prevVal + '"]')) {
+            selLogin.value = prevVal;
+        } else if (typeof restoreSavedLoginCredentials === 'function') {
+            restoreSavedLoginCredentials();
+        }
+    }
+
+    function checkAuthSession() {
+        var hasStoredSession = false;
+        try {
+            var stored = sessionStorage.getItem('ROBBANI_AUTH_USER');
+            if (stored) {
+                var parsedUser = JSON.parse(stored);
+                if (parsedUser && parsedUser.role) {
+                    currentUser = parsedUser;
+                    hasStoredSession = true;
+                }
+            }
+        } catch (e) {
+            currentUser = { idUser: 'USR-PUBLIC', nama: 'Tamu Publik', role: 'tamu', idGuru: '' };
+        }
+        applyLoginPageBranding();
+        applyRoleAccess();
+        if (hasStoredSession) {
+            closeModalLogin();
+        } else {
+            openModalLogin();
+        }
+    }
+
+    function applyRoleAccess() {
+        var lblRole = document.getElementById('userRoleLabel');
+        var lblSub = document.getElementById('userNameSubLabel');
+        var iconRole = document.getElementById('userRoleIcon');
+        var btnAuthToggle = document.getElementById('btnSidebarAuthToggle');
+
+        var isAdmin = (currentUser.role === 'admin');
+        var isGuru = (currentUser.role === 'guru');
+        var isTamu = (!isAdmin && !isGuru);
+
+        if (lblRole) lblRole.innerText = isAdmin ? 'Administrator' : (isGuru ? 'Guru Pengajar' : 'Tamu (Mode Publik)');
+        if (lblSub) lblSub.innerText = isTamu ? 'Buka akses login untuk guru/admin' : currentUser.nama;
+        if (iconRole) {
+            iconRole.className = isAdmin ? 'fa-solid fa-crown text-amber-300 text-xs' : (isGuru ? 'fa-solid fa-chalkboard-user text-cyan-300 text-xs' : 'fa-solid fa-user-shield text-cyan-300 text-xs');
+        }
+
+        if (btnAuthToggle) btnAuthToggle.innerText = isTamu ? 'Login' : 'Logout';
+
+        var navDashboardHarian = document.getElementById('sideNavDashboardHarian');
+        var navKelompok = document.getElementById('sideNavKelompok');
+        var navTargetBulanan = document.getElementById('sideNavTargetBulanan');
+        var navPresensi = document.getElementById('sideNavPresensi');
+        var navJurnal = document.getElementById('sideNavJurnal');
+        var navInputHarian = document.getElementById('sideNavInputHarian');
+        var navRekapHarian = document.getElementById('sideNavRekapHarian');
+        var navInputBulan = document.getElementById('sideNavInputBulan');
+        var navRekapSiswa = document.getElementById('sideNavRekapSiswa');
+        var navQA = document.getElementById('sideNavQA');
+        var navRaport = document.getElementById('sideNavRaport');
+        var navPesan = document.getElementById('sideNavPesan'); // MENU BARU PESAN
+        var navPusatUnduhan = document.getElementById('sideNavPusatUnduhan');
+        var navPengaturan = document.getElementById('sideNavPengaturan');
+        var barSupervisor = document.getElementById('adminDailySupervisorBar');
+        var btnAdminKelompok = document.getElementById('btnAdminBuatKelompok');
+        var btnAdminAutoGroup = document.getElementById('btnAdminAutoGroup');
+        var btnOpenManageKelompok = document.getElementById('btnOpenManageKelompok');
+        var selKelompokGuru = document.getElementById('kelompokFilterGuru');
+        var selInputGuru = document.getElementById('inputGuru');
+
+        var wrapRekapHarianFilterGuru = document.getElementById('wrapRekapHarianFilterGuru');
+        var selFilterCapaianGuru = document.getElementById('filterCapaianGuru');
+
+        var setNavVisibility = function (el, isVisible, displayType) {
+            if (!el) return;
+            if (isVisible) {
+                el.style.setProperty('display', displayType || 'flex', 'important');
+            } else {
+                el.style.setProperty('display', 'none', 'important');
+            }
+        };
+
+        setNavVisibility(navDashboardHarian, !isTamu, 'flex');
+        setNavVisibility(navKelompok, !isTamu, 'flex');
+        setNavVisibility(navTargetBulanan, !isTamu, 'flex');
+        setNavVisibility(navPresensi, !isTamu, 'flex');
+        setNavVisibility(navJurnal, !isTamu, 'flex');
+        setNavVisibility(navInputHarian, !isTamu, 'flex');
+        setNavVisibility(navRekapHarian, !isTamu, 'flex');
+        setNavVisibility(navInputBulan, !isTamu, 'flex');
+        setNavVisibility(navRekapSiswa, true, 'flex');
+        setNavVisibility(navQA, !isTamu, 'flex');
+        setNavVisibility(navRaport, !isTamu, 'flex');
+        setNavVisibility(navPesan, !isTamu, 'flex'); // Menu Pesan tampil untuk Admin & Guru
+        setNavVisibility(navPusatUnduhan, !isTamu, 'flex');
+        setNavVisibility(navPengaturan, isAdmin, 'flex');
+        setNavVisibility(barSupervisor, !isTamu, 'flex');
+
+        // Proteksi pengalihan halaman: jika tamu/non-admin berada di tab terproteksi, kembalikan ke Dashboard Bulanan
+        if (isTamu) {
+            var protectedTabs = ['tabPusatUnduhan', 'tabPesan', 'tabRekapHarian', 'tabInputHarian', 'tabPresensi', 'tabJurnal', 'tabKelompokBelajar', 'tabTargetBulanan', 'tabQA', 'tabRaport', 'tabPengaturan'];
+            protectedTabs.forEach(function (secId) {
+                var sec = document.getElementById(secId);
+                if (sec && !sec.classList.contains('hidden')) {
+                    switchTab('dashboardBulan');
+                }
+            });
+        } else if (!isAdmin) {
+            var secPengaturan = document.getElementById('tabPengaturan');
+            if (secPengaturan && !secPengaturan.classList.contains('hidden')) {
+                switchTab('dashboardBulan');
+            }
+        }
+
+        if (typeof syncTargetBulananRoleUI === 'function') {
+            syncTargetBulananRoleUI();
+            if (typeof cachedTargetBulananAdminList !== 'undefined' && cachedTargetBulananAdminList.length > 0 && typeof renderTargetBulananAdminTable === 'function') {
+                renderTargetBulananAdminTable(cachedTargetBulananAdminList);
+            }
+        }
+
+        var wrapDailyGuru = document.getElementById('wrapDailyFilterGuru');
+        var dailyBarTitle = document.getElementById('dailyFilterBarTitle');
+        var dailyBarIcon = document.getElementById('dailyFilterBarIcon');
+        var selDailyGuru = document.getElementById('dailyFilterGuruAdmin');
+        var selDailyKelas = document.getElementById('dailyFilterKelas');
+
+        if (isAdmin) {
+            document.body.classList.add('role-admin');
+            document.body.classList.remove('role-guru');
+
+            setNavVisibility(btnAdminAutoGroup, true, 'inline-flex');
+            setNavVisibility(btnAdminKelompok, true, 'inline-flex');
+            setNavVisibility(btnOpenManageKelompok, true, 'inline-flex');
+
+            var currentAdminName = currentUser.nama || '';
+            var currentAdminGuruId = currentUser.idGuru || '';
+
+            if (wrapRekapHarianFilterGuru) {
+                wrapRekapHarianFilterGuru.classList.remove('hidden');
+                wrapRekapHarianFilterGuru.style.setProperty('display', 'block', 'important');
+            }
+
+            if (selFilterCapaianGuru) {
+                selFilterCapaianGuru.disabled = false;
+                var guruListAdmin = (initialData && initialData.guru) ? initialData.guru : [];
+                var gOptsAdmin = '<option value="Semua">-- Semua Pengajar --</option>';
+                guruListAdmin.forEach(function (g) {
+                    gOptsAdmin += '<option value="' + g.nama + '">' + g.nama + '</option>';
+                });
+                selFilterCapaianGuru.innerHTML = gOptsAdmin;
+
+                if (currentAdminName) {
+                    for (var aIdx = 0; aIdx < selFilterCapaianGuru.options.length; aIdx++) {
+                        var optValA = selFilterCapaianGuru.options[aIdx].value;
+                        var optTxtA = selFilterCapaianGuru.options[aIdx].text;
+                        if (optValA === currentAdminName || optTxtA.indexOf(currentAdminName) !== -1 ||
+                            (typeof normGuruKeyClient === 'function' && normGuruKeyClient(optValA) === normGuruKeyClient(currentAdminName))) {
+                            selFilterCapaianGuru.selectedIndex = aIdx;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (selKelompokGuru) {
+                selKelompokGuru.disabled = false;
+                var guruList = (initialData && initialData.guru) ? initialData.guru : [];
+                var guruOpts = '<option value="Semua">-- Semua Guru Pembimbing --</option>';
+                guruList.forEach(function (g) {
+                    guruOpts += '<option value="' + g.nama + '">' + g.nama + '</option>';
+                });
+                selKelompokGuru.innerHTML = guruOpts;
+            }
+
+            if (selInputGuru) {
+                selInputGuru.disabled = false;
+                var gInputOpts = '<option value="">-- Pilih Guru --</option>';
+                var gListAll = (initialData && initialData.guru) ? initialData.guru : [];
+                gListAll.forEach(function (g) {
+                    gInputOpts += '<option value="' + g.id + '">' + g.nama + '</option>';
+                });
+                selInputGuru.innerHTML = gInputOpts;
+
+                if (currentAdminName || currentAdminGuruId) {
+                    for (var gIdx = 0; gIdx < selInputGuru.options.length; gIdx++) {
+                        var optValG = selInputGuru.options[gIdx].value;
+                        var optTxtG = selInputGuru.options[gIdx].text;
+                        if ((currentAdminGuruId && optValG === currentAdminGuruId) ||
+                            (currentAdminName && optTxtG.indexOf(currentAdminName) !== -1) ||
+                            (typeof normGuruKeyClient === 'function' && normGuruKeyClient(optTxtG) === normGuruKeyClient(currentAdminName))) {
+                            selInputGuru.selectedIndex = gIdx;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (wrapDailyGuru) wrapDailyGuru.style.setProperty('display', 'flex', 'important');
+            if (dailyBarTitle) dailyBarTitle.innerText = 'Supervisi Dashboard Harian:';
+            if (dailyBarIcon) dailyBarIcon.className = 'fa-solid fa-crown text-amber-500';
+
+            if (selDailyGuru && selDailyGuru.options.length > 0) {
+                selDailyGuru.disabled = false;
+                for (var i = 0; i < selDailyGuru.options.length; i++) {
+                    var optValD = selDailyGuru.options[i].value;
+                    var optTxtD = selDailyGuru.options[i].text;
+                    if ((currentAdminName && optTxtD.indexOf(currentAdminName) !== -1) || optValD === currentAdminName) {
+                        selDailyGuru.selectedIndex = i;
+                        break;
+                    }
+                }
+            }
+
+            if (selDailyKelas && selDailyKelas.options.length > 0) {
+                for (var j = 0; j < selDailyKelas.options.length; j++) {
+                    var valK = selDailyKelas.options[j].value;
+                    var textK = selDailyKelas.options[j].text;
+                    if (valK === '3' || valK === 'K-3A' || textK === 'Kelas 3' || textK === '3') {
+                        selDailyKelas.selectedIndex = j;
+                        break;
+                    }
+                }
+            }
+
+            var selCapaianFormKelas = document.getElementById('capaianKelasSelect');
+            if (selCapaianFormKelas && selCapaianFormKelas.options.length > 0) {
+                for (var k = 0; k < selCapaianFormKelas.options.length; k++) {
+                    var valK2 = selCapaianFormKelas.options[k].value;
+                    var textK2 = selCapaianFormKelas.options[k].text;
+                    if (valK2 === '3' || valK2 === 'K-3A' || textK2 === 'Kelas 3' || textK2 === '3') {
+                        selCapaianFormKelas.selectedIndex = k;
+                        break;
+                    }
+                }
+            }
+        } else if (isGuru) {
+            document.body.classList.add('role-guru');
+            document.body.classList.remove('role-admin');
+
+            setNavVisibility(btnAdminAutoGroup, false);
+            setNavVisibility(btnAdminKelompok, false);
+            setNavVisibility(btnOpenManageKelompok, false);
+
+            var teacherId = currentUser.idGuru || currentUser.nama || '';
+            var teacherName = currentUser.nama || 'Guru Pengajar';
+
+            if (wrapRekapHarianFilterGuru) {
+                wrapRekapHarianFilterGuru.classList.add('hidden');
+                wrapRekapHarianFilterGuru.style.setProperty('display', 'none', 'important');
+            }
+
+            if (selFilterCapaianGuru) {
+                selFilterCapaianGuru.innerHTML = '<option value="' + teacherName + '" selected>' + teacherName + '</option>';
+                selFilterCapaianGuru.value = teacherName;
+                selFilterCapaianGuru.disabled = true;
+            }
+
+            if (selKelompokGuru) {
+                selKelompokGuru.innerHTML = '<option value="' + teacherName + '" selected>' + teacherName + '</option>';
+                selKelompokGuru.disabled = true;
+            }
+
+            if (selInputGuru) {
+                selInputGuru.innerHTML = '<option value="' + teacherId + '" selected>' + teacherName + '</option>';
+                selInputGuru.value = teacherId;
+                selInputGuru.disabled = true;
+            }
+
+            if (wrapDailyGuru) wrapDailyGuru.style.setProperty('display', 'none', 'important');
+            if (dailyBarTitle) dailyBarTitle.innerText = 'Filter Capaian Dashboard Harian:';
+            if (dailyBarIcon) dailyBarIcon.className = 'fa-solid fa-chalkboard-user text-robbaniBlue';
+
+            if (selDailyKelas && !selDailyKelas.value) {
+                selDailyKelas.value = '';
+            }
+
+            var selCapaianFormKelasGuru = document.getElementById('capaianKelasSelect');
+            if (selCapaianFormKelasGuru) {
+                selCapaianFormKelasGuru.value = '';
+            }
+        } else {
+            document.body.classList.remove('role-admin', 'role-guru');
+            setNavVisibility(btnAdminAutoGroup, false);
+            setNavVisibility(btnAdminKelompok, false);
+            setNavVisibility(btnOpenManageKelompok, false);
+
+            if (wrapRekapHarianFilterGuru) {
+                wrapRekapHarianFilterGuru.classList.add('hidden');
+                wrapRekapHarianFilterGuru.style.setProperty('display', 'none', 'important');
+            }
+
+            if (selInputGuru) {
+                selInputGuru.disabled = false;
+                var gInputGuest = '<option value="">-- Pilih Guru --</option>';
+                var gListGuest = (initialData && initialData.guru) ? initialData.guru : [];
+                gListGuest.forEach(function (g) {
+                    gInputGuest += '<option value="' + g.id + '">' + g.nama + '</option>';
+                });
+                selInputGuru.innerHTML = gInputGuest;
+            }
+        }
+
+        if (typeof onCapaianKelasChange === 'function') {
+            onCapaianKelasChange();
+        }
+        if (typeof syncAllClassDropdownsForRoleOrTeacher === 'function') {
+            syncAllClassDropdownsForRoleOrTeacher();
+        }
+    }
+
+    function handleAuthButtonClick() {
+        if (currentUser.role === 'tamu') {
+            openModalLogin();
+        } else {
+            logoutUser();
+        }
+    }
+
+    function restoreSavedLoginCredentials() {
+        try {
+            var savedCreds = localStorage.getItem('ROBBANI_SAVED_CREDS');
+            var lastUser = localStorage.getItem('ROBBANI_LAST_LOGGED_USER');
+            var selUser = document.getElementById('loginUserSelect');
+            var passInput = document.getElementById('loginPasswordInput');
+            var cbRemember = document.getElementById('loginRememberMe');
+
+            if (savedCreds && selUser && passInput) {
+                var credsMap = JSON.parse(savedCreds);
+                var targetUserId = lastUser || Object.keys(credsMap)[0];
+                if (targetUserId && credsMap[targetUserId] && selUser.querySelector('option[value="' + targetUserId + '"]')) {
+                    selUser.value = targetUserId;
+                    passInput.value = credsMap[targetUserId];
+                    if (cbRemember) cbRemember.checked = true;
+                }
+            }
+        } catch (e) {
+            console.warn('Error membaca kredensial tersimpan di browser:', e);
+        }
+    }
+
+    function openModalLogin() {
+        applyLoginPageBranding();
+        var modal = document.getElementById('modalLoginUser');
+        if (modal) modal.classList.remove('hidden');
+        var err = document.getElementById('loginErrorMsg');
+        if (err) err.classList.add('hidden');
+        restoreSavedLoginCredentials();
+    }
+
+    function closeModalLogin() {
+        var modal = document.getElementById('modalLoginUser');
+        if (modal) modal.classList.add('hidden');
+        var err = document.getElementById('loginErrorMsg');
+        if (err) err.classList.add('hidden');
+    }
+
+    function enterGuestMode() {
+        currentUser = { idUser: 'USR-PUBLIC', nama: 'Tamu Publik', role: 'tamu', idGuru: '' };
+        try {
+            sessionStorage.setItem('ROBBANI_AUTH_USER', JSON.stringify(currentUser));
+        } catch (e) {}
+        closeModalLogin();
+        applyRoleAccess();
+        if (typeof switchTab === 'function') {
+            switchTab('dashboardBulan');
+        }
+        if (typeof showToast === 'function') {
+            showToast('Masuk sebagai Tamu (Mode Publik).', 'info');
+        }
+    }
+
+    function onLoginUserSelectChange() {
+        var selUser = document.getElementById('loginUserSelect');
+        var passInput = document.getElementById('loginPasswordInput');
+        var cbRemember = document.getElementById('loginRememberMe');
+        if (!selUser || !passInput) return;
+
+        var idUser = selUser.value;
+        if (!idUser) {
+            passInput.value = '';
+            return;
+        }
+
+        try {
+            var savedCreds = localStorage.getItem('ROBBANI_SAVED_CREDS');
+            if (savedCreds) {
+                var credsMap = JSON.parse(savedCreds);
+                if (credsMap && credsMap[idUser]) {
+                    passInput.value = credsMap[idUser];
+                    if (cbRemember) cbRemember.checked = true;
+                } else {
+                    passInput.value = '';
+                }
+            }
+        } catch (e) {
+            console.warn('Error reading saved user password:', e);
+        }
+    }
+
+    function submitLoginUser() {
+        var selUser = document.getElementById('loginUserSelect');
+        var passInput = document.getElementById('loginPasswordInput');
+        var cbRemember = document.getElementById('loginRememberMe');
+        var errBox = document.getElementById('loginErrorMsg');
+        var btnSubmit = document.getElementById('btnLoginSubmit');
+
+        if (!selUser || !selUser.value || !passInput || !passInput.value) {
+            if (errBox) {
+                errBox.innerText = 'Pilih akun dan masukkan password Anda.';
+                errBox.classList.remove('hidden');
+            }
+            return;
+        }
+
+        var selectedUserId = selUser.value;
+        var enteredPassword = passInput.value;
+        var isRememberChecked = cbRemember ? cbRemember.checked : true;
+
+        if (btnSubmit) {
+            btnSubmit.disabled = true;
+            btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Memvalidasi...</span>';
+        }
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (response) {
+                    if (btnSubmit) {
+                        btnSubmit.disabled = false;
+                        btnSubmit.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> <span>Masuk</span>';
+                    }
+                    if (response && response.status === 'success') {
+                        try {
+                            if (isRememberChecked) {
+                                var existingCreds = {};
+                                var stored = localStorage.getItem('ROBBANI_SAVED_CREDS');
+                                if (stored) {
+                                    try { existingCreds = JSON.parse(stored); } catch (ex) { }
+                                }
+                                existingCreds[selectedUserId] = enteredPassword;
+                                localStorage.setItem('ROBBANI_SAVED_CREDS', JSON.stringify(existingCreds));
+                                localStorage.setItem('ROBBANI_LAST_LOGGED_USER', selectedUserId);
+                            } else {
+                                var stored2 = localStorage.getItem('ROBBANI_SAVED_CREDS');
+                                if (stored2) {
+                                    try {
+                                        var existingCreds2 = JSON.parse(stored2);
+                                        delete existingCreds2[selectedUserId];
+                                        localStorage.setItem('ROBBANI_SAVED_CREDS', JSON.stringify(existingCreds2));
+                                    } catch (ex) { }
+                                }
+                            }
+                        } catch (e) {
+                            console.warn('Gagal menyimpan sandi di localStorage:', e);
+                        }
+
+                        currentUser = response.user;
+                        sessionStorage.setItem('ROBBANI_AUTH_USER', JSON.stringify(currentUser));
+                        closeModalLogin();
+                        applyRoleAccess();
+                        showToast(response.message || 'Login berhasil!', 'success');
+                        if (typeof loadDashboard === 'function') {
+                            loadDashboard();
+                        }
+                        if (typeof loadPesanNotifications === 'function') {
+                            loadPesanNotifications();
+                        }
+                    } else {
+                        if (errBox) {
+                            errBox.innerText = response ? response.message : 'Login gagal.';
+                            errBox.classList.remove('hidden');
+                        }
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    if (btnSubmit) {
+                        btnSubmit.disabled = false;
+                        btnSubmit.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> <span>Masuk</span>';
+                    }
+                    if (errBox) {
+                        errBox.innerText = 'Kesalahan server: ' + err.toString();
+                        errBox.classList.remove('hidden');
+                    }
+                })
+                .loginUser(selectedUserId, enteredPassword);
+        } else {
+            if (btnSubmit) {
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> <span>Masuk</span>';
+            }
+
+            try {
+                if (isRememberChecked) {
+                    var existingCredsSandbox = {};
+                    var storedS = localStorage.getItem('ROBBANI_SAVED_CREDS');
+                    if (storedS) {
+                        try { existingCredsSandbox = JSON.parse(storedS); } catch (ex) { }
+                    }
+                    existingCredsSandbox[selectedUserId] = enteredPassword;
+                    localStorage.setItem('ROBBANI_SAVED_CREDS', JSON.stringify(existingCredsSandbox));
+                    localStorage.setItem('ROBBANI_LAST_LOGGED_USER', selectedUserId);
+                }
+            } catch (e) { }
+
+            currentUser = {
+                idUser: selectedUserId,
+                nama: selUser.options[selUser.selectedIndex].text.replace(/\s*\[.*\]$/, ''),
+                role: selectedUserId === 'USR-001' ? 'admin' : 'guru',
+                idGuru: 'G-001'
+            };
+            sessionStorage.setItem('ROBBANI_AUTH_USER', JSON.stringify(currentUser));
+            closeModalLogin();
+            applyRoleAccess();
+            showToast('Login berhasil disimulasikan (Preview Lokal).', 'success');
+        }
+    }
+
+    function logoutUser() {
+        currentUser = { idUser: 'USR-PUBLIC', nama: 'Tamu Publik', role: 'tamu', idGuru: '' };
+        try {
+            sessionStorage.removeItem('ROBBANI_AUTH_USER');
+        } catch (e) {}
+        applyRoleAccess();
+        switchTab('dashboardBulan');
+        openModalLogin();
+        showToast('Anda telah keluar dari sesi akun.', 'info');
+    }
+
+    function switchTab(tabId) {
+        try {
+            // Proteksi: cegah akses tab privat jika belum login / non-admin untuk Pengaturan
+            if ((tabId === 'targetBulanan' || tabId === 'pusatUnduhan' || tabId === 'rekapHarian' || tabId === 'pesan' || tabId === 'raport' || tabId === 'pengaturan') && (!currentUser || currentUser.role === 'tamu')) {
+                showToast('Menu ini hanya dapat diakses setelah login.', 'info');
+                openModalLogin();
+                return;
+            }
+            if (tabId === 'pengaturan' && (!currentUser || (currentUser.role || '').toLowerCase() !== 'admin')) {
+                showToast('Menu Pengaturan hanya dapat diakses oleh Administrator.', 'error');
+                return;
+            }
+
+            var tabsMap = {
+                'dashboardBulan': { sectionId: 'tabDashboard', navId: 'sideNavDashboardBulan' },
+                'dashboardHarian': { sectionId: 'tabDashboardHarian', navId: 'sideNavDashboardHarian' },
+                'kelompokBelajar': { sectionId: 'tabKelompokBelajar', navId: 'sideNavKelompok' },
+                'targetBulanan': { sectionId: 'tabTargetBulanan', navId: 'sideNavTargetBulanan' },
+                'presensi': { sectionId: 'tabPresensi', navId: 'sideNavPresensi' },
+                'jurnal': { sectionId: 'tabJurnal', navId: 'sideNavJurnal' },
+                'inputHarian': { sectionId: 'tabInputHarian', navId: 'sideNavInputHarian' },
+                'rekapHarian': { sectionId: 'tabRekapHarian', navId: 'sideNavRekapHarian' },
+                'inputan': { sectionId: 'tabInputan', navId: 'sideNavInputBulan' },
+                'rekapSiswa': { sectionId: 'tabRekapSiswa', navId: 'sideNavRekapSiswa' },
+                'qaAlquran': { sectionId: 'tabQA', navId: 'sideNavQA' },
+                'pesan': { sectionId: 'tabPesan', navId: 'sideNavPesan' }, // ROUTE MENU PESAN
+                'pusatUnduhan': { sectionId: 'tabPusatUnduhan', navId: 'sideNavPusatUnduhan' },
+                'raport': { sectionId: 'tabRaport', navId: 'sideNavRaport' },
+                'pengaturan': { sectionId: 'tabPengaturan', navId: 'sideNavPengaturan' }
+            };
+
+            toggleSidebar(false);
+
+            Object.keys(tabsMap).forEach(function (k) {
+                var sec = document.getElementById(tabsMap[k].sectionId);
+                if (sec) sec.classList.add('hidden');
+
+                var navBtn = document.getElementById(tabsMap[k].navId);
+                if (navBtn) {
+                    navBtn.classList.remove('bg-white/20', 'active-nav', 'text-white', 'font-bold', 'shadow-sm');
+                    navBtn.classList.add('text-blue-100');
+                }
+            });
+
+            var target = tabsMap[tabId];
+            if (target) {
+                var activeSec = document.getElementById(target.sectionId);
+                if (activeSec) activeSec.classList.remove('hidden');
+
+                var activeNav = document.getElementById(target.navId);
+                if (activeNav) {
+                    activeNav.classList.remove('text-blue-100');
+                    activeNav.classList.add('bg-white/20', 'active-nav', 'text-white', 'font-bold', 'shadow-sm');
+                }
+
+                // Aktifkan cetak full-bleed F4 (215x330mm, margin 0) khusus saat berada di menu Raport
+                var dynRaportPrintStyle = document.getElementById('raportFullBleedPrintStyle');
+                if (tabId === 'raport') {
+                    if (!dynRaportPrintStyle) {
+                        dynRaportPrintStyle = document.createElement('style');
+                        dynRaportPrintStyle.id = 'raportFullBleedPrintStyle';
+                        dynRaportPrintStyle.textContent = '@media print { @page { size: 215mm 330mm portrait; margin: 0 !important; } }';
+                        document.head.appendChild(dynRaportPrintStyle);
+                    }
+                    dynRaportPrintStyle.disabled = false;
+                } else if (dynRaportPrintStyle) {
+                    dynRaportPrintStyle.disabled = true;
+                }
+
+                if (tabId === 'dashboardBulan' && typeof loadDashboard === 'function') loadDashboard();
+                else if (tabId === 'dashboardHarian' && typeof loadDailyDashboard === 'function') loadDailyDashboard();
+                else if (tabId === 'kelompokBelajar' && typeof loadKelompokBelajar === 'function') loadKelompokBelajar();
+                else if (tabId === 'targetBulanan' && typeof loadTargetBulananAdmin === 'function') loadTargetBulananAdmin();
+                else if (tabId === 'presensi' && typeof initPresensiTab === 'function') initPresensiTab();
+                else if (tabId === 'jurnal' && typeof initJurnalTab === 'function') initJurnalTab();
+                else if (tabId === 'inputHarian' && typeof initInputHarianTab === 'function') initInputHarianTab();
+                else if (tabId === 'rekapHarian') {
+                    if (typeof onFilterCapaianChange === 'function') onFilterCapaianChange();
+                    else if (typeof loadCapaianTable === 'function') loadCapaianTable(1);
+                }
+                else if (tabId === 'inputan') {
+                    if (typeof initInputBulananTab === 'function') initInputBulananTab();
+                    else if (typeof showToast === 'function') showToast('Modul js_bulanan.html belum termuat sempurna. Pastikan isi file js_bulanan.html di Apps Script benar.', 'error');
+                }
+                else if (tabId === 'rekapSiswa') {
+                    if (typeof loadStudentRecap === 'function') loadStudentRecap();
+                    else if (typeof showToast === 'function') showToast('Modul js_bulanan.html belum termuat sempurna. Pastikan isi file js_bulanan.html di Apps Script benar.', 'error');
+                }
+                else if (tabId === 'qaAlquran' && typeof initQATab === 'function') initQATab();
+                else if (tabId === 'pesan' && typeof initPesanTab === 'function') initPesanTab();
+                else if (tabId === 'pusatUnduhan' && typeof initPusatUnduhanTab === 'function') initPusatUnduhanTab();
+                else if (tabId === 'raport' && typeof initRaportTab === 'function') initRaportTab();
+                else if (tabId === 'pengaturan' && typeof initPengaturanTab === 'function') initPengaturanTab();
+            }
+        } catch (err) {
+            console.error('Error switchTab:', err);
+        }
+    }
+
+    function showToast(message, type) {
+        var toast = document.getElementById('toast');
+        var toastMsg = document.getElementById('toastMsg');
+        var toastIcon = document.getElementById('toastIcon');
+        if (!toast || !toastMsg) return;
+
+        toastMsg.innerText = message;
+        if (toastIcon) {
+            if (type === 'error') toastIcon.className = 'fa-solid fa-circle-exclamation text-rose-500 text-lg flex-shrink-0';
+            else if (type === 'info') toastIcon.className = 'fa-solid fa-circle-info text-cyan-400 text-lg flex-shrink-0';
+            else toastIcon.className = 'fa-solid fa-circle-check text-robbaniGreen text-lg flex-shrink-0';
+        }
+
+        toast.classList.remove('translate-y-24', 'opacity-0');
+        setTimeout(function () {
+            toast.classList.add('translate-y-24', 'opacity-0');
+        }, 3500);
+    }
+
+    var activeConfirmActionCallback = null;
+
+    function showConfirmAction(options) {
+        options = options || {};
+        var modal = document.getElementById('modalConfirmAction');
+        var titleEl = document.getElementById('modalConfirmTitle');
+        var msgEl = document.getElementById('modalConfirmMsg');
+        var okTextEl = document.getElementById('modalConfirmOkText');
+        var btnOk = document.getElementById('btnModalConfirmOk');
+        var iconEl = document.getElementById('modalConfirmIcon');
+        var iconBox = document.getElementById('modalConfirmIconBox');
+
+        if (!modal) {
+            // Fallback jika modal tidak tersedia di DOM
+            if (confirm(options.message || 'Apakah Anda yakin?')) {
+                if (typeof options.onConfirm === 'function') options.onConfirm();
+            }
+            return;
+        }
+
+        if (titleEl) titleEl.innerText = options.title || 'Konfirmasi Tindakan';
+        if (msgEl) msgEl.innerText = options.message || 'Apakah Anda yakin ingin melanjutkan aksi ini?';
+        if (okTextEl) okTextEl.innerText = options.confirmText || 'Ya, Hapus';
+
+        if (options.isDanger === false) {
+            if (iconBox) iconBox.className = 'w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 border border-teal-100 flex items-center justify-center text-xl shrink-0 shadow-2xs';
+            if (iconEl) iconEl.className = 'fa-solid fa-circle-question';
+            if (btnOk) btnOk.className = 'bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold px-5 py-2.5 rounded-xl shadow-xs transition active:scale-95 flex items-center gap-1.5 cursor-pointer';
+        } else {
+            if (iconBox) iconBox.className = 'w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center text-xl shrink-0 shadow-2xs';
+            if (iconEl) iconEl.className = 'fa-solid fa-triangle-exclamation';
+            if (btnOk) btnOk.className = 'bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold px-5 py-2.5 rounded-xl shadow-xs transition active:scale-95 flex items-center gap-1.5 cursor-pointer';
+        }
+
+        activeConfirmActionCallback = options.onConfirm || null;
+        modal.classList.remove('hidden');
+    }
+
+    function closeConfirmAction(confirmed) {
+        var modal = document.getElementById('modalConfirmAction');
+        if (modal) modal.classList.add('hidden');
+        if (confirmed === true && typeof activeConfirmActionCallback === 'function') {
+            var cb = activeConfirmActionCallback;
+            activeConfirmActionCallback = null;
+            cb();
+        } else {
+            activeConfirmActionCallback = null;
+        }
+    }
+
+    function toggleSidebar(force) {
+        var sidebar = document.getElementById('sidebar');
+        var overlay = document.getElementById('sidebarOverlay');
+        if (!sidebar) return;
+
+        var isMobile = window.innerWidth < 768;
+
+        if (isMobile) {
+            var isCurrentlyOpen = sidebar.classList.contains('mobile-open');
+            var shouldOpen = (force !== undefined) ? force : !isCurrentlyOpen;
+
+            if (shouldOpen) {
+                sidebar.classList.remove('mobile-closed', '-translate-x-full');
+                sidebar.classList.add('mobile-open');
+                if (overlay) overlay.classList.remove('hidden');
+            } else {
+                sidebar.classList.remove('mobile-open');
+                sidebar.classList.add('mobile-closed', '-translate-x-full');
+                if (overlay) overlay.classList.add('hidden');
+            }
+        } else {
+            // Mode Desktop: Toggle Slim Icon Bar
+            if (force === false) return;
+            sidebar.classList.toggle('sidebar-collapsed');
+        }
+    }
+
+    function togglePasswordVisibility(inputId, btn) {
+        var input = document.getElementById(inputId);
+        if (!input) return;
+        if (input.type === 'password') {
+            input.type = 'text';
+            btn.innerHTML = '<i class="fa-solid fa-eye-slash"></i>';
+        } else {
+            input.type = 'password';
+            btn.innerHTML = '<i class="fa-solid fa-eye"></i>';
+        }
+    }
+</script>

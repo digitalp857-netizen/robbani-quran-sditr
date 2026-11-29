@@ -1,0 +1,447 @@
+<script>
+    /**
+     * ============================================================================
+     * SDIT ROBBANI BANJARBARU - SISTEM INTEGRASI MONITORING & JURNAL HARIAN
+     * File: js_qa.html (MODUL JS 5: LOGIKA PENJAMINAN MUTU QA AL-QUR'AN)
+     * Assistant: 🤖 ZettBOT 3.2 by Zettbos
+     * Performance & Robustness:
+     *   - FIX TARGET QA: Teks target jenjang & nama indikator 1 s.d 5 diambil
+     *     secara dinamis dari Sheet Master_Indikator_QA di database.
+     *   - Fast Student Table Hydration with O(1) Instant Total Calculation
+     *   - Batch Quick-Fill (Set All 1, Set All 2, & Quick Fill Column 1 s.d 5)
+     *   - Reliable Server Connection to getQAStudentsData & saveQABatchData
+     * ============================================================================
+     */
+
+    var currentLoadedQAMaster = null;
+
+    function initQATab() {
+        populateQABulanDropdown();
+
+        var selK = document.getElementById('qaFilterKelasSelect');
+        if (selK && !selK.value && selK.options.length > 1) {
+            for (var i = 0; i < selK.options.length; i++) {
+                if (selK.options[i].value && selK.options[i].value !== 'Semua') {
+                    selK.selectedIndex = i;
+                    break;
+                }
+            }
+        }
+
+        onQAKelasChange();
+    }
+
+    function populateQABulanDropdown() {
+        var selB = document.getElementById('qaFilterBulanSelect');
+        if (!selB) return;
+
+        var bulanList = (typeof initialData !== 'undefined' && initialData.bulan && initialData.bulan.length > 0)
+            ? initialData.bulan
+            : ["Juli", "Agustus", "September", "Oktober", "November", "Desember", "Januari", "Februari", "Maret", "April", "Mei", "Juni"];
+
+        var defaultBulan = (typeof initialData !== 'undefined' && initialData.defaultBulan)
+            ? initialData.defaultBulan
+            : (typeof getDefaultMonthName === 'function' ? getDefaultMonthName() : 'September');
+
+        var html = '';
+        bulanList.forEach(function (b) {
+            var isSel = (b.toLowerCase() === defaultBulan.toLowerCase()) ? 'selected' : '';
+            html += '<option value="' + b + '" ' + isSel + '>' + b + '</option>';
+        });
+
+        selB.innerHTML = html;
+    }
+
+    function onQABulanChange() {
+        loadQAStudentsTable();
+    }
+
+    function onQAKelasChange() {
+        var selK = document.getElementById('qaFilterKelasSelect');
+        var kelasVal = selK ? selK.value : '';
+
+        updateQATargetMatriksDisplay(kelasVal, currentLoadedQAMaster);
+        loadQAStudentsTable();
+    }
+
+    /**
+     * Memperbarui Tampilan Matriks Target Capaian QA Sesuai Jenjang Kelas Terpilih
+     * Membaca langsung dari data Sheet Master_Indikator_QA
+     */
+    function updateQATargetMatriksDisplay(kelasVal, masterData) {
+        var selK = document.getElementById('qaFilterKelasSelect');
+        var kelasText = (selK && selK.selectedIndex >= 0) ? selK.options[selK.selectedIndex].text : '';
+
+        var rawSearch = String(kelasVal || '') + ' ' + String(kelasText || '');
+        var matchDigit = rawSearch.match(/[1-3]/);
+        var jenjangKey = matchDigit ? matchDigit[0] : '1';
+
+        var elJenjang = document.getElementById('qaTargetJenjangLabel');
+        if (elJenjang) {
+            if (jenjangKey === '1') elJenjang.innerText = 'MATRIKS TARGET CAPAIAN QA: JENJANG 1 (KELAS 1 A & 1 B)';
+            else if (jenjangKey === '2') elJenjang.innerText = 'MATRIKS TARGET CAPAIAN QA: JENJANG 2 (KELAS 2 A & 2 B)';
+            else elJenjang.innerText = 'MATRIKS TARGET CAPAIAN QA: JENJANG 3 (KELAS 3)';
+        }
+
+        var indicators = (masterData && masterData.indicators && masterData.indicators.length >= 5)
+            ? masterData.indicators
+            : (currentLoadedQAMaster && currentLoadedQAMaster.indicators ? currentLoadedQAMaster.indicators : null);
+
+        if (indicators) {
+            for (var idx = 0; idx < 5; idx++) {
+                var item = indicators[idx];
+                var targetText = (jenjangKey === '1') ? item.k1 : ((jenjangKey === '2') ? item.k2 : item.k3);
+                var elT = document.getElementById('qaTargetTeks' + (idx + 1));
+                if (elT) {
+                    elT.innerText = targetText || '-';
+                }
+            }
+        }
+    }
+
+    function getQAActiveTeacherId() {
+        if (typeof currentUser === 'undefined' || !currentUser) return 'semua';
+        if (currentUser.role === 'admin') {
+            return 'G-001';
+        }
+        return currentUser.idGuru || currentUser.nama || 'semua';
+    }
+
+    function loadQAStudentsTable() {
+        var selK = document.getElementById('qaFilterKelasSelect');
+        var selB = document.getElementById('qaFilterBulanSelect');
+        var tbody = document.getElementById('tableQABody');
+        var badgeCount = document.getElementById('qaSiswaCountBadge');
+
+        if (!tbody) return;
+
+        var kelasVal = selK ? selK.value : '';
+        var bulanVal = selB ? selB.value : (typeof getDefaultMonthName === 'function' ? getDefaultMonthName() : 'September');
+
+        if (!kelasVal) {
+            tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-gray-400 font-medium block md:table-cell">Silakan pilih kelas terlebih dahulu untuk memuat siswa binaan Anda.</td></tr>';
+            if (badgeCount) badgeCount.innerText = '0 Siswa';
+            return;
+        }
+
+        tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-gray-500 font-medium block md:table-cell"><i class="fa-solid fa-spinner fa-spin text-robbaniBlue mr-2"></i> Memeriksa data asesmen QA siswa dari database...</td></tr>';
+
+        var idGuru = getQAActiveTeacherId();
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (res && res.status === 'success') {
+                        if (res.masterIndikator) {
+                            currentLoadedQAMaster = res.masterIndikator;
+                            updateQATargetMatriksDisplay(kelasVal, res.masterIndikator);
+                        }
+                        renderQAStudentsTableRows(res.students || []);
+                    } else {
+                        tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-amber-700 bg-amber-50/60 font-semibold block md:table-cell">' + (res ? res.message : 'Tidak ada data siswa ditemukan.') + '</td></tr>';
+                        if (badgeCount) badgeCount.innerText = '0 Siswa';
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-rose-600 bg-rose-50/60 font-semibold block md:table-cell">Gagal memuat siswa QA: ' + err.toString() + '</td></tr>';
+                    if (badgeCount) badgeCount.innerText = '0 Siswa';
+                })
+                .getQAStudentsData(idGuru, kelasVal, bulanVal);
+        } else {
+            // Mode Preview / Local Sandbox
+            setTimeout(function () {
+                renderQAStudentsTableRows([
+                    { idSiswa: 'S-001', namaSiswa: 'Muhammad Faiq Rahmat', kelas: 'Kelas 3', scores: { ind1: 1, ind2: 1, ind3: 1, ind4: 1, ind5: 1, total: 5 } },
+                    { idSiswa: 'S-002', namaSiswa: 'Muhammad Zidane Mubarak', kelas: 'Kelas 3', scores: { ind1: 2, ind2: 2, ind3: 1, ind4: 2, ind5: 1, total: 8 } }
+                ]);
+            }, 300);
+        }
+    }
+
+    function renderQAStudentsTableRows(students) {
+        var tbody = document.getElementById('tableQABody');
+        var badgeCount = document.getElementById('qaSiswaCountBadge');
+
+        if (!tbody) return;
+
+        if (!students || students.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-amber-800 bg-amber-50/60 font-semibold block md:table-cell">Tidak ada siswa binaan yang terdaftar pada kelas ini.</td></tr>';
+            if (badgeCount) badgeCount.innerText = '0 Siswa';
+            return;
+        }
+
+        if (badgeCount) badgeCount.innerText = students.length + ' Siswa';
+
+        var html = '';
+        students.forEach(function (s, idx) {
+            var rawScores = s.scores || {};
+            var sc = {
+                ind1: (rawScores.ind1 !== undefined && rawScores.ind1 !== null && rawScores.ind1 !== '') ? parseInt(rawScores.ind1, 10) : 1,
+                ind2: (rawScores.ind2 !== undefined && rawScores.ind2 !== null && rawScores.ind2 !== '') ? parseInt(rawScores.ind2, 10) : 1,
+                ind3: (rawScores.ind3 !== undefined && rawScores.ind3 !== null && rawScores.ind3 !== '') ? parseInt(rawScores.ind3, 10) : 1,
+                ind4: (rawScores.ind4 !== undefined && rawScores.ind4 !== null && rawScores.ind4 !== '') ? parseInt(rawScores.ind4, 10) : 1,
+                ind5: (rawScores.ind5 !== undefined && rawScores.ind5 !== null && rawScores.ind5 !== '') ? parseInt(rawScores.ind5, 10) : 1
+            };
+
+            var totalSkor = sc.ind1 + sc.ind2 + sc.ind3 + sc.ind4 + sc.ind5;
+
+            html += '<tr class="border-b border-gray-100 hover:bg-slate-50 block md:table-row p-3.5 md:p-0 mb-3 md:mb-0 bg-white rounded-2xl md:rounded-none card-shadow md:shadow-none border border-gray-100 md:border-b" data-siswa-id="' + s.idSiswa + '" data-siswa-nama="' + s.namaSiswa + '" data-siswa-kelas="' + (s.kelas || '') + '">' +
+                '<td class="p-3 text-center font-bold text-gray-500 hidden md:table-cell">' + (idx + 1) + '</td>' +
+                '<td class="p-2.5 md:p-3 font-bold text-gray-900 block md:table-cell">' +
+                '<div class="flex items-center justify-between md:justify-start gap-2">' +
+                '<div class="flex items-center gap-2">' +
+                '<span class="w-6 h-6 rounded-full bg-blue-50 text-robbaniBlue flex items-center justify-center font-black text-xs shrink-0 md:hidden">' + (idx + 1) + '</span>' +
+                '<span class="text-xs md:text-sm font-extrabold text-gray-900">' + s.namaSiswa + '</span>' +
+                '</div>' +
+                '<span class="md:hidden bg-blue-50 text-robbaniBlue font-bold text-[10px] px-2 py-0.5 rounded-lg border border-blue-200">' + (s.kelas || '-') + '</span>' +
+                '</div>' +
+                '</td>' +
+
+                // Indikator 1
+                '<td class="p-2 md:p-2.5 text-center block md:table-cell bg-blue-50/20 md:border-x border-gray-100">' +
+                '<div class="flex items-center justify-between md:justify-center gap-2">' +
+                '<span class="md:hidden text-[11px] font-bold text-gray-500">Indikator 1 (Tajwid):</span>' +
+                '<select onchange="onScoreSelectChange(this)" class="qa-score-select input-qa-ind1 w-24 md:w-full border border-gray-200 rounded-xl py-1.5 px-2 text-xs font-black text-center outline-none cursor-pointer ' + getScoreColorClass(sc.ind1) + '">' +
+                '<option value="1" ' + (sc.ind1 === 1 ? 'selected' : '') + '>1 (Proses)</option>' +
+                '<option value="2" ' + (sc.ind1 === 2 ? 'selected' : '') + '>2 (Tercapai)</option>' +
+                '<option value="0" ' + (sc.ind1 === 0 ? 'selected' : '') + '>0 (Belum)</option>' +
+                '</select>' +
+                '</div>' +
+                '</td>' +
+
+                // Indikator 2
+                '<td class="p-2 md:p-2.5 text-center block md:table-cell md:border-r border-gray-100">' +
+                '<div class="flex items-center justify-between md:justify-center gap-2">' +
+                '<span class="md:hidden text-[11px] font-bold text-gray-500">Indikator 2 (Tahfidz):</span>' +
+                '<select onchange="onScoreSelectChange(this)" class="qa-score-select input-qa-ind2 w-24 md:w-full border border-gray-200 rounded-xl py-1.5 px-2 text-xs font-black text-center outline-none cursor-pointer ' + getScoreColorClass(sc.ind2) + '">' +
+                '<option value="1" ' + (sc.ind2 === 1 ? 'selected' : '') + '>1 (Proses)</option>' +
+                '<option value="2" ' + (sc.ind2 === 2 ? 'selected' : '') + '>2 (Tercapai)</option>' +
+                '<option value="0" ' + (sc.ind2 === 0 ? 'selected' : '') + '>0 (Belum)</option>' +
+                '</select>' +
+                '</div>' +
+                '</td>' +
+
+                // Indikator 3
+                '<td class="p-2 md:p-2.5 text-center block md:table-cell bg-blue-50/20 md:border-r border-gray-100">' +
+                '<div class="flex items-center justify-between md:justify-center gap-2">' +
+                '<span class="md:hidden text-[11px] font-bold text-gray-500">Indikator 3 (Khatam):</span>' +
+                '<select onchange="onScoreSelectChange(this)" class="qa-score-select input-qa-ind3 w-24 md:w-full border border-gray-200 rounded-xl py-1.5 px-2 text-xs font-black text-center outline-none cursor-pointer ' + getScoreColorClass(sc.ind3) + '">' +
+                '<option value="1" ' + (sc.ind3 === 1 ? 'selected' : '') + '>1 (Proses)</option>' +
+                '<option value="2" ' + (sc.ind3 === 2 ? 'selected' : '') + '>2 (Tercapai)</option>' +
+                '<option value="0" ' + (sc.ind3 === 0 ? 'selected' : '') + '>0 (Belum)</option>' +
+                '</select>' +
+                '</div>' +
+                '</td>' +
+
+                // Indikator 4
+                '<td class="p-2 md:p-2.5 text-center block md:table-cell md:border-r border-gray-100">' +
+                '<div class="flex items-center justify-between md:justify-center gap-2">' +
+                '<span class="md:hidden text-[11px] font-bold text-gray-500">Indikator 4 (Menulis):</span>' +
+                '<select onchange="onScoreSelectChange(this)" class="qa-score-select input-qa-ind4 w-24 md:w-full border border-gray-200 rounded-xl py-1.5 px-2 text-xs font-black text-center outline-none cursor-pointer ' + getScoreColorClass(sc.ind4) + '">' +
+                '<option value="1" ' + (sc.ind4 === 1 ? 'selected' : '') + '>1 (Proses)</option>' +
+                '<option value="2" ' + (sc.ind4 === 2 ? 'selected' : '') + '>2 (Tercapai)</option>' +
+                '<option value="0" ' + (sc.ind4 === 0 ? 'selected' : '') + '>0 (Belum)</option>' +
+                '</select>' +
+                '</div>' +
+                '</td>' +
+
+                // Indikator 5
+                '<td class="p-2 md:p-2.5 text-center block md:table-cell bg-blue-50/20 md:border-r border-gray-100">' +
+                '<div class="flex items-center justify-between md:justify-center gap-2">' +
+                '<span class="md:hidden text-[11px] font-bold text-gray-500">Indikator 5 (Hikmah):</span>' +
+                '<select onchange="onScoreSelectChange(this)" class="qa-score-select input-qa-ind5 w-24 md:w-full border border-gray-200 rounded-xl py-1.5 px-2 text-xs font-black text-center outline-none cursor-pointer ' + getScoreColorClass(sc.ind5) + '">' +
+                '<option value="1" ' + (sc.ind5 === 1 ? 'selected' : '') + '>1 (Proses)</option>' +
+                '<option value="2" ' + (sc.ind5 === 2 ? 'selected' : '') + '>2 (Tercapai)</option>' +
+                '<option value="0" ' + (sc.ind5 === 0 ? 'selected' : '') + '>0 (Belum)</option>' +
+                '</select>' +
+                '</div>' +
+                '</td>' +
+
+                // Total Skor
+                '<td class="p-2.5 md:p-3 text-center block md:table-cell border-t md:border-t-0 border-gray-100 pt-2.5 md:pt-3">' +
+                '<div class="flex items-center justify-between md:justify-center gap-2">' +
+                '<span class="md:hidden text-xs font-bold text-gray-700">Total Skor Akhir:</span>' +
+                '<span class="row-qa-total bg-gray-100 text-gray-900 border border-gray-300 font-black text-xs sm:text-sm px-3 py-1 rounded-xl tabular-nums shadow-2xs">' + totalSkor + '</span>' +
+                '</div>' +
+                '</td>' +
+                '</tr>';
+        });
+
+        tbody.innerHTML = html;
+    }
+
+    function getScoreColorClass(val) {
+        var v = parseInt(val, 10);
+        if (v === 2) return 'bg-emerald-50 text-emerald-800 border-emerald-300';
+        if (v === 0) return 'bg-rose-50 text-rose-800 border-rose-300';
+        return 'bg-blue-50 text-blue-900 border-blue-200';
+    }
+
+    function onScoreSelectChange(selectEl) {
+        var row = selectEl.closest('tr');
+        if (!row) return;
+
+        selectEl.className = 'qa-score-select ' + selectEl.classList[1] + ' w-24 md:w-full border rounded-xl py-1.5 px-2 text-xs font-black text-center outline-none cursor-pointer ' + getScoreColorClass(selectEl.value);
+        recalculateRowQATotal(row);
+    }
+
+    function recalculateRowQATotal(row) {
+        if (!row) return;
+
+        var s1 = parseInt((row.querySelector('.input-qa-ind1') || {}).value, 10) || 0;
+        var s2 = parseInt((row.querySelector('.input-qa-ind2') || {}).value, 10) || 0;
+        var s3 = parseInt((row.querySelector('.input-qa-ind3') || {}).value, 10) || 0;
+        var s4 = parseInt((row.querySelector('.input-qa-ind4') || {}).value, 10) || 0;
+        var s5 = parseInt((row.querySelector('.input-qa-ind5') || {}).value, 10) || 0;
+
+        var tot = s1 + s2 + s3 + s4 + s5;
+        var elTot = row.querySelector('.row-qa-total');
+        if (elTot) {
+            elTot.innerText = tot;
+            if (tot >= 9) {
+                elTot.className = 'row-qa-total bg-emerald-100 text-emerald-900 border border-emerald-300 font-black text-xs sm:text-sm px-3 py-1 rounded-xl tabular-nums shadow-2xs';
+            } else if (tot >= 5) {
+                elTot.className = 'row-qa-total bg-blue-100 text-blue-900 border border-blue-300 font-black text-xs sm:text-sm px-3 py-1 rounded-xl tabular-nums shadow-2xs';
+            } else {
+                elTot.className = 'row-qa-total bg-gray-100 text-gray-900 border border-gray-300 font-black text-xs sm:text-sm px-3 py-1 rounded-xl tabular-nums shadow-2xs';
+            }
+        }
+    }
+
+    function setAllQAGrades(targetVal) {
+        var selects = document.querySelectorAll('#tableQABody .qa-score-select');
+        if (selects.length === 0) {
+            showToast('Tabel siswa kosong. Pilih kelas terlebih dahulu.', 'error');
+            return;
+        }
+
+        selects.forEach(function (sel) {
+            sel.value = String(targetVal);
+            sel.className = 'qa-score-select ' + sel.classList[1] + ' w-24 md:w-full border rounded-xl py-1.5 px-2 text-xs font-black text-center outline-none cursor-pointer ' + getScoreColorClass(targetVal);
+        });
+
+        document.querySelectorAll('#tableQABody tr[data-siswa-id]').forEach(function (row) {
+            recalculateRowQATotal(row);
+        });
+
+        showToast('Seluruh indikator QA diatur ke skor ' + targetVal + '!', 'info');
+    }
+
+    function quickFillColumnQA(colIndex, targetVal) {
+        if (targetVal === '' || targetVal === undefined || targetVal === null) return;
+
+        var colNum = parseInt(colIndex, 10);
+        if (isNaN(colNum) || colNum < 1 || colNum > 5) return;
+
+        var selects = document.querySelectorAll('#tableQABody .input-qa-ind' + colNum);
+        if (selects.length === 0) return;
+
+        var valStr = String(targetVal).trim();
+
+        selects.forEach(function (sel) {
+            try {
+                sel.value = valStr;
+                sel.className = 'qa-score-select input-qa-ind' + colNum + ' w-24 md:w-full border rounded-xl py-1.5 px-2 text-xs font-black text-center outline-none cursor-pointer ' + getScoreColorClass(valStr);
+                var row = sel.closest('tr');
+                if (row) {
+                    recalculateRowQATotal(row);
+                }
+            } catch (e) {
+                console.error('Error saat quickFill baris QA:', e);
+            }
+        });
+
+        var headerSelect = document.querySelector('select[onchange*="quickFillColumnQA(' + colNum + '"]');
+        if (headerSelect) {
+            setTimeout(function () {
+                headerSelect.selectedIndex = 0;
+            }, 400);
+        }
+
+        showToast('Kolom Indikator ' + colNum + ' berhasil diatur ke skor ' + valStr + '!', 'info');
+    }
+
+    function submitQABatch() {
+        var selK = document.getElementById('qaFilterKelasSelect');
+        var selB = document.getElementById('qaFilterBulanSelect');
+        var rows = document.querySelectorAll('#tableQABody tr[data-siswa-id]');
+
+        if (!selK || !selK.value || !selB || !selB.value) {
+            showToast('Pilih Kelas dan Bulan terlebih dahulu.', 'error');
+            return;
+        }
+
+        if (rows.length === 0) {
+            showToast('Tidak ada data siswa untuk disimpan.', 'error');
+            return;
+        }
+
+        var studentsPayload = [];
+        rows.forEach(function (r) {
+            var sId = r.getAttribute('data-siswa-id');
+            var sNama = r.getAttribute('data-siswa-nama');
+            var sKelas = r.getAttribute('data-siswa-kelas') || selK.value;
+
+            var i1 = (r.querySelector('.input-qa-ind1') || {}).value || '1';
+            var i2 = (r.querySelector('.input-qa-ind2') || {}).value || '1';
+            var i3 = (r.querySelector('.input-qa-ind3') || {}).value || '1';
+            var i4 = (r.querySelector('.input-qa-ind4') || {}).value || '1';
+            var i5 = (r.querySelector('.input-qa-ind5') || {}).value || '1';
+
+            studentsPayload.push({
+                idSiswa: sId,
+                namaSiswa: sNama,
+                kelas: sKelas,
+                ind1: parseInt(i1, 10),
+                ind2: parseInt(i2, 10),
+                ind3: parseInt(i3, 10),
+                ind4: parseInt(i4, 10),
+                ind5: parseInt(i5, 10)
+            });
+        });
+
+        var payload = {
+            bulan: selB.value,
+            kelas: selK.value,
+            idGuru: getQAActiveTeacherId(),
+            students: studentsPayload
+        };
+
+        var btn = document.getElementById('btnSaveQABatch');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan Penilaian QA...';
+        }
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fa-solid fa-floppy-disk text-base"></i> <span>Simpan Penilaian QA</span>';
+                    }
+                    if (res && res.status === 'success') {
+                        showToast(res.message || 'Penilaian QA berhasil disimpan!', 'success');
+                    } else {
+                        showToast('Gagal simpan QA: ' + (res ? res.message : ''), 'error');
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fa-solid fa-floppy-disk text-base"></i> <span>Simpan Penilaian QA</span>';
+                    }
+                    showToast('Kesalahan server saat simpan QA: ' + err.toString(), 'error');
+                })
+                .saveQABatchData(payload);
+        } else {
+            setTimeout(function () {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-floppy-disk text-base"></i> <span>Simpan Penilaian QA</span>';
+                }
+                showToast('Penilaian QA berhasil disimpan (Mode Preview).', 'success');
+            }, 400);
+        }
+    }
+</script>
