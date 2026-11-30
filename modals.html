@@ -131,7 +131,7 @@
                 </div>
                 <div>
                     <h3 class="font-bold text-sm sm:text-base leading-tight">Master Jadwal Mengajar</h3>
-                    <p class="text-[11px] text-teal-100 mt-0.5">Kelola sesi jadwal mengajar kelas</p>
+                    <p class="text-[11px] text-teal-100 mt-0.5">Kelola sesi jadwal mengajar per jenjang</p>
                 </div>
             </div>
             <button onclick="closeModalJadwal()"
@@ -146,10 +146,10 @@
                 <input type="hidden" id="jadwalEditId" value="">
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Kelas</label>
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Jenjang</label>
                         <select id="jadwalKelasInput"
                             class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-bold" required>
-                            <option value="">-- Pilih --</option>
+                            <option value="">-- Pilih Jenjang --</option>
                         </select>
                     </div>
                     <div>
@@ -192,7 +192,7 @@
                 <table class="w-full text-left text-xs border-collapse">
                     <thead class="bg-gray-50 border-b text-gray-600 font-bold text-[10px] uppercase">
                         <tr>
-                            <th class="p-2.5">Kelas</th>
+                            <th class="p-2.5">Jenjang</th>
                             <th class="p-2.5">Hari</th>
                             <th class="p-2.5">Waktu Mengajar</th>
                             <th class="p-2.5 text-center w-16">Aksi</th>

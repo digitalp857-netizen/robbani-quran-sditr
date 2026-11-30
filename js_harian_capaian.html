@@ -898,6 +898,9 @@
 
     function openModalJadwal() {
         document.getElementById('modalJadwal').classList.remove('hidden');
+        if (typeof syncJenjangSelectForTeacher === 'function') {
+            syncJenjangSelectForTeacher('jadwalKelasInput', getOperationalDailyGuruId(), 'pilih');
+        }
         loadMasterJadwalList();
     }
 

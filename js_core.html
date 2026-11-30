@@ -444,14 +444,12 @@
         var selFilterCapaianKelas = document.getElementById('filterCapaianKelas');
         var selNewKelompokKelas = document.getElementById('newKelompokKelasSelect');
         var selModalFilterKelas = document.getElementById('modalFilterKelas');
-        var selJadwalKelas = document.getElementById('jadwalKelasInput');
         var selDailyKelas = document.getElementById('dailyFilterKelas');
 
         if (selKelompokKelas) selKelompokKelas.innerHTML = kelasOptionsHtml;
         if (selFilterCapaianKelas) selFilterCapaianKelas.innerHTML = '<option value="">Semua Kelas</option>' + kelasInputOptionsHtml;
         if (selNewKelompokKelas) selNewKelompokKelas.innerHTML = kelasOptionsHtml;
         if (selModalFilterKelas) selModalFilterKelas.innerHTML = kelasOptionsHtml;
-        if (selJadwalKelas) selJadwalKelas.innerHTML = kelasInputOptionsHtml;
         if (selDailyKelas) selDailyKelas.innerHTML = dailyKelasOptionsHtml;
 
         if (typeof populateDashboardRekapFilterDropdown === 'function') {
@@ -711,6 +709,7 @@
         syncJenjangSelectForTeacher('presensiKelasSelect', opDailyGuru, 'pilih');
         syncJenjangSelectForTeacher('jurnalKelas', opDailyGuru, 'pilih');
         syncJenjangSelectForTeacher('filterJurnalKelas', opDailyGuru, 'empty_semua');
+        syncJenjangSelectForTeacher('jadwalKelasInput', opDailyGuru, 'pilih');
         syncJenjangSelectForTeacher('capaianKelasSelect', opDailyGuru, 'pilih');
         syncKelasSelectForTeacher('filterCapaianKelas', getGuruVal('filterCapaianGuru'), 'empty_semua');
         syncJenjangSelectForTeacher('qaFilterKelasSelect', opQaGuru, 'pilih');
