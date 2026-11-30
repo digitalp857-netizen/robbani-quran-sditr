@@ -401,13 +401,15 @@ function getDashboardData(bulan, guru, jenjangRombel, semester) {
     var lLast = sheetLog ? sheetLog.getLastRow() : 0;
 
     var cacheVer = (typeof getAppCacheVersion === 'function') ? getAppCacheVersion() : '1';
-    var cacheKey = 'DASH_B_' + cacheVer + '_r' + gLast + '_' + sLast + '_' + lLast + '_' + String(bulan || '').toLowerCase() + '_' + String(guru || '').toLowerCase() + '_' + String(jenjangRombel || '').toLowerCase() + '_' + String(semester || '').toLowerCase();
-    var cache = CacheService.getScriptCache();
-    var cachedJson = cache.get(cacheKey);
-    if (cachedJson) {
-      try {
-        return JSON.parse(cachedJson);
-      } catch (ce) {}
+    var cacheKey = (typeof buildSafeCacheKey_ === 'function')
+      ? buildSafeCacheKey_('DASH_B_', [cacheVer, gLast, sLast, lLast, bulan, guru, jenjangRombel, semester])
+      : ('DASH_B_' + cacheVer + '_r' + gLast + '_' + sLast + '_' + lLast + '_' + String(bulan || '').toLowerCase());
+
+    if (typeof cacheGetChunked_ === 'function') {
+      var cachedRes = cacheGetChunked_(cacheKey);
+      if (cachedRes && cachedRes.status === 'success') {
+        return cachedRes;
+      }
     }
 
     var targetBulanRaw = String(bulan || 'September').trim().toLowerCase();
@@ -901,12 +903,9 @@ function getDashboardData(bulan, guru, jenjangRombel, semester) {
       }
     };
 
-    try {
-      var strToCache = JSON.stringify(result);
-      if (strToCache.length < 95000) {
-        cache.put(cacheKey, strToCache, 600); // 10 menit
-      }
-    } catch (ePut) {}
+    if (typeof cachePutChunked_ === 'function') {
+      cachePutChunked_(cacheKey, result, 600); // 10 menit
+    }
 
     return result;
   } catch (err) {
@@ -932,6 +931,24 @@ function getStudentMonthlyRecap(bulan, guru, kelas, semester) {
     var targetMonthKey = MONTHS_MAP[targetBulanRaw] || targetBulanRaw;
     var isAllMonths = (!targetMonthKey || targetMonthKey === 'semua' || targetBulanRaw.indexOf('semua') !== -1);
     var targetSemester = String(semester || '').trim().toLowerCase();
+    var targetGuruRaw = String(guru || 'Semua').trim();
+    var targetKelasRaw = String(kelas || 'Semua').trim();
+
+    var sLast = sheetSiswa ? sheetSiswa.getLastRow() : 0;
+    var gLast = sheetGuru ? sheetGuru.getLastRow() : 0;
+    var lLast = sheetLog ? sheetLog.getLastRow() : 0;
+
+    var cacheVer = (typeof getAppCacheVersion === 'function') ? getAppCacheVersion() : '1';
+    var cacheKey = (typeof buildSafeCacheKey_ === 'function')
+      ? buildSafeCacheKey_('STU_RECAP_', [cacheVer, sLast, gLast, lLast, targetBulanRaw, targetGuruRaw, targetKelasRaw, targetSemester])
+      : ('STU_RECAP_' + cacheVer + '_' + sLast + '_' + lLast + '_' + targetBulanRaw);
+
+    if (typeof cacheGetChunked_ === 'function') {
+      var cachedR = cacheGetChunked_(cacheKey);
+      if (cachedR && cachedR.status === 'success') {
+        return cachedR;
+      }
+    }
     var semMonthKeys = null;
     if (isAllMonths && targetSemester) {
       if (targetSemester.indexOf('ganjil') !== -1) {
@@ -1056,11 +1073,15 @@ function getStudentMonthlyRecap(bulan, guru, kelas, semester) {
       return a.namaSiswa.localeCompare(b.namaSiswa, 'id', { sensitivity: 'base' });
     });
 
-    return {
+    var resRecap = {
       status: 'success',
       data: students,
       total: students.length
     };
+    if (typeof cachePutChunked_ === 'function') {
+      cachePutChunked_(cacheKey, resRecap, 600);
+    }
+    return resRecap;
   } catch (err) {
     Logger.log('Error getStudentMonthlyRecap: ' + err.toString());
     return { status: 'error', message: err.toString(), data: [], total: 0 };

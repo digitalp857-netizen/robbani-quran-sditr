@@ -176,6 +176,8 @@
         }
     }
 
+    var activeQARenderToken = 0;
+
     function renderQAStudentsTableRows(students) {
         var tbody = document.getElementById('tableQABody');
         var badgeCount = document.getElementById('qaSiswaCountBadge');
@@ -190,8 +192,13 @@
 
         if (badgeCount) badgeCount.innerText = students.length + ' Siswa';
 
-        var html = '';
-        students.forEach(function (s, idx) {
+        activeQARenderToken++;
+        var currentToken = activeQARenderToken;
+
+        var CHUNK_SIZE = 20;
+        var total = students.length;
+
+        var buildQARowHtml = function (s, idx) {
             var rawScores = s.scores || {};
             var sc = {
                 ind1: (rawScores.ind1 !== undefined && rawScores.ind1 !== null && rawScores.ind1 !== '') ? parseInt(rawScores.ind1, 10) : 1,
@@ -203,7 +210,7 @@
 
             var totalSkor = sc.ind1 + sc.ind2 + sc.ind3 + sc.ind4 + sc.ind5;
 
-            html += '<tr class="border-b border-gray-100 hover:bg-slate-50 block md:table-row p-3.5 md:p-0 mb-3 md:mb-0 bg-white rounded-2xl md:rounded-none card-shadow md:shadow-none border border-gray-100 md:border-b" data-siswa-id="' + s.idSiswa + '" data-siswa-nama="' + s.namaSiswa + '" data-siswa-kelas="' + (s.kelas || '') + '">' +
+            return '<tr class="border-b border-gray-100 hover:bg-slate-50 block md:table-row p-3.5 md:p-0 mb-3 md:mb-0 bg-white rounded-2xl md:rounded-none card-shadow md:shadow-none border border-gray-100 md:border-b" data-siswa-id="' + s.idSiswa + '" data-siswa-nama="' + s.namaSiswa + '" data-siswa-kelas="' + (s.kelas || '') + '">' +
                 '<td class="p-3 text-center font-bold text-gray-500 hidden md:table-cell">' + (idx + 1) + '</td>' +
                 '<td class="p-2.5 md:p-3 font-bold text-gray-900 block md:table-cell">' +
                 '<div class="flex flex-wrap items-center justify-between md:justify-start gap-1.5">' +
@@ -283,9 +290,49 @@
                 '</div>' +
                 '</td>' +
                 '</tr>';
-        });
+        };
 
-        tbody.innerHTML = html;
+        if (total <= CHUNK_SIZE) {
+            var fullHtml = '';
+            for (var i = 0; i < total; i++) {
+                fullHtml += buildQARowHtml(students[i], i);
+            }
+            tbody.innerHTML = fullHtml;
+            return;
+        }
+
+        // Render batch pertama langsung
+        var firstBatchHtml = '';
+        for (var f = 0; f < CHUNK_SIZE; f++) {
+            firstBatchHtml += buildQARowHtml(students[f], f);
+        }
+        tbody.innerHTML = firstBatchHtml;
+
+        // Render sisa baris secara bertahap via requestAnimationFrame
+        var currentIdx = CHUNK_SIZE;
+        var renderNextQAChunk = function () {
+            if (activeQARenderToken !== currentToken) return;
+            var end = Math.min(currentIdx + CHUNK_SIZE, total);
+            var chunkHtml = '';
+            for (var c = currentIdx; c < end; c++) {
+                chunkHtml += buildQARowHtml(students[c], c);
+            }
+            tbody.insertAdjacentHTML('beforeend', chunkHtml);
+            currentIdx = end;
+            if (currentIdx < total) {
+                if (typeof window.requestAnimationFrame === 'function') {
+                    window.requestAnimationFrame(renderNextQAChunk);
+                } else {
+                    setTimeout(renderNextQAChunk, 16);
+                }
+            }
+        };
+
+        if (typeof window.requestAnimationFrame === 'function') {
+            window.requestAnimationFrame(renderNextQAChunk);
+        } else {
+            setTimeout(renderNextQAChunk, 16);
+        }
     }
 
     function getScoreColorClass(val) {

@@ -192,6 +192,96 @@ function invalidateDataCaches() {
 }
 
 /**
+ * Menghasilkan kunci cache yang aman (< 200 karakter) menggunakan hash dual-FNV1a cepat
+ */
+function buildSafeCacheKey_(prefix, parts) {
+  var raw = String(prefix || 'K_') + (Array.isArray(parts) ? parts.join('|') : String(parts || ''));
+  if (raw.length <= 180) return raw;
+  var h1 = 2166136261;
+  var h2 = 2166136261;
+  for (var i = 0; i < raw.length; i++) {
+    var c = raw.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 16777619);
+    h2 ^= (c ^ (i & 255));
+    h2 = Math.imul(h2, 16777619);
+  }
+  var hex = ((h1 >>> 0).toString(36)) + '_' + ((h2 >>> 0).toString(36));
+  return String(prefix || 'K_').substring(0, 32) + hex + '_' + raw.length;
+}
+
+/**
+ * Menyimpan objek ke CacheService dengan pemecahan chunk otomatis jika ukuran > 85 KB
+ */
+function cachePutChunked_(key, dataObj, ttlSec) {
+  try {
+    var cache = CacheService.getScriptCache();
+    if (!cache || !key || dataObj === undefined) return false;
+    var jsonStr = JSON.stringify(dataObj);
+    var ttl = parseInt(ttlSec, 10) || 600;
+    var CHUNK_SIZE = 85000;
+
+    if (jsonStr.length <= CHUNK_SIZE) {
+      cache.put(key, jsonStr, ttl);
+      return true;
+    }
+
+    var totalChunks = Math.ceil(jsonStr.length / CHUNK_SIZE);
+    if (totalChunks > 20) return false; // Guard batas wajar (~1.7 MB)
+
+    var batch = {};
+    batch[key] = JSON.stringify({ __chunked: true, count: totalChunks });
+    for (var i = 0; i < totalChunks; i++) {
+      batch[key + '_c' + i] = jsonStr.substr(i * CHUNK_SIZE, CHUNK_SIZE);
+    }
+    if (typeof cache.putAll === 'function') {
+      cache.putAll(batch, ttl);
+    } else {
+      for (var k in batch) {
+        if (batch.hasOwnProperty(k)) cache.put(k, batch[k], ttl);
+      }
+    }
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+/**
+ * Membaca objek dari CacheService (mendukung mode single maupun chunked)
+ */
+function cacheGetChunked_(key) {
+  try {
+    var cache = CacheService.getScriptCache();
+    if (!cache || !key) return null;
+    var raw = cache.get(key);
+    if (!raw) return null;
+    var parsed = JSON.parse(raw);
+    if (!parsed || parsed.__chunked !== true || !parsed.count) {
+      return parsed;
+    }
+    var count = parseInt(parsed.count, 10) || 0;
+    if (count <= 0) return null;
+
+    var chunkKeys = [];
+    for (var i = 0; i < count; i++) {
+      chunkKeys.push(key + '_c' + i);
+    }
+    var chunkMap = (typeof cache.getAll === 'function') ? cache.getAll(chunkKeys) : null;
+    var fullStr = '';
+    for (var j = 0; j < count; j++) {
+      var ck = chunkKeys[j];
+      var part = chunkMap ? chunkMap[ck] : cache.get(ck);
+      if (typeof part !== 'string') return null;
+      fullStr += part;
+    }
+    return JSON.parse(fullStr);
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
  * 3. INISIALISASI DATA AWAL UNTUK FRONTEND (DYNAMIC, CACHED & FUTURE-PROOF)
  * Mengambil data guru, kelas, bulan, surah, pengaturan, dan akun login.
  */
@@ -335,18 +425,9 @@ function getInitialData() {
     var rowFp = 'r' + (sGuruTmp ? sGuruTmp.getLastRow() : 0) + '_' + (sKelasTmp ? sKelasTmp.getLastRow() : 0) + '_' + (sUserTmp ? sUserTmp.getLastRow() : 0) + '_' + (sSiswaTmp ? sSiswaTmp.getLastRow() : 0);
 
     var cacheVer = getAppCacheVersion();
-    var cacheKey = 'INIT_DATA_V2_' + cacheVer + '_' + rowFp;
-    var cache = CacheService.getScriptCache();
-    var cachedJson = cache.get(cacheKey);
-    var baseData = null;
-    if (cachedJson) {
-      try {
-        baseData = JSON.parse(cachedJson);
-        if (baseData && !baseData.guruKelasMap) baseData = null;
-      } catch (ce) {
-        baseData = null;
-      }
-    }
+    var cacheKey = buildSafeCacheKey_('INIT_V3_', [cacheVer, rowFp]);
+    var baseData = cacheGetChunked_(cacheKey);
+    if (baseData && !baseData.guruKelasMap) baseData = null;
 
     if (!baseData) {
       // Pastikan database sinkron saat pertama kali diakses
@@ -435,12 +516,7 @@ function getInitialData() {
         raportTargets: raportTargetsRes.targets || {}
       };
 
-      try {
-        var strToCache = JSON.stringify(baseData);
-        if (strToCache.length < 95000) {
-          cache.put(cacheKey, strToCache, 1800); // Cache 30 menit
-        }
-      } catch (ePut) {}
+      cachePutChunked_(cacheKey, baseData, 1800); // Cache 30 menit (Chunked)
     }
 
     // D. Penentuan Bulan Default Secara Dinamis (Zona Waktu Asia/Jakarta)
@@ -457,6 +533,7 @@ function getInitialData() {
 
     return {
       status: 'success',
+      cacheVer: cacheVer,
       guru: baseData.guru || [],
       kelas: baseData.kelas || [],
       guruKelasMap: baseData.guruKelasMap || {},
@@ -1293,7 +1370,15 @@ function getAdminSiswaPagination(filterKelas, search, page, pageSize, authToken)
     var fKelas = String(filterKelas || '').trim().toLowerCase();
     var q = String(search || '').trim().toLowerCase();
 
-    var sData = sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, 6).getDisplayValues();
+    var sLast = sheetSiswa.getLastRow();
+    var cacheVer = getAppCacheVersion();
+    var cacheKey = buildSafeCacheKey_('ADM_SISWA_P_', [cacheVer, sLast, fKelas, q, p, ps]);
+    var cachedRes = cacheGetChunked_(cacheKey);
+    if (cachedRes && cachedRes.status === 'success') {
+      return cachedRes;
+    }
+
+    var sData = sheetSiswa.getRange(2, 1, sLast - 1, 6).getDisplayValues();
     var filtered = [];
 
     for (var i = 0; i < sData.length; i++) {
@@ -1338,13 +1423,15 @@ function getAdminSiswaPagination(filterKelas, search, page, pageSize, authToken)
     var startIdx = (p - 1) * ps;
     var slice = filtered.slice(startIdx, startIdx + ps);
 
-    return {
+    var resAdminSiswa = {
       status: 'success',
       data: slice,
       total: total,
       totalPages: totalPages,
       currentPage: p
     };
+    cachePutChunked_(cacheKey, resAdminSiswa, 300);
+    return resAdminSiswa;
   } catch (err) {
     return { status: 'error', message: err.toString(), data: [], total: 0, totalPages: 1, currentPage: 1 };
   }

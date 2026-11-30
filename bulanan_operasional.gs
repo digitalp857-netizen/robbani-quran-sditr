@@ -22,6 +22,20 @@ function getKelompokBelajarData(idGuru, idKelas, authToken) {
     var sheetSiswa = getSheetFromDict(sheetDict, ['Data_Siswa', 'Data Siswa', 'Data_siswa', 'Siswa']);
     var sheetGuru = getSheetFromDict(sheetDict, ['Data_Guru', 'Data Guru', 'Data_guru', 'Guru']);
 
+    var sLast = sheetSiswa ? sheetSiswa.getLastRow() : 0;
+    var gLast = sheetGuru ? sheetGuru.getLastRow() : 0;
+    var cacheVer = (typeof getAppCacheVersion === 'function') ? getAppCacheVersion() : '1';
+    var cacheKey = (typeof buildSafeCacheKey_ === 'function')
+      ? buildSafeCacheKey_('KELOMPOK_', [cacheVer, sLast, gLast, idGuru, idKelas])
+      : ('KELOMPOK_' + cacheVer + '_' + sLast + '_' + idGuru + '_' + idKelas);
+
+    if (typeof cacheGetChunked_ === 'function') {
+      var cachedK = cacheGetChunked_(cacheKey);
+      if (cachedK && cachedK.status === 'success') {
+        return cachedK;
+      }
+    }
+
     var guruMap = {};
     var guruLookup = {};
 
@@ -140,12 +154,16 @@ function getKelompokBelajarData(idGuru, idKelas, authToken) {
       return a.namaSiswa.localeCompare(b.namaSiswa, 'id', { sensitivity: 'base' });
     });
 
-    return {
+    var resKelompok = {
       status: 'success',
       members: members,
       candidates: candidates,
       totalMembers: members.length
     };
+    if (typeof cachePutChunked_ === 'function') {
+      cachePutChunked_(cacheKey, resKelompok, 600);
+    }
+    return resKelompok;
   } catch (err) {
     Logger.log('Error getKelompokBelajarData: ' + err.toString());
     return { status: 'error', message: err.toString(), members: [], candidates: [], totalMembers: 0 };
@@ -541,6 +559,22 @@ function getQAStudentsData(idGuru, idKelas, bulan, authToken) {
       return { status: 'success', students: [], total: 0, masterIndikator: masterIndikator };
     }
 
+    var sLast = sheetSiswa ? sheetSiswa.getLastRow() : 0;
+    var gLast = sheetGuru ? sheetGuru.getLastRow() : 0;
+    var qLast = sheetQA ? sheetQA.getLastRow() : 0;
+
+    var cacheVer = (typeof getAppCacheVersion === 'function') ? getAppCacheVersion() : '1';
+    var cacheKey = (typeof buildSafeCacheKey_ === 'function')
+      ? buildSafeCacheKey_('QA_DATA_', [cacheVer, sLast, gLast, qLast, idGuru, idKelas, bulan])
+      : ('QA_DATA_' + cacheVer + '_' + sLast + '_' + qLast + '_' + idGuru + '_' + idKelas + '_' + bulan);
+
+    if (typeof cacheGetChunked_ === 'function') {
+      var cachedQ = cacheGetChunked_(cacheKey);
+      if (cachedQ && cachedQ.status === 'success') {
+        return cachedQ;
+      }
+    }
+
     var guruLookup = {};
     var guruMap = {};
     if (sheetGuru && sheetGuru.getLastRow() > 1) {
@@ -705,13 +739,17 @@ function getQAStudentsData(idGuru, idKelas, bulan, authToken) {
       return a.namaSiswa.localeCompare(b.namaSiswa, 'id', { sensitivity: 'base' });
     });
 
-    return {
+    var resQA = {
       status: 'success',
       students: students,
       total: students.length,
       bulan: targetBulanRaw,
       masterIndikator: masterIndikator
     };
+    if (typeof cachePutChunked_ === 'function') {
+      cachePutChunked_(cacheKey, resQA, 600);
+    }
+    return resQA;
   } catch (err) {
     Logger.log('Error getQAStudentsData: ' + err.toString());
     return { status: 'error', message: err.toString(), students: [], total: 0, masterIndikator: getMasterIndikatorQA() };

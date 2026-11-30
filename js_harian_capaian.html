@@ -303,53 +303,54 @@
         var idGuru = getOperationalDailyGuruId();
 
         if (typeof google !== 'undefined' && google.script && google.script.run) {
-            google.script.run
+            var handleLastCapaianResult = function (combinedLast) {
+                if (!box) return;
+                if (combinedLast && (combinedLast.wafa !== '-' || combinedLast.tahfidz !== '-' || combinedLast.tanggal)) {
+                    var safeLastJson = JSON.stringify(combinedLast).replace(/'/g, "&#39;");
+                    box.innerHTML = '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
+                        '<div><i class="fa-solid fa-clock-rotate-left text-emerald-600 mr-1.5"></i><strong>Setoran Terakhir (' + (combinedLast.tanggal || '-') + '):</strong> Wafa: <span class="font-bold text-emerald-800">' + combinedLast.wafa + '</span> &bull; Tahfidz: <span class="font-bold text-emerald-800">' + combinedLast.tahfidz + '</span></div>' +
+                        '<button type="button" onclick=\'applyLanjutanCapaianAuto(' + safeLastJson + ')\' class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] px-3 py-1 rounded-lg transition active:scale-95 shadow-2xs shrink-0 cursor-pointer flex items-center gap-1"><i class="fa-solid fa-play text-[9px]"></i> Gunakan Lanjutan</button>' +
+                        '</div>';
+                    box.classList.remove('hidden');
+                    applyDefaultJilidAndSurahFromLast(combinedLast);
+                } else {
+                    box.innerHTML = '<div class="text-gray-500">Belum ada riwayat setoran sebelumnya untuk <strong>' + selName + '</strong>.</div>';
+                    box.classList.remove('hidden');
+                }
+            };
+
+            var runner = google.script.run
                 .withSuccessHandler(function (res) {
                     if (!box) return;
-                    if (res && res.status === 'success' && res.data) {
-                        var matched = res.data.filter(function (r) { return r.idSiswa === targetSiswaId; });
-                        if (matched.length > 0) {
-                            var combinedLast = {
-                                tanggal: matched[0].tanggal,
-                                wafa: '-',
-                                wafaJilid: '',
-                                wafaHalaman: '',
-                                nilaiWafa: 'B',
-                                tahfidz: '-',
-                                tahfidzJuz: 'Juz 30',
-                                tahfidzSurah: '',
-                                tahfidzAyat: '',
-                                nilaiTahfidz: 'B'
-                            };
-
-                            for (var i = 0; i < matched.length; i++) {
-                                var rec = matched[i];
-                                if (combinedLast.wafa === '-' && rec.wafa && rec.wafa !== '-') {
-                                    combinedLast.wafa = rec.wafa;
-                                    combinedLast.wafaJilid = rec.wafaJilid;
-                                    combinedLast.wafaHalaman = rec.wafaHalaman;
-                                    combinedLast.nilaiWafa = rec.nilaiWafa || 'B';
+                    if (res && res.status === 'success') {
+                        if (res.data && !Array.isArray(res.data)) {
+                            // Respons format cepat langsung dari getLastCapaianBySiswa
+                            handleLastCapaianResult(res.data);
+                        } else if (Array.isArray(res.data)) {
+                            // Fallback format array pagination
+                            var matched = res.data.filter(function (r) { return r.idSiswa === targetSiswaId; });
+                            if (matched.length > 0) {
+                                var cLast = {
+                                    tanggal: matched[0].tanggal,
+                                    wafa: '-', wafaJilid: '', wafaHalaman: '', nilaiWafa: 'B',
+                                    tahfidz: '-', tahfidzJuz: 'Juz 30', tahfidzSurah: '', tahfidzAyat: '', nilaiTahfidz: 'B'
+                                };
+                                for (var i = 0; i < matched.length; i++) {
+                                    var rec = matched[i];
+                                    if (cLast.wafa === '-' && rec.wafa && rec.wafa !== '-') {
+                                        cLast.wafa = rec.wafa; cLast.wafaJilid = rec.wafaJilid; cLast.wafaHalaman = rec.wafaHalaman; cLast.nilaiWafa = rec.nilaiWafa || 'B';
+                                    }
+                                    if (cLast.tahfidz === '-' && rec.tahfidz && rec.tahfidz !== '-') {
+                                        cLast.tahfidz = rec.tahfidz; cLast.tahfidzJuz = rec.tahfidzJuz || 'Juz 30'; cLast.tahfidzSurah = rec.tahfidzSurah; cLast.tahfidzAyat = rec.tahfidzAyat; cLast.nilaiTahfidz = rec.nilaiTahfidz || 'B';
+                                    }
+                                    if (cLast.wafa !== '-' && cLast.tahfidz !== '-') break;
                                 }
-                                if (combinedLast.tahfidz === '-' && rec.tahfidz && rec.tahfidz !== '-') {
-                                    combinedLast.tahfidz = rec.tahfidz;
-                                    combinedLast.tahfidzJuz = rec.tahfidzJuz || 'Juz 30';
-                                    combinedLast.tahfidzSurah = rec.tahfidzSurah;
-                                    combinedLast.tahfidzAyat = rec.tahfidzAyat;
-                                    combinedLast.nilaiTahfidz = rec.nilaiTahfidz || 'B';
-                                }
-                                if (combinedLast.wafa !== '-' && combinedLast.tahfidz !== '-') break;
+                                handleLastCapaianResult(cLast);
+                            } else {
+                                handleLastCapaianResult(null);
                             }
-
-                            var safeLastJson = JSON.stringify(combinedLast).replace(/'/g, "&#39;");
-                            box.innerHTML = '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
-                                '<div><i class="fa-solid fa-clock-rotate-left text-emerald-600 mr-1.5"></i><strong>Setoran Terakhir (' + combinedLast.tanggal + '):</strong> Wafa: <span class="font-bold text-emerald-800">' + combinedLast.wafa + '</span> &bull; Tahfidz: <span class="font-bold text-emerald-800">' + combinedLast.tahfidz + '</span></div>' +
-                                '<button type="button" onclick=\'applyLanjutanCapaianAuto(' + safeLastJson + ')\' class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] px-3 py-1 rounded-lg transition active:scale-95 shadow-2xs shrink-0 cursor-pointer flex items-center gap-1"><i class="fa-solid fa-play text-[9px]"></i> Gunakan Lanjutan</button>' +
-                                '</div>';
-                            box.classList.remove('hidden');
-                            applyDefaultJilidAndSurahFromLast(combinedLast);
                         } else {
-                            box.innerHTML = '<div class="text-gray-500">Belum ada riwayat setoran sebelumnya untuk <strong>' + selName + '</strong>.</div>';
-                            box.classList.remove('hidden');
+                            handleLastCapaianResult(null);
                         }
                     } else {
                         box.classList.add('hidden');
@@ -357,8 +358,13 @@
                 })
                 .withFailureHandler(function (err) {
                     if (box) box.innerHTML = '<div class="text-gray-400">Riwayat setoran standby.</div>';
-                })
-                .getCapaianPagination(1, 200, kelasAktif, targetSiswaId, '', '', idGuru, '', getAuthToken());
+                });
+
+            if (typeof runner.getLastCapaianBySiswa === 'function') {
+                runner.getLastCapaianBySiswa(targetSiswaId, getAuthToken());
+            } else {
+                runner.getCapaianPagination(1, 200, kelasAktif, targetSiswaId, '', '', idGuru, '', getAuthToken());
+            }
         }
     }
 

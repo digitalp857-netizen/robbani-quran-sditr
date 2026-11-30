@@ -143,6 +143,101 @@ function updateCapaian(payload, authToken) {
   }
 }
 
+/**
+ * Endpoint ultra-ringan untuk mengambil capaian setoran terakhir 1 siswa (Wafa & Tahfidz)
+ * Menggantikan pemindaian berat pagination 200 baris saat dropdown siswa berubah.
+ */
+function getLastCapaianBySiswa(idSiswa, authToken) {
+  try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { data: null });
+    var targetSiswaId = String(idSiswa || '').trim();
+    if (!targetSiswaId) return { status: 'error', message: 'ID Siswa tidak valid.', data: null };
+
+    if (typeof findSheetFlexibleHarian !== 'function') {
+      return { status: 'error', message: 'Helper backend belum siap.', data: null };
+    }
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheetCapaian = findSheetFlexibleHarian(ss, ['Capaian', 'Data_Capaian', 'Capaian_Siswa']);
+    if (!sheetCapaian || sheetCapaian.getLastRow() <= 1) {
+      return { status: 'success', data: null };
+    }
+
+    var cLast = sheetCapaian.getLastRow();
+    var cacheVer = (typeof getAppCacheVersion === 'function') ? getAppCacheVersion() : '1';
+    var cacheKey = (typeof buildSafeCacheKey_ === 'function')
+      ? buildSafeCacheKey_('LST_CAP_', [cacheVer, cLast, targetSiswaId])
+      : ('LST_CAP_' + cacheVer + '_' + cLast + '_' + targetSiswaId);
+
+    if (typeof cacheGetChunked_ === 'function') {
+      var cached = cacheGetChunked_(cacheKey);
+      if (cached && cached.status === 'success') return cached;
+    }
+
+    var cData = sheetCapaian.getRange(2, 1, cLast - 1, 12).getDisplayValues();
+    var combinedLast = {
+      tanggal: '',
+      wafa: '-',
+      wafaJilid: '',
+      wafaHalaman: '',
+      nilaiWafa: 'B',
+      tahfidz: '-',
+      tahfidzJuz: 'Juz 30',
+      tahfidzSurah: '',
+      tahfidzAyat: '',
+      nilaiTahfidz: 'B'
+    };
+    var foundAny = false;
+
+    // Scan mundur dari baris terbawah untuk efisiensi instan
+    for (var i = cData.length - 1; i >= 0; i--) {
+      var row = cData[i];
+      var sId = String(row[2] || '').trim();
+      if (sId !== targetSiswaId) continue;
+
+      foundAny = true;
+      if (!combinedLast.tanggal) {
+        combinedLast.tanggal = String(row[1] || '').trim();
+      }
+
+      var wJilid = String(row[3] || '').trim();
+      var wHal = String(row[4] || '').trim();
+      if (combinedLast.wafa === '-' && wJilid && wJilid !== '-') {
+        combinedLast.wafa = wJilid + (wHal ? ' Hal. ' + wHal : '');
+        combinedLast.wafaJilid = wJilid;
+        combinedLast.wafaHalaman = wHal;
+        combinedLast.nilaiWafa = row[9] || 'B';
+      }
+
+      var tJuz = String(row[5] || '').trim();
+      var tSurah = String(row[6] || '').trim();
+      var tAyat = String(row[7] || '').trim();
+      if (combinedLast.tahfidz === '-' && tSurah && tSurah !== '-') {
+        combinedLast.tahfidz = tSurah + (tAyat ? ' (' + tAyat + ')' : '');
+        combinedLast.tahfidzJuz = tJuz || 'Juz 30';
+        combinedLast.tahfidzSurah = tSurah;
+        combinedLast.tahfidzAyat = tAyat;
+        combinedLast.nilaiTahfidz = row[10] || 'B';
+      }
+
+      if (combinedLast.wafa !== '-' && combinedLast.tahfidz !== '-') break;
+    }
+
+    var resObj = {
+      status: 'success',
+      data: foundAny ? combinedLast : null
+    };
+
+    if (typeof cachePutChunked_ === 'function') {
+      cachePutChunked_(cacheKey, resObj, 600);
+    }
+    return resObj;
+  } catch (err) {
+    return { status: 'error', message: err.toString(), data: null };
+  }
+}
+
 function getCapaianPagination(page, limit, filterKelas, filterNama, filterTanggal, filterBulan, idGuru, filterTanggalSelesai, authToken) {
   try {
     var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
@@ -163,6 +258,21 @@ function getCapaianPagination(page, limit, filterKelas, filterNama, filterTangga
 
     if (!sheetCapaian || sheetCapaian.getLastRow() <= 1) {
       return { status: 'success', data: [], total: 0 };
+    }
+
+    var cLast = sheetCapaian.getLastRow();
+    var p = parseInt(page, 10) || 1;
+    var l = parseInt(limit, 10) || 15;
+    var cacheVer = (typeof getAppCacheVersion === 'function') ? getAppCacheVersion() : '1';
+    var cacheKey = (typeof buildSafeCacheKey_ === 'function')
+      ? buildSafeCacheKey_('CAPAIAN_P_', [cacheVer, cLast, p, l, filterKelas, filterNama, filterTanggal, filterBulan, idGuru, filterTanggalSelesai])
+      : ('CAPAIAN_P_' + cacheVer + '_' + cLast + '_' + p + '_' + l + '_' + filterKelas);
+
+    if (typeof cacheGetChunked_ === 'function') {
+      var cachedP = cacheGetChunked_(cacheKey);
+      if (cachedP && cachedP.status === 'success') {
+        return cachedP;
+      }
     }
 
     var lookupMap = getTeacherLookupMapHarian(ss);
@@ -268,7 +378,11 @@ function getCapaianPagination(page, limit, filterKelas, filterNama, filterTangga
     var start = (p - 1) * l;
     var paged = filtered.slice(start, start + l);
 
-    return { status: 'success', data: paged, total: filtered.length };
+    var resCapaian = { status: 'success', data: paged, total: filtered.length };
+    if (typeof cachePutChunked_ === 'function') {
+      cachePutChunked_(cacheKey, resCapaian, 300);
+    }
+    return resCapaian;
   } catch (err) {
     return { status: 'error', message: err.toString(), data: [], total: 0 };
   }

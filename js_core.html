@@ -63,6 +63,34 @@
         return false;
     }
 
+    /**
+     * Helper universal untuk memuat library SheetJS (XLSX) secara lazy & on-demand
+     */
+    function ensureXlsxLoaded(callback) {
+        if (typeof XLSX !== 'undefined') {
+            if (callback) callback();
+            return;
+        }
+        var existingScript = document.getElementById('sheetjs-script');
+        if (!existingScript) {
+            var s = document.createElement('script');
+            s.id = 'sheetjs-script';
+            s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+            s.onload = function () {
+                if (callback) callback();
+            };
+            s.onerror = function () {
+                if (typeof showToast === 'function') showToast('Gagal memuat library Excel dari server CDN.', 'error');
+            };
+            document.head.appendChild(s);
+        } else {
+            existingScript.addEventListener('load', function () {
+                if (callback) callback();
+            });
+        }
+    }
+    window.ensureXlsxLoaded = ensureXlsxLoaded;
+
     // 2. STATE DATA MASTER DARI SERVER
     var initialData = {
         guru: [],

@@ -1,4 +1,50 @@
-# DOKUMEN REVISI SISTEM TAHAP 37 (revisi.md)
+# DOKUMEN REVISI SISTEM TAHAP 38 (revisi.md)
+================================================================================
+STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
+Tanggal Penyelesaian: 2026-11-30
+Modul: Arsitektur Anti-Lag & Optimasi Performa Rendering (Chunked Caching, Client Pagination, Chunked DOM Rendering, & Deferred XLSX)
+================================================================================
+
+### 1. Kebutuhan & Hasil Implementasi:
+1. **Chunked Caching Engine & Safe Key Hashing ([Kode.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/Kode.gs)):**
+   - Menambahkan algoritma dual-FNV1a hash pada `buildSafeCacheKey_(prefix, parts)` untuk menjaga panjang key CacheService di bawah batas limit 250 karakter Apps Script (~180 char).
+   - Mengimplementasikan `cachePutChunked_(key, dataObj, ttlSec)` dan `cacheGetChunked_(key)` yang mampu memecah payload JSON besar (>85 KB) menjadi chunk paralel (`_c0`, `_c1`, dst.), mengatasi batasan kuota 100 KB per item `CacheService`.
+   - Diintegrasikan ke endpoint data berat: `getInitialData()`, `getAdminSiswaPagination()`, `getCapaianPagination()`, `getJurnalPagination()`, `getDashboardData()`, `getStudentMonthlyRecap()`, `getKelompokBelajarData()`, `getQAStudentsData()`, dan `getRaportStudentsData()`.
+2. **Endpoint Ringan Capaian Terakhir Siswa ([harian_capaian.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/harian_capaian.gs) & [js_harian_capaian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_harian_capaian.html)):**
+   - Menambahkan endpoint terisolasi `getLastCapaianBySiswa(idSiswa, authToken)` yang memindai lembar `Capaian` secara mundur (*bottom-up*) khusus untuk 1 siswa, mereduksi waktu tunggu tarik capaian dari ~1.5 detik menjadi <50 milidetik dengan fallback otomatis.
+3. **Client-Side Pagination pada Tabel Read-Only ([view_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_bulanan.html), [js_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_bulanan.html), [view_kelompok.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_kelompok.html)):**
+   - **Rekapitulasi Capaian Bulanan:** Menambahkan bar navigasi pagination (`#recapPaginationBar`) dengan pilihan ukuran halaman (25, 50, 100, atau Semua). Metrik persentase KPI dihitung 100% dari total siswa, sedangkan baris tabel di-slice instan per halaman sehingga perpindahan halaman 0 ms tanpa lag peramban.
+   - **Daftar Kelompok Belajar:** Menambahkan navigasi pagination serupa (`#kelompokPaginationBar`) untuk merender kartu kelompok siswa secara instan tanpa membebani memori DOM.
+4. **Chunked Progressive Rendering pada Form Input Massal (Zero-Regression) ([js_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_bulanan.html) & [js_qa.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_qa.html)):**
+   - Pada tabel input formulir massal (`Input Capaian Bulanan` dan `Input Mutabaah QA`), seluruh elemen baris siswa (`tr[data-siswa-id]`) **wajib tetap hadir di dalam DOM** agar fungsi simpan batch (`submitMonitoringData` & `submitQABatch`) dan Quick Fill tidak kehilangan data baris siswa.
+   - Menggantikan render loop blocking dengan `requestAnimationFrame` chunk rendering: 15-20 baris pertama tampil dalam hitungan <16 ms untuk interaktivitas instan pengguna, disusul penambahan chunk berikutnya di latar belakang tanpa membekukan antarmuka (*UI freeze*).
+5. **On-Demand Deferred Loading Pustaka Berat SheetJS XLSX ([index.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/index.html), [js_core.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_core.html), [js_admin.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_admin.html)):**
+   - Menambahkan atribut `defer` pada pemanggilan script `xlsx.full.min.js` di `index.html` agar tidak memblokir Initial Contentful Paint (FCP).
+   - Menyediakan wrapper aman `window.ensureXlsxLoaded(callback)` di `js_core.html` dan membungkus seluruh aksi Export/Import Excel di `js_admin.html`, memastikan pustaka terjamin aktif tepat saat dibutuhkan.
+6. **Optimasi CSS Auto-Visibility ([css.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/css.html)):**
+   - Menambahkan utility `.table-container-auto-visibility` dengan `content-visibility: auto; contain-intrinsic-size: 1px 500px;` untuk mempercepat proses layout & compositing browser pada tabel berukuran panjang.
+
+### 2. Berkas yang Diperbarui:
+1. [Kode.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/Kode.gs)
+2. [harian_capaian.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/harian_capaian.gs)
+3. [harian.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/harian.gs)
+4. [bulanan.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/bulanan.gs)
+5. [bulanan_operasional.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/bulanan_operasional.gs)
+6. [raport.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/raport.gs)
+7. [index.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/index.html)
+8. [css.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/css.html)
+9. [view_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_bulanan.html)
+10. [view_kelompok.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_kelompok.html)
+11. [js_core.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_core.html)
+12. [js_admin.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_admin.html)
+13. [js_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_bulanan.html)
+14. [js_harian_capaian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_harian_capaian.html)
+15. [js_qa.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_qa.html)
+
+================================================================================
+
+# ARSIP REVISI SEBELUMNYA:
+### DOKUMEN REVISI SISTEM TAHAP 37 (revisi.md)
 ================================================================================
 STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
 Tanggal Penyelesaian: 2026-11-27

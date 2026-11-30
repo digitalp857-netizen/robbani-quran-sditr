@@ -996,6 +996,8 @@
         if (row) syncRowWafaDrillButtonState(row);
     }
 
+    var activeInputRenderToken = 0;
+
     function renderStudentInputTable(students) {
         var tbody = document.getElementById('tbodyInputSiswa');
         if (!tbody) return;
@@ -1004,8 +1006,13 @@
             return;
         }
 
-        var html = '';
-        students.forEach(function (s) {
+        activeInputRenderToken++;
+        var currentToken = activeInputRenderToken;
+
+        var CHUNK_SIZE = 15;
+        var total = students.length;
+
+        var buildRowHtml = function (s) {
             var ex = s.existingData || {};
             var wJilid = ex.wafaJilid || 'Jilid 1';
             var wHal = ex.wafaHalaman || '1';
@@ -1032,7 +1039,7 @@
                 ? '<span class="ml-1.5 inline-block bg-slate-100 text-slate-600 border border-slate-200 text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md align-middle">' + sKelasBadgeTxt + '</span>'
                 : '';
 
-            html += '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row p-3.5 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b" data-siswa-id="' + s.idSiswa + '" data-siswa-nama="' + s.namaSiswa + '" data-siswa-kelas="' + sKelasAttr + '">' +
+            return '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row p-3.5 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b" data-siswa-id="' + s.idSiswa + '" data-siswa-nama="' + s.namaSiswa + '" data-siswa-kelas="' + sKelasAttr + '">' +
                 '<td class="p-2.5 sm:p-3 text-left sm:text-center block sm:table-cell">' +
                 '<div class="flex items-center gap-2.5">' +
                 '<input type="checkbox" onchange="updateSelectedStudentBadge()" class="check-student-row w-4 h-4 rounded text-robbaniBlue cursor-pointer shrink-0">' +
@@ -1080,10 +1087,52 @@
                 buildBulananStatusSelectHtml('input-tahfidz-stat', tStat) +
                 '</td>' +
                 '</tr>';
-        });
+        };
 
-        tbody.innerHTML = html;
+        if (total <= CHUNK_SIZE) {
+            var fullHtml = '';
+            for (var i = 0; i < total; i++) {
+                fullHtml += buildRowHtml(students[i]);
+            }
+            tbody.innerHTML = fullHtml;
+            updateSelectedStudentBadge();
+            return;
+        }
+
+        // Render batch pertama langsung agar responsif seketika
+        var firstBatchHtml = '';
+        for (var f = 0; f < CHUNK_SIZE; f++) {
+            firstBatchHtml += buildRowHtml(students[f]);
+        }
+        tbody.innerHTML = firstBatchHtml;
         updateSelectedStudentBadge();
+
+        // Render sisa baris secara bertahap via requestAnimationFrame
+        var currentIdx = CHUNK_SIZE;
+        var renderNextChunk = function () {
+            if (activeInputRenderToken !== currentToken) return;
+            var end = Math.min(currentIdx + CHUNK_SIZE, total);
+            var chunkHtml = '';
+            for (var c = currentIdx; c < end; c++) {
+                chunkHtml += buildRowHtml(students[c]);
+            }
+            tbody.insertAdjacentHTML('beforeend', chunkHtml);
+            currentIdx = end;
+            updateSelectedStudentBadge();
+            if (currentIdx < total) {
+                if (typeof window.requestAnimationFrame === 'function') {
+                    window.requestAnimationFrame(renderNextChunk);
+                } else {
+                    setTimeout(renderNextChunk, 16);
+                }
+            }
+        };
+
+        if (typeof window.requestAnimationFrame === 'function') {
+            window.requestAnimationFrame(renderNextChunk);
+        } else {
+            setTimeout(renderNextChunk, 16);
+        }
     }
 
     function updateSelectedStudentBadge() {
@@ -1475,27 +1524,53 @@
         return (s.indexOf('mencapai') !== -1 || s.indexOf('tercapai') !== -1 || s.indexOf('tuntas') !== -1);
     }
 
-    function renderStudentRecapTable(list) {
+    var currentRecapPage = 1;
+    var currentRecapPageSize = 25;
+    var cachedRecapList = [];
+
+    function onRecapPageSizeChange(val) {
+        currentRecapPageSize = (val === 'all') ? 999999 : (parseInt(val, 10) || 25);
+        currentRecapPage = 1;
+        renderRecapPageRows();
+    }
+
+    function goToRecapPage(page) {
+        currentRecapPage = page;
+        renderRecapPageRows();
+        var tableCard = document.getElementById('tbodyStudentRecap');
+        if (tableCard) tableCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function renderRecapPageRows() {
         var tbody = document.getElementById('tbodyStudentRecap');
+        var pBar = document.getElementById('recapPaginationBar');
+        var pInfo = document.getElementById('recapPageInfo');
+        var tInfo = document.getElementById('recapTotalInfo');
+        var pBtns = document.getElementById('recapPageButtons');
         if (!tbody) return;
 
-        if (!list || list.length === 0) {
+        var list = cachedRecapList || [];
+        var total = list.length;
+        if (total === 0) {
             tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">Tidak ada data rekapitulasi yang sesuai kriteria filter.</td></tr>';
-            updateRecapPercentageCards(0, 0, 0);
+            if (pBar) pBar.classList.add('hidden');
             return;
         }
 
-        var wafaReach = 0;
-        var tahfidzReach = 0;
-        var total = list.length;
+        var pageSize = currentRecapPageSize;
+        var totalPages = Math.ceil(total / pageSize);
+        if (currentRecapPage > totalPages) currentRecapPage = totalPages;
+        if (currentRecapPage < 1) currentRecapPage = 1;
+
+        var startIdx = (currentRecapPage - 1) * pageSize;
+        var endIdx = Math.min(startIdx + pageSize, total);
+        var pageSlice = (pageSize >= total) ? list : list.slice(startIdx, endIdx);
 
         var html = '';
-        list.forEach(function (s, idx) {
+        pageSlice.forEach(function (s, relIdx) {
+            var globalIdx = startIdx + relIdx;
             var isWReach = checkTargetReachedFlexible(s.wafaStatus);
             var isTReach = checkTargetReachedFlexible(s.tahfidzStatus);
-
-            if (isWReach) wafaReach++;
-            if (isTReach) tahfidzReach++;
 
             var badgeW = isWReach
                 ? '<span class="bg-green-100 text-green-800 text-[10px] font-bold px-2 py-0.5 rounded-full">Mencapai</span>'
@@ -1506,7 +1581,7 @@
                 : '<span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">Belum</span>';
 
             html += '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row print:table-row p-3.5 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b">' +
-                '<td class="p-2 text-center text-gray-500 hidden sm:table-cell font-bold">' + (idx + 1) + '</td>' +
+                '<td class="p-2 text-center text-gray-500 hidden sm:table-cell font-bold">' + (globalIdx + 1) + '</td>' +
                 '<td class="p-2.5 sm:p-2 font-bold text-gray-900 block sm:table-cell">' + (s.namaSiswa || '-') + '</td>' +
                 '<td class="p-2 text-center text-gray-700 hidden sm:table-cell font-semibold">' + (s.namaKelas || '-') + '</td>' +
                 '<td class="p-2.5 sm:p-2 text-gray-600 block sm:table-cell text-xs">' + (s.namaGuru || '-') + '</td>' +
@@ -1519,7 +1594,59 @@
         });
 
         tbody.innerHTML = html;
+
+        if (pBar) {
+            pBar.classList.remove('hidden');
+            if (pInfo) pInfo.innerText = (startIdx + 1) + '-' + endIdx;
+            if (tInfo) tInfo.innerText = total;
+
+            if (pBtns) {
+                if (totalPages <= 1) {
+                    pBtns.innerHTML = '';
+                } else {
+                    var btnHtml = '';
+                    btnHtml += '<button type="button" onclick="goToRecapPage(' + (currentRecapPage - 1) + ')" ' + (currentRecapPage <= 1 ? 'disabled class="px-2.5 py-1 text-gray-300 font-semibold cursor-not-allowed"' : 'class="px-2.5 py-1 text-gray-600 hover:text-robbaniBlue font-bold cursor-pointer"') + '>&laquo; Prev</button>';
+
+                    for (var p = 1; p <= totalPages; p++) {
+                        if (p === 1 || p === totalPages || (p >= currentRecapPage - 1 && p <= currentRecapPage + 1)) {
+                            var isAct = (p === currentRecapPage);
+                            btnHtml += '<button type="button" onclick="goToRecapPage(' + p + ')" class="w-7 h-7 rounded-lg text-xs font-bold transition ' + (isAct ? 'bg-robbaniBlue text-white shadow-xs' : 'text-gray-600 hover:bg-gray-200 cursor-pointer') + '">' + p + '</button>';
+                        } else if (p === currentRecapPage - 2 || p === currentRecapPage + 2) {
+                            btnHtml += '<span class="px-1 text-gray-400">...</span>';
+                        }
+                    }
+
+                    btnHtml += '<button type="button" onclick="goToRecapPage(' + (currentRecapPage + 1) + ')" ' + (currentRecapPage >= totalPages ? 'disabled class="px-2.5 py-1 text-gray-300 font-semibold cursor-not-allowed"' : 'class="px-2.5 py-1 text-gray-600 hover:text-robbaniBlue font-bold cursor-pointer"') + '>Next &raquo;</button>';
+                    pBtns.innerHTML = btnHtml;
+                }
+            }
+        }
+    }
+
+    function renderStudentRecapTable(list) {
+        cachedRecapList = list || [];
+        currentRecapPage = 1;
+
+        if (!list || list.length === 0) {
+            var tbody = document.getElementById('tbodyStudentRecap');
+            var pBar = document.getElementById('recapPaginationBar');
+            if (tbody) tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">Tidak ada data rekapitulasi yang sesuai kriteria filter.</td></tr>';
+            if (pBar) pBar.classList.add('hidden');
+            updateRecapPercentageCards(0, 0, 0);
+            return;
+        }
+
+        // Hitung KPI secara komprehensif dari 100% data siswa riil (bukan hanya halaman aktif)
+        var wafaReach = 0;
+        var tahfidzReach = 0;
+        var total = list.length;
+        list.forEach(function (s) {
+            if (checkTargetReachedFlexible(s.wafaStatus)) wafaReach++;
+            if (checkTargetReachedFlexible(s.tahfidzStatus)) tahfidzReach++;
+        });
         updateRecapPercentageCards(total, wafaReach, tahfidzReach);
+
+        renderRecapPageRows();
     }
 
     function updateRecapPercentageCards(total, wafaReach, tahfidzReach) {

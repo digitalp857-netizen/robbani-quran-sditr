@@ -858,6 +858,21 @@ function getJurnalPagination(page, limit, filterKelas, filterTanggal, idGuru, fi
       return { status: 'success', data: [], total: 0 };
     }
 
+    var jLast = sheet.getLastRow();
+    var p = parseInt(page, 10) || 1;
+    var l = parseInt(limit, 10) || 15;
+    var cacheVer = (typeof getAppCacheVersion === 'function') ? getAppCacheVersion() : '1';
+    var cacheKey = (typeof buildSafeCacheKey_ === 'function')
+      ? buildSafeCacheKey_('JURNAL_P_', [cacheVer, jLast, p, l, filterKelas, filterTanggal, idGuru, filterTanggalSelesai])
+      : ('JURNAL_P_' + cacheVer + '_' + jLast + '_' + p + '_' + l + '_' + filterKelas);
+
+    if (typeof cacheGetChunked_ === 'function') {
+      var cachedJ = cacheGetChunked_(cacheKey);
+      if (cachedJ && cachedJ.status === 'success') {
+        return cachedJ;
+      }
+    }
+
     var lastCol = Math.max(sheet.getLastColumn(), 14);
     var headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
 
@@ -941,7 +956,11 @@ function getJurnalPagination(page, limit, filterKelas, filterTanggal, idGuru, fi
     var start = (p - 1) * l;
     var paged = filtered.slice(start, start + l);
 
-    return { status: 'success', data: paged, total: filtered.length };
+    var resJurnal = { status: 'success', data: paged, total: filtered.length };
+    if (typeof cachePutChunked_ === 'function') {
+      cachePutChunked_(cacheKey, resJurnal, 300);
+    }
+    return resJurnal;
   } catch (err) {
     Logger.log('Error getJurnalPagination: ' + err.toString());
     return { status: 'error', message: err.toString(), data: [], total: 0 };

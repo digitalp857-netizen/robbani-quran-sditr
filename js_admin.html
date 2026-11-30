@@ -1479,30 +1479,32 @@
     }
 
     function downloadTemplateImportSiswa() {
-        if (typeof XLSX === 'undefined') {
-            showToast('Library SheetJS belum siap, silakan coba beberapa saat lagi.', 'error');
-            return;
-        }
-        var wb = XLSX.utils.book_new();
-        var headers = ['Nama Siswa', 'NIS', 'NISN', 'Kelas / Rombel', 'Guru Pengajar (Opsional)'];
-        var sampleRows = [
-            ['Ahmad Barra Kamil', '21220101', '0142345678', '1 A', 'Duratul Hijaziah, S.Sos'],
-            ['Aisyah Aqila Azzahra', '21220102', '0142345679', '3', 'Harist Setiyadi, S.Th.I.'],
-            ['Hamka Zaydan Akhmar', '21220103', '0142345680', '2 A', ''],
-            ['Khalif Aprianda Saputra', '21220104', '0142345681', '1 A', 'Duratul Hijaziah, S.Sos']
-        ];
-        var data = [headers].concat(sampleRows);
-        var ws = XLSX.utils.aoa_to_sheet(data);
-        ws['!cols'] = [
-            { wch: 30 }, // Nama Siswa
-            { wch: 16 }, // NIS
-            { wch: 18 }, // NISN
-            { wch: 18 }, // Kelas
-            { wch: 32 }  // Guru Pengajar
-        ];
-        XLSX.utils.book_append_sheet(wb, ws, 'Template_Siswa');
-        XLSX.writeFile(wb, 'Template_Import_Siswa_SDIT_Robbani_2.xlsx');
-        showToast('Template Excel resmi (.xlsx) berhasil diunduh.', 'success');
+        ensureXlsxLoaded(function () {
+            if (typeof XLSX === 'undefined') {
+                showToast('Library SheetJS belum siap, silakan coba beberapa saat lagi.', 'error');
+                return;
+            }
+            var wb = XLSX.utils.book_new();
+            var headers = ['Nama Siswa', 'NIS', 'NISN', 'Kelas / Rombel', 'Guru Pengajar (Opsional)'];
+            var sampleRows = [
+                ['Ahmad Barra Kamil', '21220101', '0142345678', '1 A', 'Duratul Hijaziah, S.Sos'],
+                ['Aisyah Aqila Azzahra', '21220102', '0142345679', '3', 'Harist Setiyadi, S.Th.I.'],
+                ['Hamka Zaydan Akhmar', '21220103', '0142345680', '2 A', ''],
+                ['Khalif Aprianda Saputra', '21220104', '0142345681', '1 A', 'Duratul Hijaziah, S.Sos']
+            ];
+            var data = [headers].concat(sampleRows);
+            var ws = XLSX.utils.aoa_to_sheet(data);
+            ws['!cols'] = [
+                { wch: 30 }, // Nama Siswa
+                { wch: 16 }, // NIS
+                { wch: 18 }, // NISN
+                { wch: 18 }, // Kelas
+                { wch: 32 }  // Guru Pengajar
+            ];
+            XLSX.utils.book_append_sheet(wb, ws, 'Template_Siswa');
+            XLSX.writeFile(wb, 'Template_Import_Siswa_SDIT_Robbani_2.xlsx');
+            showToast('Template Excel resmi (.xlsx) berhasil diunduh.', 'success');
+        });
     }
 
     function handleExcelFileUpload(input) {
@@ -1515,25 +1517,27 @@
             lblFile.classList.remove('hidden');
         }
 
-        if (typeof XLSX === 'undefined') {
-            showToast('Library Excel belum dimuat.', 'error');
-            return;
-        }
-
-        var reader = new FileReader();
-        reader.onload = function (e) {
-            try {
-                var data = new Uint8Array(e.target.result);
-                var wb = XLSX.read(data, { type: 'array' });
-                var sheetName = wb.SheetNames[0];
-                var ws = wb.Sheets[sheetName];
-                var rawAoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-                processImportRawRows(rawAoa);
-            } catch (err) {
-                showToast('Gagal membaca berkas Excel: ' + err.toString(), 'error');
+        ensureXlsxLoaded(function () {
+            if (typeof XLSX === 'undefined') {
+                showToast('Library Excel belum dimuat.', 'error');
+                return;
             }
-        };
-        reader.readAsArrayBuffer(file);
+
+            var reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    var data = new Uint8Array(e.target.result);
+                    var wb = XLSX.read(data, { type: 'array' });
+                    var sheetName = wb.SheetNames[0];
+                    var ws = wb.Sheets[sheetName];
+                    var rawAoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+                    processImportRawRows(rawAoa);
+                } catch (err) {
+                    showToast('Gagal membaca berkas Excel: ' + err.toString(), 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
     }
 
     function parsePastedImportText() {
@@ -2876,21 +2880,23 @@
     }
 
     function downloadTemplateSmartKelompok() {
-        if (typeof XLSX === 'undefined') {
-            showToast('Library Excel belum siap, silakan gunakan fitur Copy-Paste.', 'warning');
-            return;
-        }
-        var wb = XLSX.utils.book_new();
-        var data = [
-            ['Nama Siswa', 'Nama Guru'],
-            ['Muhammad Revan Fakhrizi', 'Irfan'],
-            ['Kiarra Hanaya Maulana', 'Rizqa']
-        ];
-        var ws = XLSX.utils.aoa_to_sheet(data);
-        ws['!cols'] = [{ wch: 34 }, { wch: 24 }];
-        XLSX.utils.book_append_sheet(wb, ws, 'Pemetaan_Kelompok');
-        XLSX.writeFile(wb, 'Template_Pemetaan_Kelompok_Siswa_Guru.xlsx');
-        showToast('Template 2 kolom (Nama Siswa & Nama Guru) berhasil diunduh.', 'success');
+        ensureXlsxLoaded(function () {
+            if (typeof XLSX === 'undefined') {
+                showToast('Library Excel belum siap, silakan gunakan fitur Copy-Paste.', 'warning');
+                return;
+            }
+            var wb = XLSX.utils.book_new();
+            var data = [
+                ['Nama Siswa', 'Nama Guru'],
+                ['Muhammad Revan Fakhrizi', 'Irfan'],
+                ['Kiarra Hanaya Maulana', 'Rizqa']
+            ];
+            var ws = XLSX.utils.aoa_to_sheet(data);
+            ws['!cols'] = [{ wch: 34 }, { wch: 24 }];
+            XLSX.utils.book_append_sheet(wb, ws, 'Pemetaan_Kelompok');
+            XLSX.writeFile(wb, 'Template_Pemetaan_Kelompok_Siswa_Guru.xlsx');
+            showToast('Template 2 kolom (Nama Siswa & Nama Guru) berhasil diunduh.', 'success');
+        });
     }
 
     function clearSmartKelompokInput() {
@@ -2913,24 +2919,26 @@
         var lbl = document.getElementById('lblSmartKelompokFileName');
         if (lbl) lbl.textContent = file.name;
 
-        if (typeof XLSX === 'undefined') {
-            showToast('Library Excel belum dimuat. Silakan copy-paste dari Excel.', 'error');
-            return;
-        }
-
-        var reader = new FileReader();
-        reader.onload = function (e) {
-            try {
-                var data = new Uint8Array(e.target.result);
-                var wb = XLSX.read(data, { type: 'array' });
-                var ws = wb.Sheets[wb.SheetNames[0]];
-                var rawAoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-                processSmartKelompokRawAoa(rawAoa);
-            } catch (err) {
-                showToast('Gagal membaca berkas Excel: ' + err.toString(), 'error');
+        ensureXlsxLoaded(function () {
+            if (typeof XLSX === 'undefined') {
+                showToast('Library Excel belum dimuat. Silakan copy-paste dari Excel.', 'error');
+                return;
             }
-        };
-        reader.readAsArrayBuffer(file);
+
+            var reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    var data = new Uint8Array(e.target.result);
+                    var wb = XLSX.read(data, { type: 'array' });
+                    var ws = wb.Sheets[wb.SheetNames[0]];
+                    var rawAoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+                    processSmartKelompokRawAoa(rawAoa);
+                } catch (err) {
+                    showToast('Gagal membaca berkas Excel: ' + err.toString(), 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
     }
 
     function parseSmartKelompokPaste() {

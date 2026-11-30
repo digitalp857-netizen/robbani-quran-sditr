@@ -832,6 +832,22 @@ function getRaportStudentsData(idGuru, idKelas, semester, tahunPelajaran, authTo
     var targetSem = String(semester || raportSettings.semester || 'Genap').trim();
     var targetTP = String(tahunPelajaran || raportSettings.tahunPelajaran || '2025/2026').trim();
 
+    var sLast = sheetSiswa ? sheetSiswa.getLastRow() : 0;
+    var gLast = sheetGuru ? sheetGuru.getLastRow() : 0;
+    var rLast = sheetRaport ? sheetRaport.getLastRow() : 0;
+
+    var cacheVer = (typeof getAppCacheVersion === 'function') ? getAppCacheVersion() : '1';
+    var cacheKey = (typeof buildSafeCacheKey_ === 'function')
+      ? buildSafeCacheKey_('RAPORT_DATA_', [cacheVer, sLast, gLast, rLast, idGuru, idKelas, targetSem, targetTP])
+      : ('RAPORT_DATA_' + cacheVer + '_' + sLast + '_' + rLast + '_' + idGuru + '_' + idKelas + '_' + targetSem);
+
+    if (typeof cacheGetChunked_ === 'function') {
+      var cachedRap = cacheGetChunked_(cacheKey);
+      if (cachedRap && cachedRap.status === 'success') {
+        return cachedRap;
+      }
+    }
+
     // Petakan Master Guru
     var guruMap = {};
     var guruLookup = {};
@@ -1118,13 +1134,17 @@ function getRaportStudentsData(idGuru, idKelas, semester, tahunPelajaran, authTo
       return a.namaSiswa.localeCompare(b.namaSiswa, 'id', { sensitivity: 'base' });
     });
 
-    return {
+    var resRaport = {
       status: 'success',
       students: students,
       total: students.length,
       settings: raportSettings,
       curriculumTargets: curTargets
     };
+    if (typeof cachePutChunked_ === 'function') {
+      cachePutChunked_(cacheKey, resRaport, 600);
+    }
+    return resRaport;
   } catch (err) {
     Logger.log('Error getRaportStudentsData: ' + err.toString());
     return { status: 'error', message: err.toString(), students: [], total: 0 };

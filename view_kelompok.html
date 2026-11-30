@@ -177,6 +177,25 @@
                     </tr>
                 </tbody>
             </table>
+            <div id="kelompokPaginationBar"
+                class="hidden flex-col sm:flex-row items-center justify-between gap-3 p-3.5 bg-gray-50/80 border-t border-gray-100 text-xs text-gray-600 rounded-b-2xl">
+                <div class="flex items-center gap-2">
+                    <span>Menampilkan <strong id="kelompokPageInfo" class="text-gray-800">1-25</strong> dari <strong
+                            id="kelompokTotalInfo" class="text-gray-800">0</strong> siswa</span>
+                    <span class="text-gray-300">|</span>
+                    <label for="kelompokPageSizeSelect" class="text-gray-500">Per hal:</label>
+                    <select id="kelompokPageSizeSelect" onchange="onKelompokPageSizeChange(this.value)"
+                        class="border border-gray-200 rounded-lg px-2 py-0.5 bg-white text-xs font-semibold text-gray-700 outline-none focus:ring-1 focus:ring-robbaniBlue">
+                        <option value="25" selected>25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                        <option value="all">Semua</option>
+                    </select>
+                </div>
+                <div id="kelompokPageButtons" class="flex items-center gap-1">
+                    <!-- Tombol Halaman Dinamis -->
+                </div>
+            </div>
         </div>
     </div>
 </div> <!-- /#viewKelompokList -->
@@ -822,19 +841,52 @@
         }
     }
 
-    function renderKelompokTableRows(members) {
+    var currentKelompokPage = 1;
+    var currentKelompokPageSize = 25;
+    var cachedKelompokMembers = [];
+
+    function onKelompokPageSizeChange(val) {
+        currentKelompokPageSize = (val === 'all') ? 999999 : (parseInt(val, 10) || 25);
+        currentKelompokPage = 1;
+        renderKelompokPageRows();
+    }
+
+    function goToKelompokPage(page) {
+        currentKelompokPage = page;
+        renderKelompokPageRows();
+        var tableCard = document.getElementById('tbodyKelompokBelajar');
+        if (tableCard) tableCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function renderKelompokPageRows() {
         var tbody = document.getElementById('tbodyKelompokBelajar');
+        var pBar = document.getElementById('kelompokPaginationBar');
+        var pInfo = document.getElementById('kelompokPageInfo');
+        var tInfo = document.getElementById('kelompokTotalInfo');
+        var pBtns = document.getElementById('kelompokPageButtons');
         if (!tbody) return;
 
-        if (!members || members.length === 0) {
+        var members = cachedKelompokMembers || [];
+        var total = members.length;
+        if (total === 0) {
             tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">Tidak ada siswa yang sesuai dengan filter kelompok terpilih.</td></tr>';
+            if (pBar) pBar.classList.add('hidden');
             return;
         }
 
-        var isAdmin = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin');
+        var pageSize = currentKelompokPageSize;
+        var totalPages = Math.ceil(total / pageSize);
+        if (currentKelompokPage > totalPages) currentKelompokPage = totalPages;
+        if (currentKelompokPage < 1) currentKelompokPage = 1;
 
+        var startIdx = (currentKelompokPage - 1) * pageSize;
+        var endIdx = Math.min(startIdx + pageSize, total);
+        var pageSlice = (pageSize >= total) ? members : members.slice(startIdx, endIdx);
+
+        var isAdmin = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin');
         var html = '';
-        members.forEach(function (s, idx) {
+        pageSlice.forEach(function (s, relIdx) {
+            var globalIdx = startIdx + relIdx;
             var safeId = String(s.idSiswa).replace(/'/g, "\\'");
             var safeNama = String(s.namaSiswa).replace(/'/g, "\\'");
             var safeGuru = String(s.namaGuru || s.idGuru || '').replace(/'/g, "\\'");
@@ -844,11 +896,11 @@
             var tahfidzText = (s.tahfidzSurah || '-') + (s.tahfidzAyat ? ' (Ayat ' + s.tahfidzAyat + ')' : '');
 
             html += '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row p-3 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b">' +
-                '<td class="p-3 text-center font-bold text-gray-400 hidden sm:table-cell">' + (idx + 1) + '</td>' +
+                '<td class="p-3 text-center font-bold text-gray-400 hidden sm:table-cell">' + (globalIdx + 1) + '</td>' +
                 '<td class="p-2.5 sm:p-3 font-bold text-gray-900 block sm:table-cell">' +
                 '<div class="flex items-center justify-between sm:justify-start gap-2">' +
                 '<div class="flex items-center gap-2">' +
-                '<span class="w-6 h-6 rounded-full bg-blue-50 text-robbaniBlue flex items-center justify-center font-black text-xs shrink-0 sm:hidden">' + (idx + 1) + '</span>' +
+                '<span class="w-6 h-6 rounded-full bg-blue-50 text-robbaniBlue flex items-center justify-center font-black text-xs shrink-0 sm:hidden">' + (globalIdx + 1) + '</span>' +
                 '<span class="text-xs sm:text-sm font-extrabold text-gray-900">' + s.namaSiswa + '</span>' +
                 '</div>' +
                 '<span class="sm:hidden bg-blue-50 text-robbaniBlue font-bold text-[10px] px-2 py-0.5 rounded-lg border border-blue-200">' + (s.namaKelas || s.idKelas) + '</span>' +
@@ -885,6 +937,39 @@
         });
 
         tbody.innerHTML = html;
+
+        if (pBar) {
+            pBar.classList.remove('hidden');
+            if (pInfo) pInfo.innerText = (startIdx + 1) + '-' + endIdx;
+            if (tInfo) tInfo.innerText = total;
+
+            if (pBtns) {
+                if (totalPages <= 1) {
+                    pBtns.innerHTML = '';
+                } else {
+                    var btnHtml = '';
+                    btnHtml += '<button type="button" onclick="goToKelompokPage(' + (currentKelompokPage - 1) + ')" ' + (currentKelompokPage <= 1 ? 'disabled class="px-2.5 py-1 text-gray-300 font-semibold cursor-not-allowed"' : 'class="px-2.5 py-1 text-gray-600 hover:text-robbaniBlue font-bold cursor-pointer"') + '>&laquo; Prev</button>';
+
+                    for (var p = 1; p <= totalPages; p++) {
+                        if (p === 1 || p === totalPages || (p >= currentKelompokPage - 1 && p <= currentKelompokPage + 1)) {
+                            var isAct = (p === currentKelompokPage);
+                            btnHtml += '<button type="button" onclick="goToKelompokPage(' + p + ')" class="w-7 h-7 rounded-lg text-xs font-bold transition ' + (isAct ? 'bg-robbaniBlue text-white shadow-xs' : 'text-gray-600 hover:bg-gray-200 cursor-pointer') + '">' + p + '</button>';
+                        } else if (p === currentKelompokPage - 2 || p === currentKelompokPage + 2) {
+                            btnHtml += '<span class="px-1 text-gray-400">...</span>';
+                        }
+                    }
+
+                    btnHtml += '<button type="button" onclick="goToKelompokPage(' + (currentKelompokPage + 1) + ')" ' + (currentKelompokPage >= totalPages ? 'disabled class="px-2.5 py-1 text-gray-300 font-semibold cursor-not-allowed"' : 'class="px-2.5 py-1 text-gray-600 hover:text-robbaniBlue font-bold cursor-pointer"') + '>Next &raquo;</button>';
+                    pBtns.innerHTML = btnHtml;
+                }
+            }
+        }
+    }
+
+    function renderKelompokTableRows(members) {
+        cachedKelompokMembers = members || [];
+        currentKelompokPage = 1;
+        renderKelompokPageRows();
     }
 
     function openModalManageKelompok() {
