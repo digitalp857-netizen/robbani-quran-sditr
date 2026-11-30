@@ -921,48 +921,93 @@ function getPesanNotificationData(idUser, role, bulan) {
         if (sNama && sGuruIdRaw && sKelasRaw) {
           var resolvedGuruId = resolveLocalTeacherIdFast(sGuruIdRaw, guruLookup);
           var kCanon = canonicalClassBulanan(sKelasRaw);
-          var groupKey = resolvedGuruId + '_' + kCanon;
+          var jMatch = String(kCanon || sKelasRaw).match(/[1-6]/);
+          var jDigit = jMatch ? jMatch[0] : '';
+          var jenjangKey = jDigit ? ('jenjang_' + jDigit) : kCanon;
+          var jenjangDisplay = jDigit ? ('Jenjang ' + jDigit) : formatClassBulananDisplay(sKelasRaw);
+          var groupKey = resolvedGuruId + '_' + jenjangKey;
 
           if (!groupMap[groupKey]) {
             groupMap[groupKey] = {
               idGuru: resolvedGuruId,
               namaGuru: guruMap[resolvedGuruId] || guruMap[normTeacher(sGuruIdRaw)] || sGuruIdRaw,
-              idKelas: sKelasRaw,
-              namaKelas: formatClassBulananDisplay(sKelasRaw),
-              kCanon: kCanon,
+              idKelas: jenjangKey,
+              namaKelas: jenjangDisplay,
+              jenjangKey: jenjangKey,
+              jenjangDigit: jDigit ? parseInt(jDigit, 10) : 99,
+              kCanon: jenjangKey,
+              rombelCanonMap: {},
+              rombelDisplayList: [],
               studentCount: 0
             };
             studentsByGroupMap[groupKey] = [];
           }
+          if (kCanon) groupMap[groupKey].rombelCanonMap[kCanon] = true;
+          var rDisp = sKelasRaw.replace(/^kelas\s*/i, '').replace(/^k[-_\s]*/i, '').trim();
+          if (rDisp && groupMap[groupKey].rombelDisplayList.indexOf(rDisp) === -1) {
+            groupMap[groupKey].rombelDisplayList.push(rDisp);
+          }
           groupMap[groupKey].studentCount++;
-          studentsByGroupMap[groupKey].push(sId);
+          studentsByGroupMap[groupKey].push({
+            id: sId,
+            cleanName: cleanStudentKeyBulanan(sNama),
+            kCanon: kCanon
+          });
         }
       }
     }
 
-    var submittedMonitoringMap = {};
+    var submittedMonitoringStudentIds = {};
+    var submittedMonitoringStudentNames = {};
+    var submittedMonitoringLegacyKeys = {};
     if (sheetLog && sheetLog.getLastRow() > 1) {
-      var lData = sheetLog.getRange(2, 1, sheetLog.getLastRow() - 1, 7).getDisplayValues();
+      var lLastCol = Math.min(Math.max(sheetLog.getLastColumn(), 8), 8);
+      var lData = sheetLog.getRange(2, 1, sheetLog.getLastRow() - 1, lLastCol).getDisplayValues();
       for (var l = 0; l < lData.length; l++) {
         var rBulan = String(lData[l][2] || '').trim().toLowerCase();
         if (isMonthMatchFast(rBulan, targetMonthKey)) {
           var rGuru = String(lData[l][3] || '').trim();
           var rKelas = String(lData[l][5] || '').trim();
+          var rSId = String(lData[l][6] || '').trim();
+          var rSNamaClean = (lData[l].length > 7) ? cleanStudentKeyBulanan(lData[l][7]) : '';
           var rGuruResolved = resolveLocalTeacherIdFast(rGuru, guruLookup);
           var rKCanon = canonicalClassBulanan(rKelas);
-          submittedMonitoringMap[rGuruResolved + '_' + rKCanon] = true;
+
+          if (rSId) submittedMonitoringStudentIds[rSId.toLowerCase()] = true;
+          if (rSNamaClean) submittedMonitoringStudentNames[rSNamaClean] = true;
+          if (rKCanon) submittedMonitoringLegacyKeys[rGuruResolved + '_' + rKCanon] = true;
+          var rJMatch = String(rKCanon || rKelas).match(/[1-6]/);
+          if (rJMatch && !rSId && !rSNamaClean) {
+            submittedMonitoringLegacyKeys[rGuruResolved + '_jenjang_' + rJMatch[0]] = true;
+          }
         }
       }
     }
 
-    var assessedQASiswaSet = {};
+    var assessedQASiswaIds = {};
+    var assessedQASiswaNames = {};
     if (sheetQA && sheetQA.getLastRow() > 1) {
-      var qData = sheetQA.getRange(2, 1, sheetQA.getLastRow() - 1, 3).getDisplayValues();
+      var qaColsFetch = Math.min(Math.max(sheetQA.getLastColumn(), 4), 13);
+      var qaHdrs = sheetQA.getRange(1, 1, 1, qaColsFetch).getDisplayValues()[0];
+      var colQTime = 1, colQBulan = -1, colQSId = 2, colQSNama = 3;
+      for (var qh = 0; qh < qaHdrs.length; qh++) {
+        var qhn = normTeacher(qaHdrs[qh]);
+        if (qhn === 'bulan') colQBulan = qh;
+        else if (qhn === 'timestamp' || qhn === 'waktu') colQTime = qh;
+        else if (qhn === 'idsiswa' || qhn === 'nis' || qhn === 'nisn' || (qhn === 'id' && colQSId === 2)) colQSId = qh;
+        else if (qhn === 'namasiswa' || qhn === 'nama' || qhn === 'namasantri') colQSNama = qh;
+      }
+
+      var qData = sheetQA.getRange(2, 1, sheetQA.getLastRow() - 1, qaColsFetch).getDisplayValues();
       for (var q = 0; q < qData.length; q++) {
-        var qBulan = String(qData[q][1] || '').trim().toLowerCase();
+        var qBulanPrimary = (colQBulan !== -1 && colQBulan < qData[q].length) ? String(qData[q][colQBulan] || '').trim() : '';
+        var qBulanFallback = (colQTime < qData[q].length) ? String(qData[q][colQTime] || '').trim() : '';
+        var qBulan = (qBulanPrimary || qBulanFallback).toLowerCase();
         if (isMonthMatchFast(qBulan, targetMonthKey)) {
-          var qSId = String(qData[q][2] || '').trim();
-          if (qSId) assessedQASiswaSet[qSId] = true;
+          var qSId = (colQSId < qData[q].length) ? String(qData[q][colQSId] || '').trim() : '';
+          var qSNm = (colQSNama < qData[q].length) ? cleanStudentKeyBulanan(qData[q][colQSNama]) : '';
+          if (qSId) assessedQASiswaIds[qSId.toLowerCase()] = true;
+          if (qSNm) assessedQASiswaNames[qSNm] = true;
         }
       }
     }
@@ -980,7 +1025,22 @@ function getPesanNotificationData(idUser, role, bulan) {
 
     allGroupKeys.forEach(function(gKey) {
       var grp = groupMap[gKey];
-      var isMonitoringSubmitted = !!submittedMonitoringMap[gKey];
+      var studentObjs = studentsByGroupMap[gKey] || [];
+      var rombelInfo = grp.rombelDisplayList.slice().sort().join(', ');
+
+      // Hitung kelengkapan Monitoring Bulanan (Wafa & Tahfidz) per Guru + Jenjang
+      var monMissingCount = 0;
+      var hasLegacyGroupSubmitted = !!submittedMonitoringLegacyKeys[gKey];
+      studentObjs.forEach(function(st) {
+        var isStMonDone = Boolean(
+          (st.id && submittedMonitoringStudentIds[st.id.toLowerCase()]) ||
+          (st.cleanName && submittedMonitoringStudentNames[st.cleanName]) ||
+          hasLegacyGroupSubmitted
+        );
+        if (!isStMonDone) monMissingCount++;
+      });
+
+      var isMonitoringSubmitted = (studentObjs.length > 0 && monMissingCount === 0);
 
       if (isMonitoringSubmitted) {
         completedMonitoringCount++;
@@ -990,20 +1050,28 @@ function getPesanNotificationData(idUser, role, bulan) {
           pendingMonitoringList.push({
             idGuru: grp.idGuru,
             namaGuru: grp.namaGuru,
-            idKelas: grp.idKelas,
+            idKelas: grp.jenjangKey,
             namaKelas: grp.namaKelas,
-            studentCount: grp.studentCount
+            jenjangKey: grp.jenjangKey,
+            jenjangDigit: grp.jenjangDigit,
+            rombelInfo: rombelInfo,
+            studentCount: grp.studentCount,
+            unsubmittedCount: monMissingCount
           });
         }
       }
 
-      var studentIds = studentsByGroupMap[gKey] || [];
+      // Hitung kelengkapan Asesmen QA per Guru + Jenjang
       var unassessedCount = 0;
-      studentIds.forEach(function(sId) {
-        if (!assessedQASiswaSet[sId]) unassessedCount++;
+      studentObjs.forEach(function(st) {
+        var isStQADone = Boolean(
+          (st.id && assessedQASiswaIds[st.id.toLowerCase()]) ||
+          (st.cleanName && assessedQASiswaNames[st.cleanName])
+        );
+        if (!isStQADone) unassessedCount++;
       });
 
-      var isQAGroupCompleted = (studentIds.length > 0 && unassessedCount === 0);
+      var isQAGroupCompleted = (studentObjs.length > 0 && unassessedCount === 0);
 
       if (isQAGroupCompleted) {
         completedQAGroupsCount++;
@@ -1013,15 +1081,26 @@ function getPesanNotificationData(idUser, role, bulan) {
           pendingQAList.push({
             idGuru: grp.idGuru,
             namaGuru: grp.namaGuru,
-            idKelas: grp.idKelas,
+            idKelas: grp.jenjangKey,
             namaKelas: grp.namaKelas,
-            kCanon: grp.kCanon,
+            jenjangKey: grp.jenjangKey,
+            jenjangDigit: grp.jenjangDigit,
+            rombelInfo: rombelInfo,
+            kCanon: grp.jenjangKey,
             studentCount: grp.studentCount,
             unassessedCount: unassessedCount
           });
         }
       }
     });
+
+    var sortPendingByGuruJenjang = function(a, b) {
+      var gCmp = String(a.namaGuru || '').localeCompare(String(b.namaGuru || ''), 'id', { sensitivity: 'base' });
+      if (gCmp !== 0) return gCmp;
+      return (a.jenjangDigit || 99) - (b.jenjangDigit || 99);
+    };
+    pendingMonitoringList.sort(sortPendingByGuruJenjang);
+    pendingQAList.sort(sortPendingByGuruJenjang);
 
     var brandingPesan = (typeof getBrandingSettings === 'function') ? getBrandingSettings() : {};
     var namaSekolahWa = String(brandingPesan.namaSekolah || brandingPesan.headerSubtitle || 'SDIT Robbani').trim();

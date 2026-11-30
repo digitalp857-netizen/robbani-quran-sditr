@@ -14,8 +14,25 @@
      */
 
     var currentLoadedQAMaster = null;
+    var qaTargetGuruOverride = '';
+    var keepQaGuruOverrideOnce = false;
+
+    function setQaTargetGuruFromPesan(idGuru) {
+        qaTargetGuruOverride = String(idGuru || '').trim();
+        keepQaGuruOverrideOnce = Boolean(qaTargetGuruOverride);
+    }
 
     function initQATab() {
+        if (keepQaGuruOverrideOnce) {
+            keepQaGuruOverrideOnce = false;
+        } else {
+            qaTargetGuruOverride = '';
+        }
+
+        if (typeof syncJenjangSelectForTeacher === 'function') {
+            syncJenjangSelectForTeacher('qaFilterKelasSelect', getQAActiveTeacherId(), 'pilih');
+        }
+
         populateQABulanDropdown();
 
         var selK = document.getElementById('qaFilterKelasSelect');
@@ -103,7 +120,7 @@
     function getQAActiveTeacherId() {
         if (typeof currentUser === 'undefined' || !currentUser) return 'semua';
         if (currentUser.role === 'admin') {
-            return 'G-001';
+            return qaTargetGuruOverride || 'G-001';
         }
         return currentUser.idGuru || currentUser.nama || 'semua';
     }
