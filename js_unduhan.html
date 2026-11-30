@@ -67,7 +67,9 @@
     function formatClassDisplay(classStr) {
         if (!classStr) return '-';
         var s = String(classStr).trim();
-        if (s.toLowerCase().indexOf('semua') !== -1) return 'Semua Kelas';
+        if (s.toLowerCase().indexOf('semua') !== -1) return 'Semua Kelas Binaan';
+        var jm = s.match(/^jenjang[_\s-]*([1-6])$/i);
+        if (jm) return 'Jenjang ' + jm[1];
         var compact = s.toLowerCase().replace(/^kelas\s*/i, '').replace(/^k[-_\s]*/i, '').replace(/[^a-z0-9]/g, '');
         var m = compact.match(/^([1-6])([a-z])?$/);
         if (m) {
@@ -255,17 +257,21 @@
     function syncUnduhanKelasByGuru(guruSelectId) {
         var isGuru = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'guru');
         var pairMap = {
-            unduhanBulananFilterGuru: { kelasId: 'unduhanBulananFilterKelas', mode: 'semua' },
-            unduhanJurnalFilterGuru: { kelasId: 'unduhanJurnalFilterKelas', mode: 'empty_semua' },
-            unduhanCapaianFilterGuru: { kelasId: 'unduhanCapaianFilterKelas', mode: 'empty_semua' },
-            unduhanPresensiFilterGuru: { kelasId: 'unduhanPresensiFilterKelas', mode: 'empty_semua' },
-            unduhanQAFilterGuru: { kelasId: 'unduhanQAFilterKelas', mode: 'semua' }
+            unduhanBulananFilterGuru: { kelasId: 'unduhanBulananFilterKelas', mode: 'semua_binaan' },
+            unduhanJurnalFilterGuru: { kelasId: 'unduhanJurnalFilterKelas', mode: 'empty_semua_binaan' },
+            unduhanCapaianFilterGuru: { kelasId: 'unduhanCapaianFilterKelas', mode: 'empty_semua_binaan' },
+            unduhanPresensiFilterGuru: { kelasId: 'unduhanPresensiFilterKelas', mode: 'empty_semua_binaan' },
+            unduhanQAFilterGuru: { kelasId: 'unduhanQAFilterKelas', mode: 'semua_binaan' }
         };
         var cfg = pairMap[guruSelectId];
-        if (!cfg || typeof syncKelasSelectForTeacher !== 'function') return;
+        if (!cfg) return;
         var gEl = document.getElementById(guruSelectId);
         var gVal = isGuru ? (currentUser.idGuru || currentUser.nama || '') : (gEl ? gEl.value : '');
-        syncKelasSelectForTeacher(cfg.kelasId, gVal, cfg.mode);
+        if (typeof syncJenjangSelectForTeacher === 'function') {
+            syncJenjangSelectForTeacher(cfg.kelasId, gVal, cfg.mode);
+        } else if (typeof syncKelasSelectForTeacher === 'function') {
+            syncKelasSelectForTeacher(cfg.kelasId, gVal, cfg.mode);
+        }
     }
 
     function syncUnduhanAllKelasForGuru() {
@@ -978,7 +984,7 @@
                         var filename = 'Rekap_Jurnal_' + teacherInfo.nama.replace(/[^a-zA-Z0-9]/g, '_') + '_' + (kelas ? kelas.replace(/[^a-zA-Z0-9]/g, '_') : 'Semua') + '.xls';
 
                         var extraKop = '<tr><td colspan="9" style="text-align:center; font-size:11pt; font-weight:bold; color:#000000; padding:3px 0;">NAMA PENGAJAR : ' + teacherInfo.nama.toUpperCase() + '</td></tr>';
-                        var periodSub = 'Rentang Tanggal: ' + formatDisplayDateIndo(tM) + ' s.d ' + formatDisplayDateIndo(tS) + ' | Kelas: ' + (kelas ? formatClassDisplay(kelas) : 'Semua Kelas');
+                        var periodSub = 'Rentang Tanggal: ' + formatDisplayDateIndo(tM) + ' s.d ' + formatDisplayDateIndo(tS) + ' | Filter: ' + (kelas ? formatClassDisplay(kelas) : 'Semua Kelas Binaan');
 
                         triggerCleanExcelDownload(tableHtml, 'REKAPITULASI JURNAL MENGAJAR HARIAN', periodSub, filename, extraKop);
                     } else {
@@ -1064,7 +1070,7 @@
 
                         var filename = 'Rekap_Capaian_Setoran_' + teacherInfo.nama.replace(/[^a-zA-Z0-9]/g, '_') + '_' + (kelas || 'Semua') + '.xls';
                         var extraKop = '<tr><td colspan="9" style="text-align:center; font-size:11pt; font-weight:bold; color:#000000; padding:3px 0;">PEMBIMBING : ' + teacherInfo.nama.toUpperCase() + '</td></tr>';
-                        var periodSub = 'Rentang: ' + formatDisplayDateIndo(tM) + ' s.d ' + formatDisplayDateIndo(tS) + ' | Kelas: ' + (kelas ? formatClassDisplay(kelas) : 'Semua Kelas');
+                        var periodSub = 'Rentang: ' + formatDisplayDateIndo(tM) + ' s.d ' + formatDisplayDateIndo(tS) + ' | Filter: ' + (kelas ? formatClassDisplay(kelas) : 'Semua Kelas Binaan');
 
                         triggerCleanExcelDownload(tableHtml, 'REKAPITULASI CAPAIAN SETORAN SISWA HARIAN', periodSub, filename, extraKop);
                     } else {
@@ -1141,7 +1147,7 @@
 
                         var filename = 'Rekap_Presensi_' + teacherInfo.nama.replace(/[^a-zA-Z0-9]/g, '_') + '_' + (kelas || 'Semua') + '.xls';
                         var extraKop = '<tr><td colspan="4" style="text-align:center; font-size:11pt; font-weight:bold; color:#000000; padding:3px 0;">PEMBIMBING : ' + teacherInfo.nama.toUpperCase() + '</td></tr>';
-                        var periodSub = 'Tanggal: ' + formatDisplayDateIndo(tM) + ' | ' + res.fullSummary;
+                        var periodSub = 'Tanggal: ' + formatDisplayDateIndo(tM) + ' | Filter: ' + (kelas ? formatClassDisplay(kelas) : 'Semua Kelas Binaan') + ' | ' + res.fullSummary;
 
                         triggerCleanExcelDownload(tableHtml, 'REKAPITULASI PRESENSI KEHADIRAN SISWA', periodSub, filename, extraKop);
                     }

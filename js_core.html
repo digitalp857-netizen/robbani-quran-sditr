@@ -626,11 +626,20 @@
 
         var prevVal = sel.value;
         var jenjangs = getTeacherJenjangDigitsClient(guruIdentifier);
-        var resolvedGuru = resolveGuruIdForClassFilter(guruIdentifier);
+        var isGuruRoleJenjang = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'guru');
+        var effectiveGuruJenjang = (isGuruRoleJenjang && (!guruIdentifier || /^semua/i.test(String(guruIdentifier))))
+            ? (currentUser.idGuru || currentUser.nama || '')
+            : guruIdentifier;
+        var resolvedGuru = resolveGuruIdForClassFilter(effectiveGuruJenjang);
         var hasNoAssigned = Boolean(resolvedGuru && jenjangs.length === 0 && initialData && initialData.guruKelasMap);
 
         var html = '';
-        if (mode === 'empty_semua') {
+        if (mode === 'empty_semua_binaan') {
+            html = '<option value="">Semua Kelas Binaan</option>';
+        } else if (mode === 'semua_binaan') {
+            var allLabelBinaan = resolvedGuru ? '-- Semua Kelas Binaan --' : '-- Semua Kelas & Jenjang --';
+            html = '<option value="Semua">' + allLabelBinaan + '</option>';
+        } else if (mode === 'empty_semua') {
             html = '<option value="">Semua Jenjang</option>';
         } else if (mode === 'semua') {
             html = '<option value="Semua">-- Semua Jenjang --</option>';
@@ -658,7 +667,7 @@
 
         if (prevMapped && sel.querySelector('option[value="' + prevMapped.replace(/"/g, '\\"') + '"]')) {
             sel.value = prevMapped;
-        } else if (mode === 'semua') {
+        } else if (mode === 'semua' || mode === 'semua_binaan') {
             sel.value = 'Semua';
         } else {
             sel.value = '';
@@ -715,12 +724,12 @@
             syncRaportKelasOptionsForTeacher();
         }
 
-        // 5. Pusat Unduhan
-        syncKelasSelectForTeacher('unduhanBulananFilterKelas', getGuruVal('unduhanBulananFilterGuru'), 'semua');
-        syncKelasSelectForTeacher('unduhanJurnalFilterKelas', getGuruVal('unduhanJurnalFilterGuru'), 'empty_semua');
-        syncKelasSelectForTeacher('unduhanCapaianFilterKelas', getGuruVal('unduhanCapaianFilterGuru'), 'empty_semua');
-        syncKelasSelectForTeacher('unduhanPresensiFilterKelas', getGuruVal('unduhanPresensiFilterGuru'), 'empty_semua');
-        syncKelasSelectForTeacher('unduhanQAFilterKelas', getGuruVal('unduhanQAFilterGuru'), 'semua');
+        // 5. Pusat Unduhan (Semua Kelas Binaan & Per Jenjang yang Diampu)
+        syncJenjangSelectForTeacher('unduhanBulananFilterKelas', getGuruVal('unduhanBulananFilterGuru'), 'semua_binaan');
+        syncJenjangSelectForTeacher('unduhanJurnalFilterKelas', getGuruVal('unduhanJurnalFilterGuru'), 'empty_semua_binaan');
+        syncJenjangSelectForTeacher('unduhanCapaianFilterKelas', getGuruVal('unduhanCapaianFilterGuru'), 'empty_semua_binaan');
+        syncJenjangSelectForTeacher('unduhanPresensiFilterKelas', getGuruVal('unduhanPresensiFilterGuru'), 'empty_semua_binaan');
+        syncJenjangSelectForTeacher('unduhanQAFilterKelas', getGuruVal('unduhanQAFilterGuru'), 'semua_binaan');
 
         // 6. Daftar Kelompok (Checklist Kelas)
         if (typeof syncKelompokChecklistFiltersForGuru === 'function') {
