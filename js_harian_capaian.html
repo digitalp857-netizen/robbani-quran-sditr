@@ -742,8 +742,8 @@
 
     function onFilterCapaianGuruChange() {
         var selG = document.getElementById('filterCapaianGuru');
-        if (typeof syncKelasSelectForTeacher === 'function') {
-            syncKelasSelectForTeacher('filterCapaianKelas', selG ? selG.value : '', 'empty_semua');
+        if (typeof syncJenjangSelectForTeacher === 'function') {
+            syncJenjangSelectForTeacher('filterCapaianKelas', selG ? selG.value : '', 'empty_semua');
         }
         loadCapaianTable(1);
     }
