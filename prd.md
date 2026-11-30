@@ -39,6 +39,8 @@ ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
 - Komponen `view_bulanan` di-include sebelum `view_raport` di `index.html`.
 
 ### Log Pembaruan Resmi (Changelog)
+- **[Resolved] Penerapan Revisi Tahap 39: Penyematan Hak Cipta & Identitas Pengembang pada Kartu Login (2026-11-30):**
+  - **Penyematan Identitas Hak Cipta & Pengembang (`modals.html`):** Menambahkan watermark hak cipta dan kredit pengembang tepat di bawah tombol *Masuk sebagai Tamu (Tanpa Password)* pada formulir login `#modalLoginUser`. Menggunakan tipografi kompak dan warna abu-abu netral (`© 2026 Al–Qur'an Daily & Monitoring — SDIT Robbani Banjarbaru`) dengan aksen biru elegan pada `Etalase Banua | Produk Digital` tanpa mengganggu estetika dan fokus pengguna.
 - **[Resolved] Penerapan Revisi Tahap 38: Arsitektur Anti-Lag & Optimasi Performa Rendering (2026-11-30):**
   - **Chunked Caching Engine & Safe Key Hashing (`Kode.gs`):** Menghilangkan limit kuota 100 KB per item Google Apps Script `CacheService` dengan memecah payload JSON besar (>85 KB) menjadi chunk paralel (`cachePutChunked_` & `cacheGetChunked_`), dipadukan dengan algoritma hash dual-FNV1a (`buildSafeCacheKey_`) untuk memastikan panjang key < 180 char. Diintegrasikan ke 9 endpoint kritis backend (`getInitialData`, `getAdminSiswaPagination`, `getCapaianPagination`, `getJurnalPagination`, `getDashboardData`, `getStudentMonthlyRecap`, `getKelompokBelajarData`, `getQAStudentsData`, `getRaportStudentsData`).
   - **Endpoint Ringan Capaian Terakhir Siswa (`harian_capaian.gs` & `js_harian_capaian.html`):** Menyediakan `getLastCapaianBySiswa` dengan pencarian mundur khusus per siswa yang merespons dalam <50 ms, mengeliminasi lag pada dropdown capaian harian.

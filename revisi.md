@@ -1,4 +1,25 @@
-# DOKUMEN REVISI SISTEM TAHAP 38 (revisi.md)
+# DOKUMEN REVISI SISTEM TAHAP 39 (revisi.md)
+================================================================================
+STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
+Tanggal Penyelesaian: 2026-11-30
+Modul: Penyematan Hak Cipta & Identitas Pengembang pada Kartu Login (Footer Watermark)
+================================================================================
+
+### 1. Kebutuhan & Hasil Implementasi:
+1. **Penyematan Identitas Hak Cipta & Pengembang ([modals.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/modals.html)):**
+   - Menambahkan watermark hak cipta dan kredit pengembang tepat di bawah tombol *Masuk sebagai Tamu (Tanpa Password)* pada kartu formulir login `#modalLoginUser`.
+   - Menggunakan tata letak yang proporsional, rapi rata tengah, dan tidak mencolok:
+     - Baris 1: `© 2026 Al–Qur'an Daily & Monitoring — SDIT Robbani Banjarbaru` dengan tipografi `text-[10px] sm:text-[11px] font-semibold text-slate-700`.
+     - Baris 2: `Developed by Etalase Banua | Produk Digital` dengan teks abu-abu lembut `text-slate-500` dan aksen biru `text-[#0077C5] font-bold` pada nama pengembang.
+   - Menjaga kartu login tetap elegan, bersih, dan tidak mengganggu fokus pengguna saat proses login.
+
+### 2. Berkas yang Diperbarui:
+1. [modals.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/modals.html)
+
+================================================================================
+
+# ARSIP REVISI SEBELUMNYA:
+### DOKUMEN REVISI SISTEM TAHAP 38 (revisi.md)
 ================================================================================
 STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
 Tanggal Penyelesaian: 2026-11-30
