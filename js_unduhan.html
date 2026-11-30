@@ -719,7 +719,7 @@
                 .withFailureHandler(function (err) {
                     showToast('Kesalahan pembuatan PDF server: ' + err.toString(), 'error');
                 })
-                .generateStudentRecapPDFServer(bulan, guru, kelas, initialData.settings || {}, semester);
+                .generateStudentRecapPDFServer(bulan, guru, kelas, initialData.settings || {}, semester, getAuthToken());
         }
     }
 
@@ -994,7 +994,7 @@
                 .withFailureHandler(function (err) {
                     showToast('Kesalahan menarik data jurnal: ' + err.toString(), 'error');
                 })
-                .getJurnalPagination(1, 500, kelas, tM, teacherInfo.id, tS);
+                .getJurnalPagination(1, 500, kelas, tM, teacherInfo.id, tS, getAuthToken());
         }
     }
 
@@ -1023,7 +1023,7 @@
                 .withFailureHandler(function (err) {
                     showToast('Kesalahan server saat membuat PDF: ' + err.toString(), 'error');
                 })
-                .generateJurnalPDFServer(kelas, tM, tS, initialData.settings || {}, teacherInfo.id, teacherInfo.nama);
+                .generateJurnalPDFServer(kelas, tM, tS, initialData.settings || {}, teacherInfo.id, teacherInfo.nama, getAuthToken());
         }
     }
 
@@ -1077,7 +1077,7 @@
                         showToast('Data setoran tidak ditemukan pada filter ini.', 'error');
                     }
                 })
-                .getCapaianPagination(1, 1000, kelas, '', tM, '', teacherInfo.id, tS);
+                .getCapaianPagination(1, 1000, kelas, '', tM, '', teacherInfo.id, tS, getAuthToken());
         }
     }
 
@@ -1106,7 +1106,7 @@
                 .withFailureHandler(function (err) {
                     showToast('Gagal memproses PDF server: ' + err.toString(), 'error');
                 })
-                .generateCapaianPDFServer(kelas, tM, tS, (typeof initialData !== 'undefined' ? initialData.settings : {}), teacherInfo.id, teacherInfo.nama);
+                .generateCapaianPDFServer(kelas, tM, tS, (typeof initialData !== 'undefined' ? initialData.settings : {}), teacherInfo.id, teacherInfo.nama, getAuthToken());
         } else {
             showToast('Mode sandbox: PDF disimulasikan.', 'info');
         }
@@ -1152,7 +1152,7 @@
                         triggerCleanExcelDownload(tableHtml, 'REKAPITULASI PRESENSI KEHADIRAN SISWA', periodSub, filename, extraKop);
                     }
                 })
-                .getSiswaTidakHadir(kelas, tM, teacherInfo.id);
+                .getSiswaTidakHadir(kelas, tM, teacherInfo.id, getAuthToken());
         }
     }
 
@@ -1363,7 +1363,7 @@
                     }
                     showToast('Gagal memuat data QA dari server: ' + err.toString(), 'error');
                 })
-                .getQAExportData(guru, kelas, bulan);
+                .getQAExportData(guru, kelas, bulan, getAuthToken());
         }
     }
 </script>

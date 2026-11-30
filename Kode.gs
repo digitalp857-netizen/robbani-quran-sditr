@@ -75,6 +75,7 @@ function onOpen() {
 }
 
 function menuHarmonizeDatabase() {
+  AUTH_INTERNAL_MENU_BYPASS_ = true;
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var res = (typeof harmonizeDatabaseSafe === 'function')
@@ -88,10 +89,13 @@ function menuHarmonizeDatabase() {
     }
   } catch (err) {
     SpreadsheetApp.getActiveSpreadsheet().toast('Kesalahan: ' + err.toString(), 'Error', 6);
+  } finally {
+    AUTH_INTERNAL_MENU_BYPASS_ = false;
   }
 }
 
 function menuSetupDatabase() {
+  AUTH_INTERNAL_MENU_BYPASS_ = true;
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var res = (typeof setupDatabase === 'function')
@@ -105,10 +109,13 @@ function menuSetupDatabase() {
     }
   } catch (err) {
     SpreadsheetApp.getActiveSpreadsheet().toast('Kesalahan: ' + err.toString(), 'Error', 6);
+  } finally {
+    AUTH_INTERNAL_MENU_BYPASS_ = false;
   }
 }
 
 function menuSeedDummyDatabase() {
+  AUTH_INTERNAL_MENU_BYPASS_ = true;
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var res = (typeof seedDummyDatabase === 'function')
@@ -122,10 +129,13 @@ function menuSeedDummyDatabase() {
     }
   } catch (err) {
     SpreadsheetApp.getActiveSpreadsheet().toast('Kesalahan: ' + err.toString(), 'Error', 8);
+  } finally {
+    AUTH_INTERNAL_MENU_BYPASS_ = false;
   }
 }
 
 function menuClearDummyDatabase() {
+  AUTH_INTERNAL_MENU_BYPASS_ = true;
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var res = (typeof clearDummyDatabase20252026 === 'function')
@@ -139,6 +149,8 @@ function menuClearDummyDatabase() {
     }
   } catch (err) {
     SpreadsheetApp.getActiveSpreadsheet().toast('Kesalahan: ' + err.toString(), 'Error', 8);
+  } finally {
+    AUTH_INTERNAL_MENU_BYPASS_ = false;
   }
 }
 
@@ -538,8 +550,10 @@ function getAppSettings() {
   return defaults;
 }
 
-function saveAppSettings(payload) {
+function saveAppSettings(payload, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin'], payload);
+    if (!auth.ok) return auth.errorRes;
     if (!payload) return { status: 'error', message: 'Data pengaturan kosong.' };
     var current = getAppSettings();
     var waka1 = String(payload.namaWakaAlquran1 || payload.namaWakaAlquran || current.namaWakaAlquran1 || '').trim();
@@ -766,8 +780,10 @@ function getBrandingSettings() {
   };
 }
 
-function saveBrandingSettings(payload) {
+function saveBrandingSettings(payload, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin'], payload);
+    if (!auth.ok) return auth.errorRes;
     if (!payload) return { status: 'error', message: 'Data identitas branding kosong.' };
     var current = getBrandingSettings();
     var merged = {
@@ -824,8 +840,11 @@ function saveBrandingSettings(payload) {
 /**
  * 4C. MASTER DATA GURU & AKUN PENGGUNA (CRUD MANDIRI TANPA BUKA DATABASE)
  */
-function getAdminGuruList() {
+function getAdminGuruList(authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { guru: [] });
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheetGuru = ss.getSheetByName('Data_Guru');
     var sheetUser = ss.getSheetByName('Data_Pengguna');
@@ -882,8 +901,10 @@ function getAdminGuruList() {
   }
 }
 
-function saveAdminGuru(payload) {
+function saveAdminGuru(payload, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin'], payload);
+    if (!auth.ok) return auth.errorRes;
     if (!payload || !payload.namaGuru) {
       return { status: 'error', message: 'Nama guru wajib diisi.' };
     }
@@ -967,8 +988,10 @@ function saveAdminGuru(payload) {
   }
 }
 
-function deleteAdminGuru(idGuru) {
+function deleteAdminGuru(idGuru, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin']);
+    if (!auth.ok) return auth.errorRes;
     if (!idGuru) return { status: 'error', message: 'ID Guru tidak valid.' };
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheetGuru = ss.getSheetByName('Data_Guru');
@@ -1103,8 +1126,11 @@ function cascadeRenameClassIdBackend(ss, oldIdKelas, newIdKelas) {
   }
 }
 
-function getAdminKelasList() {
+function getAdminKelasList(authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { kelas: [] });
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheetKelas = ss.getSheetByName('Data_Kelas');
     var sheetSiswa = ss.getSheetByName('Data_Siswa');
@@ -1157,8 +1183,10 @@ function getAdminKelasList() {
   }
 }
 
-function saveAdminKelas(payload) {
+function saveAdminKelas(payload, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin'], payload);
+    if (!auth.ok) return auth.errorRes;
     if (!payload || !payload.idKelas) {
       return { status: 'error', message: 'Nama atau Kode Rombel Kelas wajib diisi.' };
     }
@@ -1221,8 +1249,10 @@ function saveAdminKelas(payload) {
   }
 }
 
-function deleteAdminKelas(idKelas) {
+function deleteAdminKelas(idKelas, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin']);
+    if (!auth.ok) return auth.errorRes;
     if (!idKelas) return { status: 'error', message: 'ID Kelas tidak valid.' };
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheetKelas = ss.getSheetByName('Data_Kelas');
@@ -1247,8 +1277,11 @@ function deleteAdminKelas(idKelas) {
 /**
  * 4E. MASTER DATA SISWA (CRUD & MUTASI TANPA BUKA DATABASE)
  */
-function getAdminSiswaPagination(filterKelas, search, page, pageSize) {
+function getAdminSiswaPagination(filterKelas, search, page, pageSize, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { data: [], total: 0, totalPages: 1, currentPage: 1 });
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheetSiswa = ss.getSheetByName('Data_Siswa');
     if (!sheetSiswa || sheetSiswa.getLastRow() <= 1) {
@@ -1317,8 +1350,10 @@ function getAdminSiswaPagination(filterKelas, search, page, pageSize) {
   }
 }
 
-function saveAdminSiswa(payload) {
+function saveAdminSiswa(payload, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin'], payload);
+    if (!auth.ok) return auth.errorRes;
     if (!payload || !payload.nama) {
       return { status: 'error', message: 'Nama siswa wajib diisi.' };
     }
@@ -1366,8 +1401,10 @@ function saveAdminSiswa(payload) {
   }
 }
 
-function deleteAdminSiswa(idSiswa) {
+function deleteAdminSiswa(idSiswa, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin']);
+    if (!auth.ok) return auth.errorRes;
     if (!idSiswa) return { status: 'error', message: 'ID Siswa tidak valid.' };
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheetSiswa = ss.getSheetByName('Data_Siswa');
@@ -1391,8 +1428,10 @@ function deleteAdminSiswa(idSiswa) {
 /**
  * 4F. IMPOR MASSAL SISWA VIA EXCEL / COPY-PASTE (BATCH INSERT)
  */
-function saveBulkAdminSiswa(studentsList) {
+function saveBulkAdminSiswa(studentsList, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin']);
+    if (!auth.ok) return auth.errorRes;
     if (!studentsList || !Array.isArray(studentsList) || studentsList.length === 0) {
       return { status: 'error', message: 'Daftar siswa untuk diimpor kosong.' };
     }
@@ -1485,8 +1524,10 @@ function saveBulkAdminSiswa(studentsList) {
 /**
  * 4G. PENUGASAN MASSAL KELOMPOK BELAJAR (BATCH ASSIGNMENT)
  */
-function assignBatchStudentsToGroups(assignments) {
+function assignBatchStudentsToGroups(assignments, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin']);
+    if (!auth.ok) return auth.errorRes;
     if (!assignments || !Array.isArray(assignments) || assignments.length === 0) {
       return { status: 'error', message: 'Data penugasan kelompok kosong.' };
     }

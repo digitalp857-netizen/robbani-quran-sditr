@@ -136,7 +136,7 @@
                 .withFailureHandler(function (err) {
                     grid.innerHTML = '<div class="col-span-full p-6 text-center text-rose-600 bg-rose-50 rounded-xl text-xs font-bold">Kesalahan koneksi jenjang: ' + err.toString() + '</div>';
                 })
-                .getKelompokBelajarData(idGuru, 'Semua');
+                .getKelompokBelajarData(idGuru, 'Semua', getAuthToken());
         } else {
             grid.innerHTML = '<button type="button" onclick="pilihKelasCapaian(\'jenjang_3\', \'Jenjang 3\')" class="p-4 rounded-2xl border border-blue-100 bg-white text-left"><div class="font-bold">Jenjang 3 (Preview)</div></button>';
         }
@@ -207,7 +207,7 @@
                 .withFailureHandler(function (err) {
                     selS.innerHTML = '<option value="">Error memuat siswa: ' + err.toString() + '</option>';
                 })
-                .getKelompokBelajarData(idGuru, kelasVal);
+                .getKelompokBelajarData(idGuru, kelasVal, getAuthToken());
         }
     }
 
@@ -358,7 +358,7 @@
                 .withFailureHandler(function (err) {
                     if (box) box.innerHTML = '<div class="text-gray-400">Riwayat setoran standby.</div>';
                 })
-                .getCapaianPagination(1, 200, kelasAktif, targetSiswaId, '', '', idGuru);
+                .getCapaianPagination(1, 200, kelasAktif, targetSiswaId, '', '', idGuru, '', getAuthToken());
         }
     }
 
@@ -451,7 +451,7 @@
                     btn.disabled = false;
                     btn.innerHTML = '<i class="fa-solid fa-floppy-disk text-sm"></i> <span>Simpan Capaian Siswa</span>';
                     showToast('Error: ' + err.toString(), 'error');
-                })[action](payload);
+                })[action](payload, getAuthToken());
         }
     }
 
@@ -517,12 +517,12 @@
                         .withFailureHandler(function (err) {
                             renderRealtimeSummaryTable([], ownedMembers, []);
                         })
-                        .getCapaianPagination(1, 500, kelas, '', '', '', idGuru);
+                        .getCapaianPagination(1, 500, kelas, '', '', '', idGuru, '', getAuthToken());
                 })
                 .withFailureHandler(function (err) {
                     tbody.innerHTML = '<tr><td colspan="8" class="p-5 text-center text-rose-500">Gagal memuat ringkasan: ' + err.toString() + '</td></tr>';
                 })
-                .getKelompokBelajarData(idGuru, kelas);
+                .getKelompokBelajarData(idGuru, kelas, getAuthToken());
         }
     }
 
@@ -729,7 +729,7 @@
                 if (typeof cRunner.getCapaianPagination !== 'function') {
                     throw new Error('Fungsi getCapaianPagination (harian_capaian.gs) tidak ditemukan di server.');
                 }
-                cRunner.getCapaianPagination(page || 1, 15, filterK, filterN, '', filterB, idGuru);
+                cRunner.getCapaianPagination(page || 1, 15, filterK, filterN, '', filterB, idGuru, '', getAuthToken());
             } catch (cErr) {
                 if (!capaianDone) {
                     capaianDone = true;
@@ -795,7 +795,7 @@
                         tbody.innerHTML = html;
                     }
                 })
-                .getSiswaBelumSetor(filterK, todayStr, idGuru);
+                .getSiswaBelumSetor(filterK, todayStr, idGuru, getAuthToken());
         }
     }
 
@@ -935,7 +935,7 @@
                     });
                     tbody.innerHTML = html;
                 })
-                .getMasterJadwal(idGuru);
+                .getMasterJadwal(idGuru, getAuthToken());
         }
     }
 
@@ -962,7 +962,7 @@
                     } else {
                         showToast('Gagal menyimpan jadwal: ' + (res ? res.message : ''), 'error');
                     }
-                })[action](payload);
+                })[action](payload, getAuthToken());
         }
     }
 
@@ -982,7 +982,7 @@
                     loadMasterJadwalList();
                     renderJurnalJamOptions();
                 })
-                .deleteJadwalRecord(idJadwal);
+                .deleteJadwalRecord(idJadwal, getAuthToken());
         }
     }
 

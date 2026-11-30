@@ -14,12 +14,54 @@
      */
 
     // 1. STATE IDENTITAS & SESI PENGGUNA
+    var AUTH_TOKEN_STORAGE_KEY = 'ROBBANI_AUTH_TOKEN';
+    var currentAuthToken = '';
     var currentUser = {
         idUser: 'USR-PUBLIC',
         nama: 'Tamu Publik',
         role: 'tamu', // 'tamu', 'guru', 'admin'
         idGuru: ''
     };
+
+    function getAuthToken() {
+        if (currentAuthToken) return currentAuthToken;
+        try {
+            currentAuthToken = sessionStorage.getItem(AUTH_TOKEN_STORAGE_KEY) || '';
+        } catch (e) {
+            currentAuthToken = '';
+        }
+        return currentAuthToken;
+    }
+
+    function setAuthSessionClient(userObj, token) {
+        currentUser = userObj || { idUser: 'USR-PUBLIC', nama: 'Tamu Publik', role: 'tamu', idGuru: '' };
+        currentAuthToken = String(token || '').trim();
+        try {
+            if (currentAuthToken && currentUser.role && currentUser.role !== 'tamu') {
+                sessionStorage.setItem(AUTH_TOKEN_STORAGE_KEY, currentAuthToken);
+                sessionStorage.setItem('ROBBANI_AUTH_USER', JSON.stringify(currentUser));
+            } else {
+                sessionStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+                sessionStorage.removeItem('ROBBANI_AUTH_USER');
+            }
+        } catch (e) {}
+    }
+
+    function handleServerAuthRejection(res) {
+        if (res && res.authError) {
+            setAuthSessionClient({ idUser: 'USR-PUBLIC', nama: 'Tamu Publik', role: 'tamu', idGuru: '' }, '');
+            applyRoleAccess();
+            if (typeof switchTab === 'function') {
+                switchTab('dashboardBulan');
+            }
+            openModalLogin();
+            if (typeof showToast === 'function') {
+                showToast(res.message || 'Sesi login telah berakhir. Silakan login kembali.', 'error');
+            }
+            return true;
+        }
+        return false;
+    }
 
     // 2. STATE DATA MASTER DARI SERVER
     var initialData = {
@@ -315,8 +357,8 @@
                         if (typeof loadDashboard === 'function') {
                             loadDashboard();
                         }
-                        // Pengecekan otomatis pesan pengingat saat startup
-                        if (typeof loadPesanNotifications === 'function') {
+                        // Pengecekan otomatis pesan pengingat saat startup hanya jika sudah bertoken login
+                        if (getAuthToken() && typeof loadPesanNotifications === 'function') {
                             loadPesanNotifications();
                         }
                         dismissAppPreloader();
@@ -1099,23 +1141,43 @@
     }
 
     function checkAuthSession() {
+        var storedToken = getAuthToken();
         var hasStoredSession = false;
         try {
             var stored = sessionStorage.getItem('ROBBANI_AUTH_USER');
-            if (stored) {
+            if (stored && storedToken) {
                 var parsedUser = JSON.parse(stored);
-                if (parsedUser && parsedUser.role) {
+                if (parsedUser && parsedUser.role && parsedUser.role !== 'tamu') {
                     currentUser = parsedUser;
                     hasStoredSession = true;
                 }
             }
-        } catch (e) {
-            currentUser = { idUser: 'USR-PUBLIC', nama: 'Tamu Publik', role: 'tamu', idGuru: '' };
+        } catch (e) {}
+
+        if (!hasStoredSession) {
+            setAuthSessionClient({ idUser: 'USR-PUBLIC', nama: 'Tamu Publik', role: 'tamu', idGuru: '' }, '');
         }
+
         applyLoginPageBranding();
         applyRoleAccess();
         if (hasStoredSession) {
             closeModalLogin();
+            // Validasi ulang token ke server CacheService saat page reload
+            if (typeof google !== 'undefined' && google.script && google.script.run && typeof google.script.run.validateSessionToken === 'function') {
+                google.script.run
+                    .withSuccessHandler(function (res) {
+                        if (res && res.status === 'success' && res.user) {
+                            setAuthSessionClient(res.user, storedToken);
+                            applyRoleAccess();
+                        } else {
+                            handleServerAuthRejection(res || { authError: true, message: 'Sesi login tidak valid.' });
+                        }
+                    })
+                    .withFailureHandler(function () {
+                        handleServerAuthRejection({ authError: true, message: 'Gagal memverifikasi sesi server.' });
+                    })
+                    .validateSessionToken(storedToken);
+            }
         } else {
             openModalLogin();
         }
@@ -1448,10 +1510,11 @@
     }
 
     function enterGuestMode() {
-        currentUser = { idUser: 'USR-PUBLIC', nama: 'Tamu Publik', role: 'tamu', idGuru: '' };
-        try {
-            sessionStorage.setItem('ROBBANI_AUTH_USER', JSON.stringify(currentUser));
-        } catch (e) {}
+        var prevToken = getAuthToken();
+        setAuthSessionClient({ idUser: 'USR-PUBLIC', nama: 'Tamu Publik', role: 'tamu', idGuru: '' }, '');
+        if (prevToken && typeof google !== 'undefined' && google.script && google.script.run && typeof google.script.run.logoutUserServer === 'function') {
+            google.script.run.logoutUserServer(prevToken);
+        }
         closeModalLogin();
         applyRoleAccess();
         if (typeof switchTab === 'function') {
@@ -1521,48 +1584,47 @@
                         btnSubmit.disabled = false;
                         btnSubmit.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> <span>Masuk</span>';
                     }
-                    if (response && response.status === 'success') {
-                        try {
-                            if (isRememberChecked) {
-                                var existingCreds = {};
-                                var stored = localStorage.getItem('ROBBANI_SAVED_CREDS');
-                                if (stored) {
-                                    try { existingCreds = JSON.parse(stored); } catch (ex) { }
+                        if (response && response.status === 'success' && response.authToken) {
+                            try {
+                                if (isRememberChecked) {
+                                    var existingCreds = {};
+                                    var stored = localStorage.getItem('ROBBANI_SAVED_CREDS');
+                                    if (stored) {
+                                        try { existingCreds = JSON.parse(stored); } catch (ex) { }
+                                    }
+                                    existingCreds[selectedUserId] = enteredPassword;
+                                    localStorage.setItem('ROBBANI_SAVED_CREDS', JSON.stringify(existingCreds));
+                                    localStorage.setItem('ROBBANI_LAST_LOGGED_USER', selectedUserId);
+                                } else {
+                                    var stored2 = localStorage.getItem('ROBBANI_SAVED_CREDS');
+                                    if (stored2) {
+                                        try {
+                                            var existingCreds2 = JSON.parse(stored2);
+                                            delete existingCreds2[selectedUserId];
+                                            localStorage.setItem('ROBBANI_SAVED_CREDS', JSON.stringify(existingCreds2));
+                                        } catch (ex) { }
+                                    }
                                 }
-                                existingCreds[selectedUserId] = enteredPassword;
-                                localStorage.setItem('ROBBANI_SAVED_CREDS', JSON.stringify(existingCreds));
-                                localStorage.setItem('ROBBANI_LAST_LOGGED_USER', selectedUserId);
-                            } else {
-                                var stored2 = localStorage.getItem('ROBBANI_SAVED_CREDS');
-                                if (stored2) {
-                                    try {
-                                        var existingCreds2 = JSON.parse(stored2);
-                                        delete existingCreds2[selectedUserId];
-                                        localStorage.setItem('ROBBANI_SAVED_CREDS', JSON.stringify(existingCreds2));
-                                    } catch (ex) { }
-                                }
+                            } catch (e) {
+                                console.warn('Gagal menyimpan sandi di localStorage:', e);
                             }
-                        } catch (e) {
-                            console.warn('Gagal menyimpan sandi di localStorage:', e);
-                        }
 
-                        currentUser = response.user;
-                        sessionStorage.setItem('ROBBANI_AUTH_USER', JSON.stringify(currentUser));
-                        closeModalLogin();
-                        applyRoleAccess();
-                        showToast(response.message || 'Login berhasil!', 'success');
-                        if (typeof loadDashboard === 'function') {
-                            loadDashboard();
+                            setAuthSessionClient(response.user, response.authToken);
+                            closeModalLogin();
+                            applyRoleAccess();
+                            showToast(response.message || 'Login berhasil!', 'success');
+                            if (typeof loadDashboard === 'function') {
+                                loadDashboard();
+                            }
+                            if (typeof loadPesanNotifications === 'function') {
+                                loadPesanNotifications();
+                            }
+                        } else {
+                            if (errBox) {
+                                errBox.innerText = (response && response.message) ? response.message : 'Login gagal: Token sesi tidak diterima dari server.';
+                                errBox.classList.remove('hidden');
+                            }
                         }
-                        if (typeof loadPesanNotifications === 'function') {
-                            loadPesanNotifications();
-                        }
-                    } else {
-                        if (errBox) {
-                            errBox.innerText = response ? response.message : 'Login gagal.';
-                            errBox.classList.remove('hidden');
-                        }
-                    }
                 })
                 .withFailureHandler(function (err) {
                     if (btnSubmit) {
@@ -1594,13 +1656,12 @@
                 }
             } catch (e) { }
 
-            currentUser = {
+            setAuthSessionClient({
                 idUser: selectedUserId,
                 nama: selUser.options[selUser.selectedIndex].text.replace(/\s*\[.*\]$/, ''),
                 role: selectedUserId === 'USR-001' ? 'admin' : 'guru',
                 idGuru: 'G-001'
-            };
-            sessionStorage.setItem('ROBBANI_AUTH_USER', JSON.stringify(currentUser));
+            }, 'SANDBOX_PREVIEW_TOKEN');
             closeModalLogin();
             applyRoleAccess();
             showToast('Login berhasil disimulasikan (Preview Lokal).', 'success');
@@ -1608,10 +1669,11 @@
     }
 
     function logoutUser() {
-        currentUser = { idUser: 'USR-PUBLIC', nama: 'Tamu Publik', role: 'tamu', idGuru: '' };
-        try {
-            sessionStorage.removeItem('ROBBANI_AUTH_USER');
-        } catch (e) {}
+        var tokenToRevoke = getAuthToken();
+        setAuthSessionClient({ idUser: 'USR-PUBLIC', nama: 'Tamu Publik', role: 'tamu', idGuru: '' }, '');
+        if (tokenToRevoke && typeof google !== 'undefined' && google.script && google.script.run && typeof google.script.run.logoutUserServer === 'function') {
+            google.script.run.logoutUserServer(tokenToRevoke);
+        }
         applyRoleAccess();
         switchTab('dashboardBulan');
         openModalLogin();
@@ -1620,8 +1682,9 @@
 
     function switchTab(tabId) {
         try {
-            // Proteksi: cegah akses tab privat jika belum login / non-admin untuk Pengaturan
-            if ((tabId === 'targetBulanan' || tabId === 'pusatUnduhan' || tabId === 'rekapHarian' || tabId === 'pesan' || tabId === 'raport' || tabId === 'pengaturan') && (!currentUser || currentUser.role === 'tamu')) {
+            // Proteksi: cegah akses tab privat jika belum login / tidak bertoken (Dashboard Bulanan & Rekap Bulanan tetap terbuka untuk Tamu)
+            var isPublicTab = (tabId === 'dashboardBulan' || tabId === 'rekapSiswa');
+            if (!isPublicTab && (!currentUser || currentUser.role === 'tamu' || !getAuthToken())) {
                 showToast('Menu ini hanya dapat diakses setelah login.', 'info');
                 openModalLogin();
                 return;

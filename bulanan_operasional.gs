@@ -10,8 +10,12 @@
 /* 3. HALAQAH & KELOMPOK BELAJAR                                              */
 /* ========================================================================== */
 
-function getKelompokBelajarData(idGuru, idKelas) {
+function getKelompokBelajarData(idGuru, idKelas, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { members: [], candidates: [] });
+    idGuru = resolveEffectiveGuruForSession_(idGuru, auth.session);
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheetDict = getFastSheetDictionary(ss);
 
@@ -148,8 +152,11 @@ function getKelompokBelajarData(idGuru, idKelas) {
   }
 }
 
-function assignStudentToGroup(idSiswa, idGuru, idKelas) {
+function assignStudentToGroup(idSiswa, idGuru, idKelas, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin']);
+    if (!auth.ok) return auth.errorRes;
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheetDict = getFastSheetDictionary(ss);
     var sheetSiswa = getSheetFromDict(sheetDict, ['Data_Siswa', 'Data Siswa', 'Data_siswa', 'Siswa']);
@@ -225,8 +232,12 @@ function assignStudentToGroup(idSiswa, idGuru, idKelas) {
 /* 4. PENGISIAN FORM BULANAN & INTEGRASI CAPAIAN HARIAN                       */
 /* ========================================================================== */
 
-function getStudentsByGroup(idGuru, idKelas, bulan) {
+function getStudentsByGroup(idGuru, idKelas, bulan, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { students: [], totalStudents: 0, target: {} });
+    idGuru = resolveEffectiveGuruForSession_(idGuru, auth.session);
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheetDict = getFastSheetDictionary(ss);
 
@@ -331,8 +342,11 @@ function getStudentsByGroup(idGuru, idKelas, bulan) {
   }
 }
 
-function getDailyCapaianByDate(tanggal, idGuru, idKelas) {
+function getDailyCapaianByDate(tanggal, idGuru, idKelas, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { data: {} });
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheetDict = getFastSheetDictionary(ss);
     var sheetCapaian = getSheetFromDict(sheetDict, ['Capaian', 'Data_Capaian', 'Capaian_Siswa']);
@@ -395,10 +409,16 @@ function getDailyCapaianByDate(tanggal, idGuru, idKelas) {
   }
 }
 
-function saveMonitoringData(payload) {
+function saveMonitoringData(payload, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru'], payload);
+    if (!auth.ok) return auth.errorRes;
     if (!payload || !payload.students || payload.students.length === 0) {
       return { status: 'error', message: 'Data siswa kosong.' };
+    }
+    if (auth.session.role === 'guru') {
+      payload.idGuru = resolveEffectiveGuruForSession_(payload.idGuru, auth.session);
+      payload.namaGuru = auth.session.nama || payload.namaGuru;
     }
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -499,8 +519,12 @@ function cleanStudentKeyBulanan(str) {
     .replace(/[^a-z0-9]/g, '');
 }
 
-function getQAStudentsData(idGuru, idKelas, bulan) {
+function getQAStudentsData(idGuru, idKelas, bulan, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { students: [], total: 0, masterIndikator: getMasterIndikatorQA() });
+    idGuru = resolveEffectiveGuruForSession_(idGuru, auth.session);
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheetDict = getFastSheetDictionary(ss);
 
@@ -694,10 +718,15 @@ function getQAStudentsData(idGuru, idKelas, bulan) {
   }
 }
 
-function saveQABatchData(payload) {
+function saveQABatchData(payload, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru'], payload);
+    if (!auth.ok) return auth.errorRes;
     if (!payload || !payload.students || payload.students.length === 0) {
       return { status: 'error', message: 'Data penilaian QA kosong.' };
+    }
+    if (auth.session.role === 'guru') {
+      payload.idGuru = resolveEffectiveGuruForSession_(payload.idGuru, auth.session);
     }
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -819,9 +848,13 @@ function saveQABatchData(payload) {
   }
 }
 
-function getQAExportData(guru, kelas, bulan) {
+function getQAExportData(guru, kelas, bulan, authToken) {
   try {
-    var res = getQAStudentsData(guru, kelas, bulan);
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { data: [], indicators: [] });
+    guru = resolveEffectiveGuruForSession_(guru, auth.session);
+
+    var res = getQAStudentsData(guru, kelas, bulan, authToken);
     var master = getMasterIndikatorQA();
     var indicators = master.indicators.map(function(item) { return item.nama; });
 
@@ -865,8 +898,17 @@ function getQAExportData(guru, kelas, bulan) {
 /* 6. MODUL SISTEM PUSAT PESAN & PENGINGAT                                    */
 /* ========================================================================== */
 
-function getPesanNotificationData(idUser, role, bulan) {
+function getPesanNotificationData(idUser, role, bulan, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { messages: [], badgeCount: 0, meta: {} });
+    if (auth.session.role === 'guru') {
+      idUser = auth.session.idGuru || auth.session.idUser || auth.session.nama;
+      role = 'guru';
+    } else {
+      role = auth.session.role;
+    }
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheetDict = getFastSheetDictionary(ss);
 
@@ -1248,8 +1290,11 @@ function getOrCreateTargetBulananSheet(ss) {
   return sheet;
 }
 
-function getTargetBulananAdminList(filterBulan, filterTahunAjaran) {
+function getTargetBulananAdminList(filterBulan, filterTahunAjaran, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { data: [] });
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheetDict = getFastSheetDictionary(ss);
     var sheet = getSheetFromDict(sheetDict, ['Target_Bulanan', 'Target Bulanan', 'Target', 'Data_Target']);
@@ -1355,8 +1400,10 @@ function getTargetBulananAdminList(filterBulan, filterTahunAjaran) {
   }
 }
 
-function saveTargetBulananJenjang(payload) {
+function saveTargetBulananJenjang(payload, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin'], payload);
+    if (!auth.ok) return auth.errorRes;
     if (!payload || !payload.bulan || !payload.tahunAjaran || !payload.jenjang) {
       return { status: 'error', message: 'Bulan, Tahun Ajaran, dan Jenjang wajib dipilih.' };
     }
@@ -1483,8 +1530,10 @@ function saveTargetBulananJenjang(payload) {
   }
 }
 
-function deleteTargetBulananJenjang(payload) {
+function deleteTargetBulananJenjang(payload, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin'], payload);
+    if (!auth.ok) return auth.errorRes;
     if (!payload || !payload.bulan || !payload.tahunAjaran || !payload.jenjang) {
       return { status: 'error', message: 'Data penghapusan tidak lengkap.' };
     }

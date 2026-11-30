@@ -723,7 +723,7 @@
                     tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-rose-600 bg-rose-50/60 font-semibold block sm:table-cell">Gagal memuat kelompok: ' + err.toString() + '</td></tr>';
                     if (badge) badge.innerText = '0 Siswa Terdaftar';
                 })
-                .getKelompokBelajarData(cleanGuru, cleanKelas);
+                .getKelompokBelajarData(cleanGuru, cleanKelas, getAuthToken());
         } else {
             // Mode Sandbox Preview
             setTimeout(function () {
@@ -1000,7 +1000,7 @@
                     }
                     showToast('Kesalahan server: ' + err.toString(), 'error');
                 })
-                .assignStudentToGroup(idSiswa, idGuru, idKelas);
+                .assignStudentToGroup(idSiswa, idGuru, idKelas, getAuthToken());
         } else {
             setTimeout(function () {
                 if (btn) {
@@ -1493,7 +1493,7 @@
                     }
                     showToast('Kesalahan server: ' + err.toString(), 'error');
                 })
-                .assignBatchStudentsToGroups(simulatedAutoGroupAssignments);
+                .assignBatchStudentsToGroups(simulatedAutoGroupAssignments, getAuthToken());
         } else {
             setTimeout(function () {
                 if (btnSub) {

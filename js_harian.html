@@ -224,7 +224,7 @@
                 if (typeof runner.getDailyDashboardData !== 'function') {
                     throw new Error('Fungsi server getDailyDashboardData tidak ditemukan. Pastikan file harian.gs sudah terpasang di Google Apps Script & di-Deploy ulang.');
                 }
-                runner.getDailyDashboardData(idGuru, idKelas);
+                runner.getDailyDashboardData(idGuru, idKelas, getAuthToken());
             } catch (invokeErr) {
                 if (!dailyDashDone) {
                     dailyDashDone = true;
@@ -539,7 +539,7 @@
                 if (typeof pRunner.getSiswaTidakHadir !== 'function') {
                     throw new Error('Fungsi getSiswaTidakHadir (harian.gs) tidak ditemukan di server.');
                 }
-                pRunner.getSiswaTidakHadir(kelas, tgl, idGuru);
+                pRunner.getSiswaTidakHadir(kelas, tgl, idGuru, getAuthToken());
             } catch (pErr) {
                 if (!presensiDone) {
                     presensiDone = true;
@@ -615,7 +615,7 @@
                 .withFailureHandler(function (err) {
                     tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-rose-600 font-semibold block sm:table-cell">Gagal memuat presensi: ' + err.toString() + '</td></tr>';
                 })
-                .getKelompokBelajarData(idGuru, kelas);
+                .getKelompokBelajarData(idGuru, kelas, getAuthToken());
         }
     }
 
@@ -686,7 +686,7 @@
                     }
                     showToast('Gagal menyimpan presensi: ' + err.toString(), 'error');
                 })
-                .savePresensiBatch(payloadList, idGuru, selK.value);
+                .savePresensiBatch(payloadList, idGuru, selK.value, getAuthToken());
         }
     }
 
@@ -798,7 +798,7 @@
                         selJam.innerHTML = '<option value="07:30 - 08:40">07:30 - 08:40 (Default)</option><option value="08:40 - 09:50">08:40 - 09:50</option><option value="10:15 - 11:25">10:15 - 11:25</option>';
                     }
                 })
-                .getJamMengajarOptions(idGuru, kelas, hari);
+                .getJamMengajarOptions(idGuru, kelas, hari, getAuthToken());
         }
     }
 
@@ -838,7 +838,7 @@
                         box.classList.add('hidden');
                     }
                 })
-                .getLastJurnalByKelas(selK.value, idGuru);
+                .getLastJurnalByKelas(selK.value, idGuru, getAuthToken());
         }
     }
 
@@ -918,7 +918,7 @@
                 if (typeof sRunner.getSiswaTidakHadir !== 'function') {
                     throw new Error('Fungsi getSiswaTidakHadir (harian.gs) tidak ditemukan di server.');
                 }
-                sRunner.getSiswaTidakHadir(selK.value, tgl.value, idGuru);
+                sRunner.getSiswaTidakHadir(selK.value, tgl.value, idGuru, getAuthToken());
             } catch (syncErr) {
                 if (!syncDone) {
                     syncDone = true;
@@ -1062,7 +1062,7 @@
                         btn.innerHTML = '<i class="fa-solid fa-floppy-disk text-sm"></i> <span>Simpan Jurnal Mengajar</span>';
                     }
                     showToast('Error: ' + err.toString(), 'error');
-                })[action](payload);
+                })[action](payload, getAuthToken());
         }
     }
 
@@ -1127,7 +1127,7 @@
                 if (typeof jRunner.getJurnalPagination !== 'function') {
                     throw new Error('Fungsi getJurnalPagination (harian.gs) tidak ditemukan di server.');
                 }
-                jRunner.getJurnalPagination(page || 1, 15, filterK, '', idGuru, '');
+                jRunner.getJurnalPagination(page || 1, 15, filterK, '', idGuru, '', getAuthToken());
             } catch (jErr) {
                 if (!jurnalDone) {
                     jurnalDone = true;

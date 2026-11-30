@@ -486,8 +486,10 @@ function getRaportSettings() {
   return defaults;
 }
 
-function saveRaportSettings(payload) {
+function saveRaportSettings(payload, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin'], payload);
+    if (!auth.ok) return auth.errorRes;
     if (!payload) return { status: 'error', message: 'Data pengaturan kosong.' };
     var props = PropertiesService.getScriptProperties();
 
@@ -556,8 +558,10 @@ function saveRaportSettings(payload) {
   }
 }
 
-function saveRaportNoteTemplatesOnly(templatesPayload) {
+function saveRaportNoteTemplatesOnly(templatesPayload, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin']);
+    if (!auth.ok) return auth.errorRes;
     var cleanTemplates = sanitizeRaportNoteTemplatesServer(templatesPayload);
     var props = PropertiesService.getScriptProperties();
     props.setProperty('ROBBANI_RAPORT_NOTE_TEMPLATES', JSON.stringify(cleanTemplates));
@@ -572,8 +576,10 @@ function saveRaportNoteTemplatesOnly(templatesPayload) {
   }
 }
 
-function saveRaportLayoutSettings(layoutPayload) {
+function saveRaportLayoutSettings(layoutPayload, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin'], layoutPayload);
+    if (!auth.ok) return auth.errorRes;
     if (!layoutPayload || typeof layoutPayload !== 'object') {
       return { status: 'error', message: 'Data tata letak rapor tidak valid.' };
     }
@@ -727,8 +733,10 @@ function getRaportCurriculumTargets(semester) {
   }
 }
 
-function saveRaportCurriculumTargets(targetsArray) {
+function saveRaportCurriculumTargets(targetsArray, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin']);
+    if (!auth.ok) return auth.errorRes;
     if (!targetsArray || targetsArray.length === 0) {
       return { status: 'error', message: 'Data target kurikulum kosong.' };
     }
@@ -808,8 +816,12 @@ function normWafaJilid(val) {
  * 4. PENARIKAN DATA SISWA & NILAI RAPOR (CERDAS GANDA & ANTI SALAH KOLOM)
  * ============================================================================
  */
-function getRaportStudentsData(idGuru, idKelas, semester, tahunPelajaran) {
+function getRaportStudentsData(idGuru, idKelas, semester, tahunPelajaran, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { students: [], total: 0 });
+    idGuru = resolveEffectiveGuruForSession_(idGuru, auth.session);
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
 
     var sheetSiswa = ss.getSheetByName('Data_Siswa');
@@ -1124,8 +1136,10 @@ function getRaportStudentsData(idGuru, idKelas, semester, tahunPelajaran) {
  * 5. SIMPAN NOMOR INDUK (NIS & NISN) KE MASTER DATA_SISWA SECARA DINAMIS
  * ============================================================================
  */
-function saveStudentNisNisn(idSiswa, nis, nisn) {
+function saveStudentNisNisn(idSiswa, nis, nisn, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return auth.errorRes;
     if (!idSiswa) return { status: 'error', message: 'ID Siswa tidak valid.' };
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -1139,12 +1153,13 @@ function saveStudentNisNisn(idSiswa, nis, nisn) {
     var lastCol = sheetSiswa.getLastColumn();
     var headers = sheetSiswa.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
 
-    var colId = 0, colNis = -1, colNisn = -1;
+    var colId = 0, colNis = -1, colNisn = -1, colGuru = -1;
     for (var h = 0; h < headers.length; h++) {
       var hName = String(headers[h] || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (hName === 'IDSISWA' || hName === 'ID') colId = h;
       else if (hName === 'NIS') colNis = h;
       else if (hName === 'NISN') colNisn = h;
+      else if (hName === 'IDGURU' || hName === 'GURU' || hName === 'PEMBIMBING') colGuru = h;
     }
 
     if (colNis === -1 || colNisn === -1) {
@@ -1172,6 +1187,17 @@ function saveStudentNisNisn(idSiswa, nis, nisn) {
       return { status: 'error', message: 'Data siswa tidak ditemukan di sheet Data_Siswa.' };
     }
 
+    if (auth.session.role === 'guru' && colGuru !== -1) {
+      var rowGuruRaw = String(sData[targetRowIndex - 2][colGuru] || '').trim();
+      var sesGuruId = String(auth.session.idGuru || '').trim();
+      var sesGuruNama = String(auth.session.nama || '').trim();
+      if (rowGuruRaw && sesGuruId &&
+          normTeacherKeyRaport(rowGuruRaw) !== normTeacherKeyRaport(sesGuruId) &&
+          normTeacherKeyRaport(rowGuruRaw) !== normTeacherKeyRaport(sesGuruNama)) {
+        return { status: 'error', forbidden: true, message: 'Akses ditolak: Siswa ini bukan binaan Anda.' };
+      }
+    }
+
     if (colNis !== -1) sheetSiswa.getRange(targetRowIndex, colNis + 1).setValue(String(nis || '').trim());
     if (colNisn !== -1) sheetSiswa.getRange(targetRowIndex, colNisn + 1).setValue(String(nisn || '').trim());
 
@@ -1189,10 +1215,18 @@ function saveStudentNisNisn(idSiswa, nis, nisn) {
  * 6. SIMPAN DATA INPUT NILAI RAPOR KE SHEET DATA_RAPORT
  * ============================================================================
  */
-function saveRaportBatchData(payload) {
+function saveRaportBatchData(payload, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru'], payload);
+    if (!auth.ok) return auth.errorRes;
     if (!payload || !payload.students || payload.students.length === 0) {
       return { status: 'error', message: 'Data nilai raport kosong.' };
+    }
+    if (auth.session.role === 'guru') {
+      var guruScope = resolveEffectiveGuruForSession_('', auth.session);
+      for (var gsIdx = 0; gsIdx < payload.students.length; gsIdx++) {
+        payload.students[gsIdx].idGuru = guruScope;
+      }
     }
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -1530,8 +1564,11 @@ function buildSingleRaportPageHtml(studentData, set, logoRobbaniSrc, logoWafaSrc
   '</div>';
 }
 
-function getRaportWatermarkRawDataUri() {
+function getRaportWatermarkRawDataUri(authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { dataUri: '' });
+
     var urlWatermark = 'https://lh3.googleusercontent.com/d/1QsdW3esSeOzxUl4fLzPv7HBCWzBb0Zj9';
     var src = (typeof getLogoDataUriCached === 'function')
       ? getLogoDataUriCached(urlWatermark, 'WATERMARK_RAPORT_RAW')
@@ -1586,8 +1623,10 @@ function buildRaportPdfHtmlDoc(bodyContentHtml) {
     '</head><body>' + bodyContentHtml + '</body></html>';
 }
 
-function generateRaportSinglePDFServer(studentData, settings) {
+function generateRaportSinglePDFServer(studentData, settings, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return auth.errorRes;
     if (!studentData) {
       return { status: 'error', message: 'Data siswa kosong.' };
     }
@@ -1608,8 +1647,10 @@ function generateRaportSinglePDFServer(studentData, settings) {
   }
 }
 
-function generateRaportBulkPDFServer(studentsArray, settings) {
+function generateRaportBulkPDFServer(studentsArray, settings, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return auth.errorRes;
     if (!studentsArray || studentsArray.length === 0) {
       return { status: 'error', message: 'Daftar siswa untuk cetak massal kosong.' };
     }
@@ -1894,8 +1935,10 @@ function refineRaportNoteLocalServer(rawNotes, studentName) {
   return sentences.join(' ');
 }
 
-function refineRaportNoteWithAI(rawNotes, studentName, contextInfo) {
+function refineRaportNoteWithAI(rawNotes, studentName, contextInfo, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return auth.errorRes;
     var cleanNotes = String(rawNotes || '').trim();
     if (!cleanNotes) {
       return { status: 'error', message: 'Catatan singkat belum diisi.' };

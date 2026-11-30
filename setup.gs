@@ -393,7 +393,9 @@ function generateDailyId(prefix, sheetName) {
   return fullPrefix + paddedSeq;
 }
 
-function repairAndSyncDatabase() {
+function repairAndSyncDatabase(authToken) {
+  var auth = verifyAuthSessionServer(authToken, ['admin']);
+  if (!auth.ok) return auth.errorRes;
   return harmonizeDatabaseSafe();
 }
 
@@ -535,8 +537,11 @@ function appendUniqueDummyRowsBackend(sheet, rows, numCols) {
   return toInsert.length;
 }
 
-function seedDummyDatabase() {
+function seedDummyDatabase(authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin']);
+    if (!auth.ok) return auth.errorRes;
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var allSchemas = getDummy20252026AllSchemas();
     var sheetsMap = {};
@@ -1039,8 +1044,11 @@ function seedDummyDatabase() {
  * Menghapus ONLY baris dummy berawalan "DMY2526-" di semua sheet secara aman
  * tanpa menghapus data guru/kelas/siswa/nilai asli.
  */
-function clearDummyDatabase20252026() {
+function clearDummyDatabase20252026(authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin']);
+    if (!auth.ok) return auth.errorRes;
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var allSchemas = getDummy20252026AllSchemas();
     var removedSummary = {};

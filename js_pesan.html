@@ -105,6 +105,8 @@
                         lastPesanDataPayload = res;
                         renderPesanInterface(res);
                         updateSidebarPesanBadge(res.badgeCount || 0);
+                    } else if (typeof handleServerAuthRejection === 'function' && handleServerAuthRejection(res)) {
+                        return;
                     } else {
                         showToast('Gagal memuat status pesan: ' + (res ? res.message : ''), 'error');
                     }
@@ -114,7 +116,7 @@
                     if (mainContent) mainContent.classList.remove('hidden');
                     showToast('Koneksi data pesan gagal: ' + err.toString(), 'error');
                 })
-                .getPesanNotificationData(userId, userRole, bulan);
+                .getPesanNotificationData(userId, userRole, bulan, getAuthToken());
         } else {
             // Mode Sandbox / Preview Lokal Aman
             setTimeout(function () {

@@ -1077,8 +1077,14 @@ function getStudentMonthlyRecap(bulan, guru, kelas, semester) {
 /* 7. GENERATOR CETAK PDF F4 RESMI REKAP SISWA BULANAN                        */
 /* ========================================================================== */
 
-function generateStudentRecapPDFServer(bulan, guru, kelas, settings, semester) {
+function generateStudentRecapPDFServer(bulan, guru, kelas, settings, semester, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return auth.errorRes;
+    if (auth.session.role === 'guru') {
+      guru = auth.session.idGuru || auth.session.nama;
+    }
+
     var recapRes = getStudentMonthlyRecap(bulan, guru, kelas, semester);
     var students = recapRes.data || [];
 

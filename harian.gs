@@ -212,8 +212,12 @@ function getSurahOrderIndexHarian(surahName, daftarSurah) {
 /* 1. DASHBOARD HARIAN & LOGIKA SIKLUS MURAJA'AH                             */
 /* ========================================================================== */
 
-function getDailyDashboardData(idGuru, idKelas) {
+function getDailyDashboardData(idGuru, idKelas, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return auth.errorRes;
+    idGuru = resolveEffectiveGuruForSession_(idGuru, auth.session);
+
     var cacheVer = (typeof getAppCacheVersion === 'function') ? getAppCacheVersion() : '1';
     var cacheKey = 'DASH_H_' + cacheVer + '_' + String(idGuru || '').toLowerCase() + '_' + String(idKelas || '').toLowerCase();
     var cache = null;
@@ -515,8 +519,12 @@ function getDailyDashboardData(idGuru, idKelas) {
 /* 2. PRESENSI SISWA HARIAN                                                  */
 /* ========================================================================== */
 
-function getSiswaTidakHadir(kelas, tanggal, idGuru) {
+function getSiswaTidakHadir(kelas, tanggal, idGuru, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { data: [], counts: { total: 0, hadir: 0, sakit: 0, izin: 0, alpa: 0 } });
+    idGuru = resolveEffectiveGuruForSession_(idGuru, auth.session);
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheetPresensi = findSheetFlexibleHarian(ss, ['Presensi', 'Data_Presensi', 'Presensi_Siswa']);
     var sheetSiswa = findSheetFlexibleHarian(ss, ['Data_Siswa', 'Data Siswa', 'Data_siswa', 'Siswa']);
@@ -611,8 +619,12 @@ function getSiswaTidakHadir(kelas, tanggal, idGuru) {
   }
 }
 
-function savePresensiBatch(payloadList, idGuru, kelas) {
+function savePresensiBatch(payloadList, idGuru, kelas, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return auth.errorRes;
+    idGuru = resolveEffectiveGuruForSession_(idGuru, auth.session);
+
     if (!payloadList || payloadList.length === 0) {
       return { status: 'error', message: 'Data presensi kosong.' };
     }
@@ -673,8 +685,12 @@ function savePresensiBatch(payloadList, idGuru, kelas) {
 /* 3. JURNAL MENGAJAR HARIAN                                                 */
 /* ========================================================================== */
 
-function getLastJurnalByKelas(kelas, idGuru) {
+function getLastJurnalByKelas(kelas, idGuru, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return auth.errorRes;
+    idGuru = resolveEffectiveGuruForSession_(idGuru, auth.session);
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = findSheetFlexibleHarian(ss, ['Jurnal', 'Data_Jurnal', 'Jurnal_Mengajar']);
     if (!sheet || sheet.getLastRow() <= 1) {
@@ -714,10 +730,15 @@ function getLastJurnalByKelas(kelas, idGuru) {
   }
 }
 
-function saveJurnal(payload) {
+function saveJurnal(payload, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru'], payload);
+    if (!auth.ok) return auth.errorRes;
     if (!payload || !payload.tanggal || !payload.kelas) {
       return { status: 'error', message: 'Tanggal dan kelas wajib diisi.' };
+    }
+    if (auth.session.role === 'guru') {
+      payload.idGuru = resolveEffectiveGuruForSession_(payload.idGuru, auth.session);
     }
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -763,10 +784,15 @@ function saveJurnal(payload) {
   }
 }
 
-function updateJurnal(payload) {
+function updateJurnal(payload, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru'], payload);
+    if (!auth.ok) return auth.errorRes;
     if (!payload || !payload.id) {
       return { status: 'error', message: 'ID Jurnal tidak valid untuk pembaruan.' };
+    }
+    if (auth.session.role === 'guru') {
+      payload.idGuru = resolveEffectiveGuruForSession_(payload.idGuru, auth.session);
     }
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -820,8 +846,12 @@ function updateJurnal(payload) {
   }
 }
 
-function getJurnalPagination(page, limit, filterKelas, filterTanggal, idGuru, filterTanggalSelesai) {
+function getJurnalPagination(page, limit, filterKelas, filterTanggal, idGuru, filterTanggalSelesai, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { data: [], total: 0 });
+    idGuru = resolveEffectiveGuruForSession_(idGuru, auth.session);
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = findSheetFlexibleHarian(ss, ['Jurnal', 'Data_Jurnal', 'Jurnal_Mengajar']);
     if (!sheet || sheet.getLastRow() <= 1) {

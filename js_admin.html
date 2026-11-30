@@ -187,7 +187,7 @@
                     }
                     showToast('Kesalahan server: ' + err.toString(), 'error');
                 })
-                .saveAppSettings(payload);
+                .saveAppSettings(payload, getAuthToken());
         } else {
             if (btn) {
                 btn.disabled = false;
@@ -622,7 +622,7 @@
                     }
                     showToast('Terjadi kesalahan: ' + err.toString(), 'error');
                 })
-                .saveBrandingSettings(payload);
+                .saveBrandingSettings(payload, getAuthToken());
         } else {
             setTimeout(function () {
                 if (btn) {
@@ -704,7 +704,7 @@
                 .withFailureHandler(function (err) {
                     tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-rose-500 font-medium">Gagal memuat guru: ' + escapeHtmlGuruCell(err.toString()) + '</td></tr>';
                 })
-                .getAdminGuruList();
+                .getAdminGuruList(getAuthToken());
         } else {
             var sampleGuru = (initialData && initialData.guru) ? initialData.guru.map(function(g, idx) {
                 return {
@@ -838,7 +838,7 @@
                     }
                     showToast('Kesalahan server: ' + err.toString(), 'error');
                 })
-                .saveAdminGuru(payload);
+                .saveAdminGuru(payload, getAuthToken());
         } else {
             setTimeout(function () {
                 if (btn) {
@@ -873,7 +873,7 @@
                         .withFailureHandler(function (err) {
                             showToast('Gagal: ' + err.toString(), 'error');
                         })
-                        .deleteAdminGuru(idGuru);
+                        .deleteAdminGuru(idGuru, getAuthToken());
                 } else {
                     showToast('Guru ' + nama + ' dihapus (Preview Mode).', 'success');
                     loadMasterGuruList();
@@ -944,7 +944,7 @@
                 .withFailureHandler(function (err) {
                     tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-rose-500 font-medium">Gagal memuat kelas: ' + err.toString() + '</td></tr>';
                 })
-                .getAdminKelasList();
+                .getAdminKelasList(getAuthToken());
         } else {
             var sampleClasses = (initialData && (initialData.classes || initialData.kelas)) ? (initialData.classes || initialData.kelas).map(function(k) {
                 return { idKelas: k.id || k, namaKelas: k.nama || ('Kelas ' + (k.id || k)), jumlahSiswa: 10 };
@@ -1072,7 +1072,7 @@
                     }
                     showToast('Kesalahan: ' + err.toString(), 'error');
                 })
-                .saveAdminKelas(payload);
+                .saveAdminKelas(payload, getAuthToken());
         } else {
             setTimeout(function () {
                 if (btn) {
@@ -1120,7 +1120,7 @@
                         .withFailureHandler(function (err) {
                             showToast('Gagal: ' + err.toString(), 'error');
                         })
-                        .deleteAdminKelas(idKelas);
+                        .deleteAdminKelas(idKelas, getAuthToken());
                 } else {
                     showToast('Kelas ' + idKelas + ' dihapus (Preview Mode).', 'success');
                     loadMasterKelasList();
@@ -1220,7 +1220,7 @@
                 .withFailureHandler(function (err) {
                     tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-rose-500 font-medium">Kesalahan server: ' + err.toString() + '</td></tr>';
                 })
-                .getAdminSiswaPagination(filterKelas, search, currentMasterSiswaPage, 20);
+                .getAdminSiswaPagination(filterKelas, search, currentMasterSiswaPage, 20, getAuthToken());
         } else {
             // Preview Sandbox fallback
             var dummy = [
@@ -1370,7 +1370,7 @@
                     }
                     showToast('Kesalahan server: ' + err.toString(), 'error');
                 })
-                .saveAdminSiswa(payload);
+                .saveAdminSiswa(payload, getAuthToken());
         } else {
             setTimeout(function () {
                 if (btn) {
@@ -1405,7 +1405,7 @@
                         .withFailureHandler(function (err) {
                             showToast('Gagal: ' + err.toString(), 'error');
                         })
-                        .deleteAdminSiswa(idSiswa);
+                        .deleteAdminSiswa(idSiswa, getAuthToken());
                 } else {
                     showToast('Siswa ' + nama + ' dihapus (Preview Mode).', 'success');
                     loadMasterSiswaPage(currentMasterSiswaPage);
@@ -1704,7 +1704,7 @@
                     }
                     showToast('Kesalahan server: ' + err.toString(), 'error');
                 })
-                .saveBulkAdminSiswa(parsedImportSiswaData);
+                .saveBulkAdminSiswa(parsedImportSiswaData, getAuthToken());
         } else {
             setTimeout(function () {
                 if (btnSubmit) {
@@ -1856,7 +1856,7 @@
                 .withFailureHandler(function (err) {
                     showAuditError('Gagal mengambil data master siswa: ' + err.toString());
                 })
-                .getKelompokBelajarData('Semua', 'Semua');
+                .getKelompokBelajarData('Semua', 'Semua', getAuthToken());
         } else {
             // Mock preview audit
             setTimeout(function () {
@@ -2105,7 +2105,7 @@
                     }
                     showToast('Kesalahan server: ' + err.toString(), 'error');
                 })
-                .repairAndSyncDatabase();
+                .repairAndSyncDatabase(getAuthToken());
         } else {
             setTimeout(function () {
                 if (btn) {
@@ -2151,7 +2151,7 @@
                             }
                             showToast('Kesalahan server: ' + err.toString(), 'error');
                         })
-                        .seedDummyDatabase();
+                        .seedDummyDatabase(getAuthToken());
                 } else {
                     setTimeout(function () {
                         if (btn) {
@@ -2199,7 +2199,7 @@
                             }
                             showToast('Kesalahan server: ' + err.toString(), 'error');
                         })
-                        .clearDummyDatabase20252026();
+                        .clearDummyDatabase20252026(getAuthToken());
                 } else {
                     setTimeout(function () {
                         if (btn) {
@@ -2232,7 +2232,7 @@
                 .withFailureHandler(function (err) {
                     tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-rose-500 font-medium">Gagal memuat pengguna: ' + err.toString() + '</td></tr>';
                 })
-                .getUsersForManagement();
+                .getUsersForManagement(getAuthToken());
         } else {
             // Mode Sandbox
             renderUserManagementRows([
@@ -2321,7 +2321,7 @@
                     }
                     showToast('Kesalahan server: ' + err.toString(), 'error');
                 })
-                .updateUserPassword(idUser, newPass);
+                .updateUserPassword(idUser, newPass, getAuthToken());
         } else {
             setTimeout(function () {
                 if (btn) {
@@ -2376,7 +2376,7 @@
                 .withFailureHandler(function (err) {
                     listCont.innerHTML = '<div class="p-6 text-center text-rose-500 text-xs font-medium">Gagal memuat siswa: ' + err.toString() + '</div>';
                 })
-                .getKelompokBelajarData('Semua', 'Semua');
+                .getKelompokBelajarData('Semua', 'Semua', getAuthToken());
         } else {
             var localCandidates = (typeof lastLoadedKelompokCandidates !== 'undefined' && lastLoadedKelompokCandidates.length > 0)
                 ? lastLoadedKelompokCandidates
@@ -2517,7 +2517,7 @@
                             finishSubmitBuatKelompok(btn, studentIds.length);
                         }
                     })
-                    .assignStudentToGroup(sId, idGuru, '');
+                    .assignStudentToGroup(sId, idGuru, '', getAuthToken());
             } else {
                 completed++;
             }
@@ -3286,7 +3286,7 @@
                     }
                     showToast('Kesalahan server: ' + err.toString(), 'error');
                 })
-                .assignBatchStudentsToGroups(assignments);
+                .assignBatchStudentsToGroups(assignments, getAuthToken());
         } else {
             if (btn) {
                 btn.disabled = false;
@@ -3365,7 +3365,7 @@
                     }
                     showToast('Kesalahan server: ' + err.toString(), 'error');
                 })
-                .assignStudentToGroup(currentSingleAssignStudentId, idGuru, currentSingleAssignKelas);
+                .assignStudentToGroup(currentSingleAssignStudentId, idGuru, currentSingleAssignKelas, getAuthToken());
         } else {
             setTimeout(function () {
                 if (btn) {
@@ -3636,7 +3636,7 @@
                 .withFailureHandler(function (err) {
                     showToast('Gagal menyimpan template ke server: ' + err.toString(), 'error');
                 })
-                .saveRaportNoteTemplatesOnly(cloned);
+                .saveRaportNoteTemplatesOnly(cloned, getAuthToken());
         } else if (successMsg) {
             showToast(successMsg, 'info');
         }
@@ -4067,8 +4067,17 @@
         };
 
         if (typeof google !== 'undefined' && google.script && google.script.run) {
+            settingsPayload.__authToken = getAuthToken();
+            targetsPayload.__authToken = getAuthToken();
             google.script.run
                 .withSuccessHandler(function (resSettings) {
+                    if (handleServerAuthRejection(resSettings)) {
+                        if (btn) {
+                            btn.disabled = false;
+                            btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> <span>Simpan Pengaturan Rapor</span>';
+                        }
+                        return;
+                    }
                     var hasKeyNow = (resSettings && typeof resSettings.hasGeminiApiKey === 'boolean')
                         ? resSettings.hasGeminiApiKey
                         : (!isClearGemini && Boolean(rawGeminiKey || (typeof initialData !== 'undefined' && initialData.raportSettings && initialData.raportSettings.hasGeminiApiKey)));
@@ -4079,6 +4088,7 @@
                                 btn.disabled = false;
                                 btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> <span>Simpan Pengaturan Rapor</span>';
                             }
+                            if (handleServerAuthRejection(resTargets)) return;
                             syncClientRaportState(hasKeyNow);
                             showToast('Pengaturan rapor, AI & kurikulum surah berhasil disimpan!', 'success');
                         })
@@ -4089,7 +4099,7 @@
                             }
                             showToast('Gagal simpan target kurikulum: ' + err.toString(), 'error');
                         })
-                        .saveRaportCurriculumTargets(targetsPayload);
+                        .saveRaportCurriculumTargets(targetsPayload, getAuthToken());
                 })
                 .withFailureHandler(function (err) {
                     if (btn) {
@@ -4098,7 +4108,7 @@
                     }
                     showToast('Gagal simpan pengaturan rapor: ' + err.toString(), 'error');
                 })
-                .saveRaportSettings(settingsPayload);
+                .saveRaportSettings(settingsPayload, getAuthToken());
         } else {
             setTimeout(function () {
                 if (btn) {
@@ -4505,7 +4515,7 @@
                 .withFailureHandler(function (err) {
                     if (tbody) tbody.innerHTML = '<tr><td colspan="' + colSpan + '" class="p-6 text-center text-rose-500 font-semibold">Error server: ' + err.toString() + '</td></tr>';
                 })
-                .getTargetBulananAdminList(bulan, ta);
+                .getTargetBulananAdminList(bulan, ta, getAuthToken());
         } else {
             cachedTargetBulananAdminList = [
                 { bulan: 'September', tahun: '2026', tahunAjaran: '2026/2027', jenjang: '1', kelasList: ['K-1A', 'K-1B'], targetWafa: 'Wafa 1 Hal 39', targetTahfidz: 'Al-Ma\'un : Tes Hafalan' },
@@ -4692,7 +4702,7 @@
                     }
                     showToast('Error server: ' + err.toString(), 'error');
                 })
-                .saveTargetBulananJenjang(payload);
+                .saveTargetBulananJenjang(payload, getAuthToken());
         } else {
             if (btn) {
                 btn.disabled = false;
@@ -4724,7 +4734,7 @@
                     .withFailureHandler(function (err) {
                         showToast('Error server: ' + err.toString(), 'error');
                     })
-                    .deleteTargetBulananJenjang({ bulan: item.bulan, tahunAjaran: item.tahunAjaran, jenjang: item.jenjang });
+                    .deleteTargetBulananJenjang({ bulan: item.bulan, tahunAjaran: item.tahunAjaran, jenjang: item.jenjang }, getAuthToken());
             } else {
                 cachedTargetBulananAdminList.splice(idx, 1);
                 renderTargetBulananAdminTable(cachedTargetBulananAdminList);

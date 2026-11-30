@@ -164,7 +164,7 @@
                     tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-rose-600 bg-rose-50/60 font-semibold block md:table-cell">Gagal memuat siswa QA: ' + err.toString() + '</td></tr>';
                     if (badgeCount) badgeCount.innerText = '0 Siswa';
                 })
-                .getQAStudentsData(idGuru, kelasVal, bulanVal);
+                .getQAStudentsData(idGuru, kelasVal, bulanVal, getAuthToken());
         } else {
             // Mode Preview / Local Sandbox
             setTimeout(function () {
@@ -451,7 +451,7 @@
                     }
                     showToast('Kesalahan server saat simpan QA: ' + err.toString(), 'error');
                 })
-                .saveQABatchData(payload);
+                .saveQABatchData(payload, getAuthToken());
         } else {
             setTimeout(function () {
                 if (btn) {

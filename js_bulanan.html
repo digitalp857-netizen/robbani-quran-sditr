@@ -683,7 +683,7 @@
                 .withFailureHandler(function (err) {
                     if (tbody) tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-rose-500 font-medium block sm:table-cell">Kesalahan koneksi: ' + err.toString() + '</td></tr>';
                 })
-                .getStudentsByGroup(idGuru, idKelas, bulan);
+                .getStudentsByGroup(idGuru, idKelas, bulan, getAuthToken());
         } else {
             var previewStudents = [
                 { idSiswa: 'S-PRV-1', namaSiswa: 'Contoh Siswa 1 (Mode Preview)', existingData: { wafaJilid: 'Jilid 1', wafaHalaman: '12', wafaStatus: 'Mencapai Target', tahfidzJuz: 'Juz 30', tahfidzSurah: 'An-Naba\'', tahfidzAyat: '1-10', tahfidzStatus: 'Mencapai Target' } },
@@ -1204,7 +1204,7 @@
                     if (btn) btn.disabled = false;
                     showToast('Kesalahan server: ' + err.toString(), 'error');
                 })
-                .getDailyCapaianByDate(tanggal, idGuru, idKelas);
+                .getDailyCapaianByDate(tanggal, idGuru, idKelas, getAuthToken());
         }
     }
 
@@ -1300,7 +1300,7 @@
                     if (btn) btn.disabled = false;
                     showToast('Kesalahan server: ' + err.toString(), 'error');
                 })
-                .getDailyCapaianByDate(tanggal, idGuru, idKelas);
+                .getDailyCapaianByDate(tanggal, idGuru, idKelas, getAuthToken());
         }
     }
 
@@ -1401,7 +1401,7 @@
                     if (btn) btn.disabled = false;
                     showToast('Kesalahan server: ' + err.toString(), 'error');
                 })
-                .saveMonitoringData(payload);
+                .saveMonitoringData(payload, getAuthToken());
         }
     }
 

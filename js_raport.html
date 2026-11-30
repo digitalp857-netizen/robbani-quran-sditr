@@ -182,7 +182,7 @@
                 .withFailureHandler(function () {
                     finish('');
                 })
-                .getRaportWatermarkRawDataUri();
+                .getRaportWatermarkRawDataUri(getAuthToken());
         } else {
             finish('');
         }
@@ -764,7 +764,7 @@
                     renderEmptyRaportView('Kesalahan koneksi: ' + err.toString());
                     showToast('Gagal memuat rapor: ' + err.toString(), 'error');
                 })
-                .getRaportStudentsData(idGuru, serverIdKelas, sem, tp);
+                .getRaportStudentsData(idGuru, serverIdKelas, sem, tp, getAuthToken());
         } else {
             // Mode Preview / Local Sandbox
             setTimeout(function () {
@@ -2637,7 +2637,7 @@
                 if (typeof aiRunner.refineRaportNoteWithAI !== 'function') {
                     throw new Error('Fungsi server refineRaportNoteWithAI belum ter-deploy.');
                 }
-                aiRunner.refineRaportNoteWithAI(rawText, st.namaSiswa, contextInfo);
+                aiRunner.refineRaportNoteWithAI(rawText, st.namaSiswa, contextInfo, getAuthToken());
             } catch (errInvoke) {
                 if (!aiDone) {
                     aiDone = true;
@@ -3449,7 +3449,7 @@
                 .withFailureHandler(function (err) {
                     showToast('Kesalahan server: ' + err.toString(), 'error');
                 })
-                .saveRaportBatchData(payload);
+                .saveRaportBatchData(payload, getAuthToken());
         } else {
             setTimeout(function () {
                 showToast('Nilai rapor disimulasikan tersimpan (Mode Preview).', 'success');
@@ -3958,7 +3958,7 @@
                     if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
                     showToast('Kesalahan server: ' + err.toString(), 'error');
                 })
-                .saveRaportLayoutSettings(payload);
+                .saveRaportLayoutSettings(payload, getAuthToken());
         } else {
             if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
             onSaved({ raportLayout: payload });
@@ -4522,7 +4522,7 @@
                         }
                         showToast('Kesalahan server PDF: ' + err.toString(), 'error');
                     })
-                    .generateRaportSinglePDFServer(st, settingsWithWm);
+                    .generateRaportSinglePDFServer(st, settingsWithWm, getAuthToken());
             }, activeWmAlpha);
         } else {
             setTimeout(function () {
@@ -4584,7 +4584,7 @@
                         }
                         showToast('Gagal menghubungi server PDF: ' + err.toString(), 'error');
                     })
-                    .generateRaportBulkPDFServer(currentRaportStudents, settingsWithWm);
+                    .generateRaportBulkPDFServer(currentRaportStudents, settingsWithWm, getAuthToken());
             }, activeWmAlpha);
         } else {
             setTimeout(function () {
@@ -4666,7 +4666,7 @@
                 .withFailureHandler(function (err) {
                     showToast('Kesalahan server saat simpan NIS: ' + err.toString(), 'error');
                 })
-                .saveStudentNisNisn(idSiswa, nisVal, nisnVal);
+                .saveStudentNisNisn(idSiswa, nisVal, nisnVal, getAuthToken());
         } else {
             // Mode Preview / Sandbox
             currentRaportStudents.forEach(function (s) {

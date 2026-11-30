@@ -10,10 +10,15 @@
 /* 4. INPUT & RIWAYAT CAPAIAN SISWA HARIAN                                    */
 /* ========================================================================== */
 
-function saveCapaian(payload) {
+function saveCapaian(payload, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru'], payload);
+    if (!auth.ok) return auth.errorRes;
     if (!payload || !payload.idSiswa || !payload.tanggal) {
       return { status: 'error', message: 'Siswa dan tanggal setoran wajib diisi.' };
+    }
+    if (auth.session.role === 'guru') {
+      payload.idGuru = resolveEffectiveGuruForSession_(payload.idGuru, auth.session);
     }
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -67,10 +72,15 @@ function saveCapaian(payload) {
   }
 }
 
-function updateCapaian(payload) {
+function updateCapaian(payload, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru'], payload);
+    if (!auth.ok) return auth.errorRes;
     if (!payload || !payload.id) {
       return { status: 'error', message: 'ID Capaian tidak valid untuk pembaruan.' };
+    }
+    if (auth.session.role === 'guru') {
+      payload.idGuru = resolveEffectiveGuruForSession_(payload.idGuru, auth.session);
     }
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -133,8 +143,12 @@ function updateCapaian(payload) {
   }
 }
 
-function getCapaianPagination(page, limit, filterKelas, filterNama, filterTanggal, filterBulan, idGuru, filterTanggalSelesai) {
+function getCapaianPagination(page, limit, filterKelas, filterNama, filterTanggal, filterBulan, idGuru, filterTanggalSelesai, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { data: [], total: 0 });
+    idGuru = resolveEffectiveGuruForSession_(idGuru, auth.session);
+
     if (typeof findSheetFlexibleHarian !== 'function') {
       return {
         status: 'error',
@@ -260,8 +274,12 @@ function getCapaianPagination(page, limit, filterKelas, filterNama, filterTangga
   }
 }
 
-function getSiswaBelumSetor(filterKelas, tanggal, idGuru) {
+function getSiswaBelumSetor(filterKelas, tanggal, idGuru, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { data: [] });
+    idGuru = resolveEffectiveGuruForSession_(idGuru, auth.session);
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheetSiswa = findSheetFlexibleHarian(ss, ['Data_Siswa', 'Data Siswa', 'Data_siswa', 'Siswa']);
     var sheetCapaian = findSheetFlexibleHarian(ss, ['Capaian', 'Data_Capaian', 'Capaian_Siswa']);
@@ -324,8 +342,12 @@ function getSiswaBelumSetor(filterKelas, tanggal, idGuru) {
 /* 5. MASTER JADWAL MENGAJAR & JAM DINAMIS PER GURU                          */
 /* ========================================================================== */
 
-function getMasterJadwal(idGuru) {
+function getMasterJadwal(idGuru, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { data: [] });
+    idGuru = resolveEffectiveGuruForSession_(idGuru, auth.session);
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = findSheetFlexibleHarian(ss, ['Jadwal', 'Data_Jadwal', 'Master_Jadwal']);
     if (!sheet || sheet.getLastRow() <= 1) {
@@ -369,10 +391,15 @@ function getMasterJadwal(idGuru) {
   }
 }
 
-function saveJadwalRecord(payload) {
+function saveJadwalRecord(payload, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru'], payload);
+    if (!auth.ok) return auth.errorRes;
     if (!payload || !payload.kelas || !payload.hari || !payload.jamMulai || !payload.jamSelesai) {
       return { status: 'error', message: 'Harap lengkapi kelas, hari, jam mulai, dan jam selesai.' };
+    }
+    if (auth.session.role === 'guru') {
+      payload.idGuru = resolveEffectiveGuruForSession_(payload.idGuru, auth.session);
     }
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -406,10 +433,15 @@ function saveJadwalRecord(payload) {
   }
 }
 
-function updateJadwalRecord(payload) {
+function updateJadwalRecord(payload, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru'], payload);
+    if (!auth.ok) return auth.errorRes;
     if (!payload || !payload.id || !payload.kelas || !payload.hari || !payload.jamMulai || !payload.jamSelesai) {
       return { status: 'error', message: 'Harap lengkapi semua field jadwal.' };
+    }
+    if (auth.session.role === 'guru') {
+      payload.idGuru = resolveEffectiveGuruForSession_(payload.idGuru, auth.session);
     }
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -455,8 +487,10 @@ function updateJadwalRecord(payload) {
   }
 }
 
-function deleteJadwalRecord(idJadwal) {
+function deleteJadwalRecord(idJadwal, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return auth.errorRes;
     if (!idJadwal) {
       return { status: 'error', message: 'ID Jadwal tidak valid.' };
     }
@@ -467,7 +501,7 @@ function deleteJadwalRecord(idJadwal) {
       return { status: 'error', message: 'Tabel Jadwal kosong.' };
     }
 
-    var data = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getDisplayValues();
+    var data = sheet.getRange(2, 1, sheet.getLastRow() - 1, 6).getDisplayValues();
     var targetId = String(idJadwal).trim().toLowerCase();
     var rowIndex = -1;
 
@@ -482,6 +516,15 @@ function deleteJadwalRecord(idJadwal) {
       return { status: 'error', message: 'Data jadwal tidak ditemukan.' };
     }
 
+    if (auth.session.role === 'guru') {
+      var lookupMap = getTeacherLookupMapHarian(ss);
+      var rowGuruResolved = resolveTeacherIdHarian(data[rowIndex - 2][5], lookupMap);
+      var sesGuruResolved = resolveTeacherIdHarian(auth.session.idGuru || auth.session.nama, lookupMap);
+      if (rowGuruResolved && sesGuruResolved && rowGuruResolved !== sesGuruResolved) {
+        return { status: 'error', forbidden: true, message: 'Akses ditolak: Anda tidak berhak menghapus jadwal guru lain.' };
+      }
+    }
+
     sheet.deleteRow(rowIndex);
     SpreadsheetApp.flush();
     if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
@@ -493,8 +536,12 @@ function deleteJadwalRecord(idJadwal) {
   }
 }
 
-function getJamMengajarOptions(idGuru, kelas, hari) {
+function getJamMengajarOptions(idGuru, kelas, hari, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { options: [], autoMatchedJam: '' });
+    idGuru = resolveEffectiveGuruForSession_(idGuru, auth.session);
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = findSheetFlexibleHarian(ss, ['Jadwal', 'Data_Jadwal', 'Master_Jadwal']);
     if (!sheet || sheet.getLastRow() <= 1) {
@@ -614,8 +661,15 @@ function getLogoDataUriCached(url, cacheKey) {
   return url;
 }
 
-function generateJurnalPDFServer(kelas, tglMulai, tglSelesai, settings, idGuru, namaGuru) {
+function generateJurnalPDFServer(kelas, tglMulai, tglSelesai, settings, idGuru, namaGuru, authToken) {
   try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return auth.errorRes;
+    if (auth.session.role === 'guru') {
+      idGuru = resolveEffectiveGuruForSession_(idGuru, auth.session);
+      namaGuru = auth.session.nama || namaGuru;
+    }
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var lookupMap = getTeacherLookupMapHarian(ss);
     var targetGuruResolved = (idGuru && idGuru !== 'Semua') ? resolveTeacherIdHarian(idGuru, lookupMap) : '';
@@ -637,7 +691,7 @@ function generateJurnalPDFServer(kelas, tglMulai, tglSelesai, settings, idGuru, 
       displayTeacherName = (idGuru && idGuru !== 'Semua') ? idGuru : 'Guru Pengajar';
     }
 
-    var res = getJurnalPagination(1, 1000, kelas, tglMulai, targetGuruResolved, tglSelesai);
+    var res = getJurnalPagination(1, 1000, kelas, tglMulai, targetGuruResolved, tglSelesai, authToken);
     var data = res.data || [];
 
     var now = new Date();
@@ -779,9 +833,16 @@ function generateJurnalPDFServer(kelas, tglMulai, tglSelesai, settings, idGuru, 
   }
 }
 
-function generateCapaianPDFServer(kelas, tglMulai, tglSelesai, settings, idGuru, namaGuru) {
+function generateCapaianPDFServer(kelas, tglMulai, tglSelesai, settings, idGuru, namaGuru, authToken) {
   try {
-    var res = getCapaianPagination(1, 1000, kelas, '', tglMulai, '', idGuru, tglSelesai);
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return auth.errorRes;
+    if (auth.session.role === 'guru') {
+      idGuru = resolveEffectiveGuruForSession_(idGuru, auth.session);
+      namaGuru = auth.session.nama || namaGuru;
+    }
+
+    var res = getCapaianPagination(1, 1000, kelas, '', tglMulai, '', idGuru, tglSelesai, authToken);
     var list = (res && res.data) ? res.data : [];
 
     var dNow = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'd MMMM yyyy');
