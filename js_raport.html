@@ -1111,16 +1111,24 @@
 
         renderDynamicTahfidzTableHeaders(jenjang);
 
-        // Update Dropdown Pilihan Quick Fill Wafa (Tambahkan Teori Tajwid & Teori Ghorib khusus jenjang 3-6)
+        // Update Dropdown Pilihan Quick Fill Wafa (Tambahkan Teori Tajwid & Teori Ghorib khusus jenjang 3-6 + Tulis Sendiri)
         var selQWBaik = document.getElementById('quickRaportWafaBaik');
         var selQWBimb = document.getElementById('quickRaportWafaBimbingan');
         if (selQWBaik) {
-            var prevWBaik = selQWBaik.value || 'Fashahah';
-            selQWBaik.innerHTML = getWafaAspectOptionsHtml(prevWBaik, jenjang);
+            var stateQWBaik = resolveDeskripsiFieldState('quickRaportWafaBaik', 'quickRaportWafaBaikCustom');
+            syncDeskripsiDropdownWithCustomInput(
+                'quickRaportWafaBaik', 'quickRaportWafaBaikCustom',
+                stateQWBaik.value || 'Fashahah', stateQWBaik.isCustom,
+                function (val, forceC) { return getWafaAspectOptionsHtml(val, jenjang, forceC); }
+            );
         }
         if (selQWBimb) {
-            var prevWBimb = selQWBimb.value || 'Tajwid';
-            selQWBimb.innerHTML = getWafaAspectOptionsHtml(prevWBimb, jenjang);
+            var stateQWBimb = resolveDeskripsiFieldState('quickRaportWafaBimbingan', 'quickRaportWafaBimbinganCustom');
+            syncDeskripsiDropdownWithCustomInput(
+                'quickRaportWafaBimbingan', 'quickRaportWafaBimbinganCustom',
+                stateQWBimb.value || 'Tajwid', stateQWBimb.isCustom,
+                function (val, forceC) { return getWafaAspectOptionsHtml(val, jenjang, forceC); }
+            );
         }
 
         // Inisialisasi Pilihan Target & Capaian Tahfidz di Isi Cepat
@@ -1131,39 +1139,114 @@
         populateQuickTahfidzSurahOptions(qCapJuz ? qCapJuz.value : 'Juz 30', qCapSurah ? qCapSurah.value : '');
         updateQuickTahfidzCapaianCombined();
 
-        // Update Dropdown Pilihan Quick Fill Tahfidz (Dinamis sesuai jumlah bagian jenjang)
+        // Update Dropdown Pilihan Quick Fill Tahfidz (Dinamis sesuai jumlah bagian jenjang + Tulis Sendiri)
         var selQTBaik = document.getElementById('quickRaportTahfidzBaik');
         var selQTBimbingan = document.getElementById('quickRaportTahfidzBimbingan');
         var defBaik = bagList[0] || '';
         var defBimb = bagList[1] || bagList[0] || '';
 
         if (selQTBaik) {
-            selQTBaik.innerHTML = getTahfidzSurahOptionsHtml(jenjang, defBaik);
-            selQTBaik.value = defBaik;
+            var stateQTBaik = resolveDeskripsiFieldState('quickRaportTahfidzBaik', 'quickRaportTahfidzBaikCustom');
+            syncDeskripsiDropdownWithCustomInput(
+                'quickRaportTahfidzBaik', 'quickRaportTahfidzBaikCustom',
+                stateQTBaik.isCustom ? stateQTBaik.value : defBaik, stateQTBaik.isCustom,
+                function (val, forceC) { return getTahfidzSurahOptionsHtml(jenjang, val, forceC); }
+            );
         }
         if (selQTBimbingan) {
-            selQTBimbingan.innerHTML = getTahfidzSurahOptionsHtml(jenjang, defBimb);
-            selQTBimbingan.value = defBimb;
+            var stateQTBimb = resolveDeskripsiFieldState('quickRaportTahfidzBimbingan', 'quickRaportTahfidzBimbinganCustom');
+            syncDeskripsiDropdownWithCustomInput(
+                'quickRaportTahfidzBimbingan', 'quickRaportTahfidzBimbinganCustom',
+                stateQTBimb.isCustom ? stateQTBimb.value : defBimb, stateQTBimb.isCustom,
+                function (val, forceC) { return getTahfidzSurahOptionsHtml(jenjang, val, forceC); }
+            );
         }
         populateRaportNoteTemplateDropdowns();
     }
 
+    var CUSTOM_DESKRIPSI_OPT_VAL = '__custom__';
+
+    function onDeskripsiDropdownChange(selectId, customInputId, isPerSiswa) {
+        var selEl = document.getElementById(selectId);
+        var inEl = document.getElementById(customInputId);
+        var isCustom = Boolean(selEl && selEl.value === CUSTOM_DESKRIPSI_OPT_VAL);
+        if (inEl) {
+            if (isCustom) {
+                inEl.classList.remove('hidden');
+                if (typeof inEl.focus === 'function') inEl.focus();
+            } else {
+                inEl.classList.add('hidden');
+            }
+        }
+        if (isPerSiswa && typeof onPerSiswaInputChange === 'function') {
+            onPerSiswaInputChange();
+        }
+    }
+
+    function syncDeskripsiDropdownWithCustomInput(selectId, customInputId, valueStr, isCustomFlag, optionsHtmlBuilder) {
+        var selEl = document.getElementById(selectId);
+        var inEl = document.getElementById(customInputId);
+        var cleanVal = String(valueStr === undefined || valueStr === null ? '' : valueStr);
+        var useCustom = Boolean(isCustomFlag);
+
+        if (selEl && typeof optionsHtmlBuilder === 'function') {
+            var nextHtml = optionsHtmlBuilder(cleanVal, useCustom);
+            selEl.innerHTML = nextHtml;
+            var hasCustomSelectedInHtml = nextHtml.indexOf('value="' + CUSTOM_DESKRIPSI_OPT_VAL + '" selected') !== -1;
+            if (useCustom || hasCustomSelectedInHtml || selEl.value === CUSTOM_DESKRIPSI_OPT_VAL) {
+                selEl.value = CUSTOM_DESKRIPSI_OPT_VAL;
+                useCustom = true;
+            } else if (cleanVal) {
+                selEl.value = (cleanVal === 'Kelancaran Membaca') ? 'Kelancaran' : cleanVal;
+            }
+        }
+        if (inEl) {
+            if (useCustom) {
+                inEl.value = cleanVal;
+                inEl.classList.remove('hidden');
+            } else {
+                inEl.value = '';
+                inEl.classList.add('hidden');
+            }
+        }
+    }
+
+    function resolveDeskripsiFieldState(selectId, customInputId) {
+        var selEl = document.getElementById(selectId);
+        var inEl = document.getElementById(customInputId);
+        var selVal = selEl ? String(selEl.value || '') : '';
+        if (selVal === CUSTOM_DESKRIPSI_OPT_VAL) {
+            return {
+                value: inEl ? String(inEl.value || '').trim() : '',
+                isCustom: true
+            };
+        }
+        return {
+            value: selVal,
+            isCustom: false
+        };
+    }
+
     /**
-     * Pilihan Dropdown Surah Tahfidz Dinamis per Jenjang (Bagian 1 s.d. N)
+     * Pilihan Dropdown Surah Tahfidz Dinamis per Jenjang (Bagian 1 s.d. N + Tulis Sendiri)
      */
-    function getTahfidzSurahOptionsHtml(jenjang, selectedVal) {
+    function getTahfidzSurahOptionsHtml(jenjang, selectedVal, forceCustom) {
         var list = getJenjangTahfidzBagianList(jenjang);
         var uniqueList = [];
         list.forEach(function (s) {
             if (s && uniqueList.indexOf(s) === -1) uniqueList.push(s);
         });
 
+        var matched = false;
         var html = '';
         uniqueList.forEach(function (s) {
-            var isSel = (selectedVal && (s === selectedVal || s.toLowerCase() === String(selectedVal).toLowerCase())) ? 'selected' : '';
-            html += '<option value="' + escapeHtmlRaportOpt(s) + '" ' + isSel + '>' + escapeHtmlRaportOpt(s) + '</option>';
+            var isMatch = Boolean(!forceCustom && selectedVal && (s === selectedVal || s.toLowerCase() === String(selectedVal).toLowerCase()));
+            if (isMatch) matched = true;
+            html += '<option value="' + escapeHtmlRaportOpt(s) + '" ' + (isMatch ? 'selected' : '') + '>' + escapeHtmlRaportOpt(s) + '</option>';
         });
 
+        var isCustomSelected = Boolean(forceCustom || (selectedVal && !matched));
+        html += '<option value="' + CUSTOM_DESKRIPSI_OPT_VAL + '" ' + (isCustomSelected ? 'selected' : '') + '>Tulis Sendiri...</option>';
         return html;
     }
 
@@ -1795,9 +1878,9 @@
     }
 
     /**
-     * Pilihan Dropdown Aspek Wafa (Teori Tajwid & Teori Ghorib aktif khusus Jenjang 3-6)
+     * Pilihan Dropdown Aspek Wafa (Teori Tajwid & Teori Ghorib aktif khusus Jenjang 3-6 + Tulis Sendiri)
      */
-    function getWafaAspectOptionsHtml(selectedVal, jenjang) {
+    function getWafaAspectOptionsHtml(selectedVal, jenjang, forceCustom) {
         var jRaw = (jenjang !== undefined && jenjang !== null && jenjang !== '') ? jenjang : getActiveRaportJenjang();
         var jNum = parseInt(String(jRaw || '').replace(/\D/g, ''), 10) || 1;
         var list = [
@@ -1810,16 +1893,17 @@
             list.push('Teori Tajwid', 'Teori Ghorib');
         }
 
-        if (selectedVal && list.indexOf(selectedVal) === -1) {
-            if (selectedVal === 'Kelancaran Membaca') selectedVal = 'Kelancaran';
-            else list.unshift(selectedVal);
-        }
-
+        var normalizedVal = (selectedVal === 'Kelancaran Membaca') ? 'Kelancaran' : String(selectedVal || '');
+        var matched = false;
         var html = '';
         list.forEach(function (asp) {
-            var isSel = (asp === selectedVal) ? 'selected' : '';
-            html += '<option value="' + asp + '" ' + isSel + '>' + asp + '</option>';
+            var isSel = (!forceCustom && asp === normalizedVal);
+            if (isSel) matched = true;
+            html += '<option value="' + asp + '" ' + (isSel ? 'selected' : '') + '>' + asp + '</option>';
         });
+
+        var isCustomSelected = Boolean(forceCustom || (normalizedVal && !matched));
+        html += '<option value="' + CUSTOM_DESKRIPSI_OPT_VAL + '" ' + (isCustomSelected ? 'selected' : '') + '>Tulis Sendiri...</option>';
 
         return html;
     }
@@ -2024,8 +2108,16 @@
         if (inWI) inWI.value = st.wafaIrama || '';
 
         var studentJenjang = st.jenjang || ((String(st.kelas || st.kelasFormal || '').match(/[1-6]/) || [getActiveRaportJenjang()])[0]);
-        if (selWBaik) selWBaik.innerHTML = getWafaAspectOptionsHtml(st.wafaDeskripsiBaik || 'Fashahah', studentJenjang);
-        if (selWBimb) selWBimb.innerHTML = getWafaAspectOptionsHtml(st.wafaDeskripsiBimbingan || 'Tajwid', studentJenjang);
+        syncDeskripsiDropdownWithCustomInput(
+            'perSiswaWafaBaik', 'perSiswaWafaBaikCustom',
+            st.wafaDeskripsiBaik || 'Fashahah', Boolean(st.wafaBaikCustom),
+            function (val, forceC) { return getWafaAspectOptionsHtml(val, studentJenjang, forceC); }
+        );
+        syncDeskripsiDropdownWithCustomInput(
+            'perSiswaWafaBimbingan', 'perSiswaWafaBimbinganCustom',
+            st.wafaDeskripsiBimbingan || 'Tajwid', Boolean(st.wafaBimbinganCustom),
+            function (val, forceC) { return getWafaAspectOptionsHtml(val, studentJenjang, forceC); }
+        );
 
         // 2. Tahfidz Fields
         var inTTarget = document.getElementById('perSiswaTahfidzTarget');
@@ -2094,24 +2186,26 @@
         // Render kolom Nilai Harian & Ulangan Bagian 1..N sesuai jumlah bagian jenjang
         renderPerSiswaTahfidzScoresGrid(st);
 
-        // Pilihan Hafalan Baik & Perlu Bimbingan mengikuti jumlah bagian jenjang di Master_Target_Raport
+        // Pilihan Hafalan Baik & Perlu Bimbingan mengikuti jumlah bagian jenjang di Master_Target_Raport (atau custom Tulis Sendiri)
         var defBag1 = bagList[0] || '';
         var defBag2 = bagList[1] || bagList[0] || '';
-        if (!st.tahfidzDeskripsiBaik || bagList.indexOf(st.tahfidzDeskripsiBaik) === -1) {
+        if (!st.tahfidzBaikCustom && (!st.tahfidzDeskripsiBaik || bagList.indexOf(st.tahfidzDeskripsiBaik) === -1)) {
             st.tahfidzDeskripsiBaik = defBag1;
         }
-        if (!st.tahfidzDeskripsiBimbingan || bagList.indexOf(st.tahfidzDeskripsiBimbingan) === -1) {
+        if (!st.tahfidzBimbinganCustom && (!st.tahfidzDeskripsiBimbingan || bagList.indexOf(st.tahfidzDeskripsiBimbingan) === -1)) {
             st.tahfidzDeskripsiBimbingan = defBag2;
         }
 
-        if (selTBaik) {
-            selTBaik.innerHTML = getTahfidzSurahOptionsHtml(jenjang, st.tahfidzDeskripsiBaik);
-            selTBaik.value = st.tahfidzDeskripsiBaik;
-        }
-        if (selTBimb) {
-            selTBimb.innerHTML = getTahfidzSurahOptionsHtml(jenjang, st.tahfidzDeskripsiBimbingan);
-            selTBimb.value = st.tahfidzDeskripsiBimbingan;
-        }
+        syncDeskripsiDropdownWithCustomInput(
+            'perSiswaTahfidzBaik', 'perSiswaTahfidzBaikCustom',
+            st.tahfidzDeskripsiBaik, Boolean(st.tahfidzBaikCustom),
+            function (val, forceC) { return getTahfidzSurahOptionsHtml(jenjang, val, forceC); }
+        );
+        syncDeskripsiDropdownWithCustomInput(
+            'perSiswaTahfidzBimbingan', 'perSiswaTahfidzBimbinganCustom',
+            st.tahfidzDeskripsiBimbingan, Boolean(st.tahfidzBimbinganCustom),
+            function (val, forceC) { return getTahfidzSurahOptionsHtml(jenjang, val, forceC); }
+        );
 
         // 3. Catatan Guru
         var inCatatan = document.getElementById('perSiswaCatatanGuru');
@@ -2170,16 +2264,24 @@
 
         st.wafaJilid = (document.getElementById('perSiswaWafaJilid') || {}).value || '';
         st.wafaHalaman = (document.getElementById('perSiswaWafaHal') || {}).value || '';
-        st.wafaDeskripsiBaik = (document.getElementById('perSiswaWafaBaik') || {}).value || '';
-        st.wafaDeskripsiBimbingan = (document.getElementById('perSiswaWafaBimbingan') || {}).value || '';
+        var wBaikState = resolveDeskripsiFieldState('perSiswaWafaBaik', 'perSiswaWafaBaikCustom');
+        var wBimbState = resolveDeskripsiFieldState('perSiswaWafaBimbingan', 'perSiswaWafaBimbinganCustom');
+        st.wafaDeskripsiBaik = wBaikState.value;
+        st.wafaBaikCustom = wBaikState.isCustom;
+        st.wafaDeskripsiBimbingan = wBimbState.value;
+        st.wafaBimbinganCustom = wBimbState.isCustom;
 
         st.tahfidzTarget = (document.getElementById('perSiswaTahfidzTarget') || {}).value || '';
         st.tahfidzCapaian = (document.getElementById('perSiswaTahfidzCapaian') || {}).value || '';
         st.tahfidzJuz = (document.getElementById('perSiswaTahfidzJuz') || {}).value || 'Juz 30';
         st.tahfidzSurah = (document.getElementById('perSiswaTahfidzSurah') || {}).value || '';
         st.tahfidzAyat = (document.getElementById('perSiswaTahfidzAyat') || {}).value || '';
-        st.tahfidzDeskripsiBaik = (document.getElementById('perSiswaTahfidzBaik') || {}).value || '';
-        st.tahfidzDeskripsiBimbingan = (document.getElementById('perSiswaTahfidzBimbingan') || {}).value || '';
+        var tBaikState = resolveDeskripsiFieldState('perSiswaTahfidzBaik', 'perSiswaTahfidzBaikCustom');
+        var tBimbState = resolveDeskripsiFieldState('perSiswaTahfidzBimbingan', 'perSiswaTahfidzBimbinganCustom');
+        st.tahfidzDeskripsiBaik = tBaikState.value;
+        st.tahfidzBaikCustom = tBaikState.isCustom;
+        st.tahfidzDeskripsiBimbingan = tBimbState.value;
+        st.tahfidzBimbinganCustom = tBimbState.isCustom;
 
         st.catatanGuru = (document.getElementById('perSiswaCatatanGuru') || {}).value || '';
     }
@@ -2571,8 +2673,18 @@
         var hal = document.getElementById('quickRaportWafaHal') ? document.getElementById('quickRaportWafaHal').value.trim() : '44';
         var harian = document.getElementById('quickRaportWafaHarian') ? document.getElementById('quickRaportWafaHarian').value.trim() : '87';
         var ulangan = document.getElementById('quickRaportWafaUlangan') ? document.getElementById('quickRaportWafaUlangan').value.trim() : '85';
-        var baik = document.getElementById('quickRaportWafaBaik') ? document.getElementById('quickRaportWafaBaik').value : 'Fashahah';
-        var bimbingan = document.getElementById('quickRaportWafaBimbingan') ? document.getElementById('quickRaportWafaBimbingan').value : 'Tajwid';
+        var baikState = resolveDeskripsiFieldState('quickRaportWafaBaik', 'quickRaportWafaBaikCustom');
+        var bimbState = resolveDeskripsiFieldState('quickRaportWafaBimbingan', 'quickRaportWafaBimbinganCustom');
+        if (baikState.isCustom && !baikState.value) {
+            showToast('Harap isi kolom Tulis Sendiri untuk Penguasaan Baik terlebih dahulu.', 'error');
+            return;
+        }
+        if (bimbState.isCustom && !bimbState.value) {
+            showToast('Harap isi kolom Tulis Sendiri untuk Perlu Bimbingan terlebih dahulu.', 'error');
+            return;
+        }
+        var baik = baikState.value || 'Fashahah';
+        var bimbingan = bimbState.value || 'Tajwid';
         var isKeepNote = document.getElementById('quickWafaExcludeNote') ? document.getElementById('quickWafaExcludeNote').checked : true;
 
         var count = 0;
@@ -2591,7 +2703,9 @@
                 st.wafaKelancaran = ulangan;
                 st.wafaIrama = ulangan;
                 st.wafaDeskripsiBaik = baik;
+                st.wafaBaikCustom = baikState.isCustom;
                 st.wafaDeskripsiBimbingan = bimbingan;
+                st.wafaBimbinganCustom = bimbState.isCustom;
                 st.nilaiRaporWafa = hitungWafaClient(harian, ulangan, ulangan, ulangan, ulangan);
 
                 if (!isKeepNote && !st.catatanGuru) {
@@ -2621,8 +2735,18 @@
 
         var harian = document.getElementById('quickRaportTahfidzHarian') ? document.getElementById('quickRaportTahfidzHarian').value.trim() : '87';
         var ulangan = document.getElementById('quickRaportTahfidzUlangan') ? document.getElementById('quickRaportTahfidzUlangan').value.trim() : '85';
-        var baik = document.getElementById('quickRaportTahfidzBaik') ? document.getElementById('quickRaportTahfidzBaik').value : '';
-        var bimbingan = document.getElementById('quickRaportTahfidzBimbingan') ? document.getElementById('quickRaportTahfidzBimbingan').value : '';
+        var tBaikState = resolveDeskripsiFieldState('quickRaportTahfidzBaik', 'quickRaportTahfidzBaikCustom');
+        var tBimbState = resolveDeskripsiFieldState('quickRaportTahfidzBimbingan', 'quickRaportTahfidzBimbinganCustom');
+        if (tBaikState.isCustom && !tBaikState.value) {
+            showToast('Harap isi kolom Tulis Sendiri untuk Hafalan Baik terlebih dahulu.', 'error');
+            return;
+        }
+        if (tBimbState.isCustom && !tBimbState.value) {
+            showToast('Harap isi kolom Tulis Sendiri untuk Perlu Bimbingan Tahfidz terlebih dahulu.', 'error');
+            return;
+        }
+        var baik = tBaikState.value;
+        var bimbingan = tBimbState.value;
         var isKeepNote = document.getElementById('quickTahfidzExcludeNote') ? document.getElementById('quickTahfidzExcludeNote').checked : true;
 
         var count = 0;
@@ -2651,8 +2775,14 @@
                 st.tahfidzUlanganList = uArr;
                 st.tahfidzUlangan1 = uArr[0] || '';
                 st.tahfidzUlangan2 = uArr[1] || '';
-                if (baik) st.tahfidzDeskripsiBaik = baik;
-                if (bimbingan) st.tahfidzDeskripsiBimbingan = bimbingan;
+                if (baik) {
+                    st.tahfidzDeskripsiBaik = baik;
+                    st.tahfidzBaikCustom = tBaikState.isCustom;
+                }
+                if (bimbingan) {
+                    st.tahfidzDeskripsiBimbingan = bimbingan;
+                    st.tahfidzBimbinganCustom = tBimbState.isCustom;
+                }
                 st.nilaiRaporTahfidz = hitungTahfidzClient(harian, uArr);
 
                 if (!isKeepNote && !st.catatanGuru) {
@@ -4058,8 +4188,18 @@
         if (elWJilid) elWJilid.innerText = st.wafaJilid || 'Wafa 2';
         if (elWHal) elWHal.innerText = st.wafaHalaman || '44';
         if (elWNilai) elWNilai.innerText = nWafa;
-        if (elWBaik) elWBaik.innerText = 'Ananda menunjukkan penguasaan yang baik dalam ' + (st.wafaDeskripsiBaik || 'Fashahah');
-        if (elWBimbingan) elWBimbingan.innerText = 'Ananda perlu bimbingan dalam ' + (st.wafaDeskripsiBimbingan || 'Tajwid');
+        var rawWBaik = String(st.wafaDeskripsiBaik || '').trim();
+        var rawWBimb = String(st.wafaDeskripsiBimbingan || '').trim();
+        if (elWBaik) {
+            elWBaik.innerText = st.wafaBaikCustom
+                ? rawWBaik
+                : ('Ananda menunjukkan penguasaan yang baik dalam ' + (rawWBaik || 'Fashahah'));
+        }
+        if (elWBimbingan) {
+            elWBimbingan.innerText = st.wafaBimbinganCustom
+                ? rawWBimb
+                : ('Ananda perlu bimbingan dalam ' + (rawWBimb || 'Tajwid'));
+        }
 
         // Tahfidz
         var elTTarget = findEl('previewTahfidzTarget');
@@ -4073,8 +4213,18 @@
         if (elTTarget) elTTarget.innerText = st.tahfidzTarget || 'Q.S. Al-Infithar s.d. Q.S. An-Nazi\'at';
         if (elTCapaian) elTCapaian.innerText = st.tahfidzCapaian || 'Q.S. At-Takwir: Selesai';
         if (elTNilai) elTNilai.innerText = nTahfidz;
-        if (elTBaik) elTBaik.innerText = 'Ananda menunjukkan penguasaan yang baik dalam hafalan ' + (st.tahfidzDeskripsiBaik || 'Q.S. Al-Infithar s.d. Q.S. At-Takwir');
-        if (elTBimbingan) elTBimbingan.innerText = 'Ananda perlu bimbingan dalam hafalan ' + (st.tahfidzDeskripsiBimbingan || 'Q.S. \'Abasa s.d. Q.S. An-Nazi\'at');
+        var rawTBaik = String(st.tahfidzDeskripsiBaik || '').trim();
+        var rawTBimb = String(st.tahfidzDeskripsiBimbingan || '').trim();
+        if (elTBaik) {
+            elTBaik.innerText = st.tahfidzBaikCustom
+                ? rawTBaik
+                : ('Ananda menunjukkan penguasaan yang baik dalam hafalan ' + (rawTBaik || 'Q.S. Al-Infithar s.d. Q.S. At-Takwir'));
+        }
+        if (elTBimbingan) {
+            elTBimbingan.innerText = st.tahfidzBimbinganCustom
+                ? rawTBimb
+                : ('Ananda perlu bimbingan dalam hafalan ' + (rawTBimb || 'Q.S. \'Abasa s.d. Q.S. An-Nazi\'at'));
+        }
 
         // Catatan Guru
         var elCatatan = findEl('previewCatatanGuru');

@@ -50,7 +50,7 @@ function ensureRaportDatabaseSchema(ssTarget) {
         'ID_Raport', 'Timestamp', 'Semester', 'Tahun_Pelajaran', 'ID_Siswa', 'Nama_Siswa', 'Kelas', 'ID_Guru',
         'Wafa_Jilid', 'Wafa_Halaman', 'Wafa_Harian', 'Wafa_Fashahah', 'Wafa_Tajwid', 'Wafa_Kelancaran', 'Wafa_Irama', 'Nilai_Rapor_Wafa', 'Wafa_Deskripsi_Baik', 'Wafa_Deskripsi_Bimbingan',
         'Tahfidz_Target', 'Tahfidz_Capaian', 'Tahfidz_Harian', 'Tahfidz_Ulangan1', 'Tahfidz_Ulangan2', 'Nilai_Rapor_Tahfidz', 'Tahfidz_Deskripsi_Baik', 'Tahfidz_Deskripsi_Bimbingan',
-        'Catatan_Guru', 'Tahfidz_Ulangan_Extra'
+        'Catatan_Guru', 'Tahfidz_Ulangan_Extra', 'Raport_Meta_JSON'
       ];
       sheetRaport.getRange(1, 1, 1, raportHeaders.length).setValues([raportHeaders]);
       var rHeaderRange = sheetRaport.getRange(1, 1, 1, raportHeaders.length);
@@ -61,8 +61,13 @@ function ensureRaportDatabaseSchema(ssTarget) {
         .setHorizontalAlignment('center')
         .setVerticalAlignment('middle');
       sheetRaport.setFrozenRows(1);
-    } else if (sheetRaport.getLastColumn() < 28) {
-      sheetRaport.getRange(1, 28).setValue('Tahfidz_Ulangan_Extra');
+    } else {
+      if (sheetRaport.getLastColumn() < 28) {
+        sheetRaport.getRange(1, 28).setValue('Tahfidz_Ulangan_Extra');
+      }
+      if (sheetRaport.getLastColumn() < 29) {
+        sheetRaport.getRange(1, 29).setValue('Raport_Meta_JSON');
+      }
     }
 
     // 3. Pastikan sheet Master_Target_Raport ada beserta kurikulum default
@@ -141,23 +146,48 @@ function hitungNilaiRaporTahfidz(harian, ulangan1OrList, ulangan2) {
   return Math.round(nilaiAkhir);
 }
 
-function generateDeskripsiWafa(materiBaik, materiBimbingan) {
+function parseRaportCustomDescMetaBackend(rawMeta) {
+  var def = { wafaBaik: false, wafaBimbingan: false, tahfidzBaik: false, tahfidzBimbingan: false };
+  try {
+    var s = String(rawMeta || '').trim();
+    if (!s || s.charAt(0) !== '{') return null;
+    var obj = JSON.parse(s);
+    if (obj && obj.customDesc && typeof obj.customDesc === 'object') {
+      return {
+        wafaBaik: Boolean(obj.customDesc.wafaBaik),
+        wafaBimbingan: Boolean(obj.customDesc.wafaBimbingan),
+        tahfidzBaik: Boolean(obj.customDesc.tahfidzBaik),
+        tahfidzBimbingan: Boolean(obj.customDesc.tahfidzBimbingan)
+      };
+    }
+  } catch (e) {}
+  return null;
+}
+
+function isPresetWafaAspectBackend(val) {
+  var s = String(val || '').trim();
+  if (!s) return true;
+  var presets = ['Fashahah', 'Tajwid', 'Kelancaran', 'Kelancaran Membaca', 'Irama', 'Teori Tajwid', 'Teori Ghorib'];
+  return presets.indexOf(s) !== -1;
+}
+
+function generateDeskripsiWafa(materiBaik, materiBimbingan, isBaikCustom, isBimbCustom) {
   var baik = String(materiBaik || '').trim();
   var bimb = String(materiBimbingan || '').trim();
 
   return {
-    deskripsiBaik: baik ? ('Ananda menunjukkan penguasaan yang baik dalam ' + baik) : '',
-    deskripsiBimbingan: bimb ? ('Ananda perlu bimbingan dalam ' + bimb) : ''
+    deskripsiBaik: !baik ? '' : (isBaikCustom ? baik : ('Ananda menunjukkan penguasaan yang baik dalam ' + baik)),
+    deskripsiBimbingan: !bimb ? '' : (isBimbCustom ? bimb : ('Ananda perlu bimbingan dalam ' + bimb))
   };
 }
 
-function generateDeskripsiTahfidz(surahBaik, surahBimbingan) {
+function generateDeskripsiTahfidz(surahBaik, surahBimbingan, isBaikCustom, isBimbCustom) {
   var baik = String(surahBaik || '').trim();
   var bimb = String(surahBimbingan || '').trim();
 
   return {
-    deskripsiBaik: baik ? ('Ananda menunjukkan penguasaan yang baik dalam hafalan ' + baik) : '',
-    deskripsiBimbingan: bimb ? ('Ananda perlu bimbingan dalam hafalan ' + bimb) : ''
+    deskripsiBaik: !baik ? '' : (isBaikCustom ? baik : ('Ananda menunjukkan penguasaan yang baik dalam hafalan ' + baik)),
+    deskripsiBimbingan: !bimb ? '' : (isBimbCustom ? bimb : ('Ananda perlu bimbingan dalam hafalan ' + bimb))
   };
 }
 
@@ -775,7 +805,7 @@ function getRaportStudentsData(idGuru, idKelas, semester, tahunPelajaran) {
     // Ambil Data Rapor Tersimpan
     var existingRaportMap = {};
     if (sheetRaport && sheetRaport.getLastRow() > 1) {
-      var lastColRaport = Math.max(sheetRaport.getLastColumn(), 28);
+      var lastColRaport = Math.max(sheetRaport.getLastColumn(), 29);
       var rData = sheetRaport.getRange(2, 1, sheetRaport.getLastRow() - 1, lastColRaport).getDisplayValues();
       for (var r = 0; r < rData.length; r++) {
         var row = rData[r];
@@ -792,6 +822,7 @@ function getRaportStudentsData(idGuru, idKelas, semester, tahunPelajaran) {
               if (Array.isArray(arrEx)) parsedExtraUlangan = arrEx;
             } catch (eU) {}
           }
+          var parsedMeta = (row.length >= 29) ? parseRaportCustomDescMetaBackend(row[28]) : null;
           existingRaportMap[rSiswaId] = {
             idRaport: row[0],
             wafaJilid: row[8],
@@ -813,7 +844,8 @@ function getRaportStudentsData(idGuru, idKelas, semester, tahunPelajaran) {
             nilaiRaporTahfidz: row[23],
             tahfidzDeskripsiBaik: row[24],
             tahfidzDeskripsiBimbingan: row[25],
-            catatanGuru: row[26]
+            catatanGuru: row[26],
+            customDescMeta: parsedMeta
           };
         }
       }
@@ -978,6 +1010,17 @@ function getRaportStudentsData(idGuru, idKelas, semester, tahunPelajaran) {
 
           var dispSiswaRaport = (typeof formatStudentNameTitleCaseBackend === 'function') ? formatStudentNameTitleCaseBackend(sNama) : sNama;
 
+          var metaCustom = ex.customDescMeta || null;
+          var wDescBaikVal = ex.wafaDeskripsiBaik || 'Fashahah';
+          var wDescBimbVal = ex.wafaDeskripsiBimbingan || 'Tajwid';
+          var tDescBaikVal = ex.tahfidzDeskripsiBaik || jenjangBagianList[0] || targetKurikulum.tahfidzSurahBagian1 || '';
+          var tDescBimbVal = ex.tahfidzDeskripsiBimbingan || jenjangBagianList[1] || jenjangBagianList[0] || targetKurikulum.tahfidzSurahBagian2 || '';
+
+          var isWBaikCustom = metaCustom ? Boolean(metaCustom.wafaBaik) : Boolean(ex.wafaDeskripsiBaik && !isPresetWafaAspectBackend(ex.wafaDeskripsiBaik));
+          var isWBimbCustom = metaCustom ? Boolean(metaCustom.wafaBimbingan) : Boolean(ex.wafaDeskripsiBimbingan && !isPresetWafaAspectBackend(ex.wafaDeskripsiBimbingan));
+          var isTBaikCustom = metaCustom ? Boolean(metaCustom.tahfidzBaik) : Boolean(ex.tahfidzDeskripsiBaik && jenjangBagianList.indexOf(ex.tahfidzDeskripsiBaik) === -1 && !/^Q\.S\./i.test(ex.tahfidzDeskripsiBaik));
+          var isTBimbCustom = metaCustom ? Boolean(metaCustom.tahfidzBimbingan) : Boolean(ex.tahfidzDeskripsiBimbingan && jenjangBagianList.indexOf(ex.tahfidzDeskripsiBimbingan) === -1 && !/^Q\.S\./i.test(ex.tahfidzDeskripsiBimbingan));
+
           students.push({
             idSiswa: sId,
             namaSiswa: dispSiswaRaport,
@@ -999,8 +1042,10 @@ function getRaportStudentsData(idGuru, idKelas, semester, tahunPelajaran) {
             wafaKelancaran: wafaKelancaran,
             wafaIrama: wafaIrama,
             nilaiRaporWafa: nilaiRaporWafa,
-            wafaDeskripsiBaik: ex.wafaDeskripsiBaik || 'Fashahah',
-            wafaDeskripsiBimbingan: ex.wafaDeskripsiBimbingan || 'Tajwid',
+            wafaDeskripsiBaik: wDescBaikVal,
+            wafaDeskripsiBimbingan: wDescBimbVal,
+            wafaBaikCustom: isWBaikCustom,
+            wafaBimbinganCustom: isWBimbCustom,
             tahfidzTarget: tahfidzTarget,
             tahfidzCapaian: tahfidzCapaian,
             tahfidzHarian: tahfidzHarian,
@@ -1008,8 +1053,10 @@ function getRaportStudentsData(idGuru, idKelas, semester, tahunPelajaran) {
             tahfidzUlangan2: tahfidzUlanganList[1] || '',
             tahfidzUlanganList: tahfidzUlanganList,
             nilaiRaporTahfidz: nilaiRaporTahfidz,
-            tahfidzDeskripsiBaik: ex.tahfidzDeskripsiBaik || jenjangBagianList[0] || targetKurikulum.tahfidzSurahBagian1 || '',
-            tahfidzDeskripsiBimbingan: ex.tahfidzDeskripsiBimbingan || jenjangBagianList[1] || jenjangBagianList[0] || targetKurikulum.tahfidzSurahBagian2 || '',
+            tahfidzDeskripsiBaik: tDescBaikVal,
+            tahfidzDeskripsiBimbingan: tDescBimbVal,
+            tahfidzBaikCustom: isTBaikCustom,
+            tahfidzBimbinganCustom: isTBimbCustom,
             catatanGuru: catatanGuru,
             sudahTersimpan: Boolean(ex.idRaport)
           });
@@ -1117,11 +1164,14 @@ function saveRaportBatchData(payload) {
     if (sheet.getLastColumn() < 28) {
       sheet.getRange(1, 28).setValue('Tahfidz_Ulangan_Extra');
     }
+    if (sheet.getLastColumn() < 29) {
+      sheet.getRange(1, 29).setValue('Raport_Meta_JSON');
+    }
     var semester = String(payload.semester || 'Genap').trim();
     var tahunPelajaran = String(payload.tahunPelajaran || '2025/2026').trim();
     var nowStr = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'dd/MM/yyyy HH:mm:ss');
 
-    var existingRows = sheet.getLastRow() > 1 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, Math.max(sheet.getLastColumn(), 28)).getDisplayValues() : [];
+    var existingRows = sheet.getLastRow() > 1 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, Math.max(sheet.getLastColumn(), 29)).getDisplayValues() : [];
     var rowMap = {};
 
     for (var r = 0; r < existingRows.length; r++) {
@@ -1173,18 +1223,26 @@ function saveRaportBatchData(payload) {
         s.tahfidzDeskripsiBaik || '',
         s.tahfidzDeskripsiBimbingan || '',
         s.catatanGuru || '',
-        JSON.stringify(uList)
+        JSON.stringify(uList),
+        JSON.stringify({
+          customDesc: {
+            wafaBaik: Boolean(s.wafaBaikCustom),
+            wafaBimbingan: Boolean(s.wafaBimbinganCustom),
+            tahfidzBaik: Boolean(s.tahfidzBaikCustom),
+            tahfidzBimbingan: Boolean(s.tahfidzBimbinganCustom)
+          }
+        })
       ];
 
       if (rowMap[key]) {
-        sheet.getRange(rowMap[key], 1, 1, 28).setValues([rowValues]);
+        sheet.getRange(rowMap[key], 1, 1, 29).setValues([rowValues]);
       } else {
         toInsert.push(rowValues);
       }
     });
 
     if (toInsert.length > 0) {
-      sheet.getRange(sheet.getLastRow() + 1, 1, toInsert.length, 28).setValues(toInsert);
+      sheet.getRange(sheet.getLastRow() + 1, 1, toInsert.length, 29).setValues(toInsert);
     }
 
     SpreadsheetApp.flush();
@@ -1240,8 +1298,18 @@ function buildSingleRaportPageHtml(studentData, set, logoRobbaniSrc, logoWafaSrc
   var alamatSekolah = set.alamatSekolah || 'Jl. Bumi Berkat 5, RT. 10 Sungai Ulin';
   var catatanGuruFinal = String(studentData.catatanGuru || '').trim() || buildDefaultRaportNoteServer(studentData.namaSiswa);
 
-  var wafaKompetensi = generateDeskripsiWafa(studentData.wafaDeskripsiBaik, studentData.wafaDeskripsiBimbingan);
-  var tahfidzKompetensi = generateDeskripsiTahfidz(studentData.tahfidzDeskripsiBaik, studentData.tahfidzDeskripsiBimbingan);
+  var wafaKompetensi = generateDeskripsiWafa(
+    studentData.wafaDeskripsiBaik,
+    studentData.wafaDeskripsiBimbingan,
+    Boolean(studentData.wafaBaikCustom),
+    Boolean(studentData.wafaBimbinganCustom)
+  );
+  var tahfidzKompetensi = generateDeskripsiTahfidz(
+    studentData.tahfidzDeskripsiBaik,
+    studentData.tahfidzDeskripsiBimbingan,
+    Boolean(studentData.tahfidzBaikCustom),
+    Boolean(studentData.tahfidzBimbinganCustom)
+  );
 
   var nWafa = studentData.nilaiRaporWafa || hitungNilaiRaporWafa(studentData.wafaHarian, studentData.wafaFashahah, studentData.wafaTajwid, studentData.wafaKelancaran, studentData.wafaIrama);
   var tUlanganInput = (Array.isArray(studentData.tahfidzUlanganList) && studentData.tahfidzUlanganList.length > 0)

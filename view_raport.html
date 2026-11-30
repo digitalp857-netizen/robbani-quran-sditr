@@ -319,25 +319,31 @@
 
                     <!-- Dropdown Capaian Kompetensi Wafa -->
                     <div class="space-y-2 pt-1 border-t border-gray-100">
-                        <div>
+                        <div class="space-y-1.5">
                             <label class="block text-[10px] font-bold text-emerald-800 uppercase mb-1">
                                 <i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>Penguasaan Sangat Baik
                                 (Dropdown):
                             </label>
-                            <select id="perSiswaWafaBaik" onchange="onPerSiswaInputChange()"
+                            <select id="perSiswaWafaBaik" onchange="onDeskripsiDropdownChange('perSiswaWafaBaik', 'perSiswaWafaBaikCustom', true)"
                                 class="w-full border border-emerald-300 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-white font-semibold text-emerald-950 outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
                                 <!-- Diisi via JS -->
                             </select>
+                            <input type="text" id="perSiswaWafaBaikCustom" oninput="onPerSiswaInputChange()"
+                                placeholder="Ketik kalimat penguasaan baik apa adanya (tanpa template)..."
+                                class="hidden w-full border border-emerald-400 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-emerald-50/40 font-semibold text-emerald-950 outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
                         </div>
-                        <div>
+                        <div class="space-y-1.5">
                             <label class="block text-[10px] font-bold text-rose-600 uppercase mb-1 flex items-center gap-1.5">
                                 <i class="fa-solid fa-triangle-exclamation text-rose-500"></i>
                                 <span>Perlu Bimbingan (Dropdown):</span>
                             </label>
-                            <select id="perSiswaWafaBimbingan" onchange="onPerSiswaInputChange()"
+                            <select id="perSiswaWafaBimbingan" onchange="onDeskripsiDropdownChange('perSiswaWafaBimbingan', 'perSiswaWafaBimbinganCustom', true)"
                                 class="w-full border border-rose-300 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-white font-semibold text-rose-950 outline-none focus:ring-2 focus:ring-rose-500 min-h-[44px] md:min-h-[40px] lg:min-h-0">
                                 <!-- Diisi via JS -->
                             </select>
+                            <input type="text" id="perSiswaWafaBimbinganCustom" oninput="onPerSiswaInputChange()"
+                                placeholder="Ketik kalimat perlu bimbingan apa adanya (tanpa template)..."
+                                class="hidden w-full border border-rose-400 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-rose-50/40 font-semibold text-rose-950 outline-none focus:ring-2 focus:ring-rose-500 min-h-[44px] md:min-h-[40px] lg:min-h-0">
                         </div>
                     </div>
                 </div>
@@ -458,24 +464,30 @@
 
                     <!-- Dropdown Capaian Kompetensi Tahfidz -->
                     <div class="space-y-2 pt-1 border-t border-gray-100">
-                        <div>
+                        <div class="space-y-1.5">
                             <label class="block text-[10px] font-bold text-blue-900 uppercase mb-1">
                                 <i class="fa-solid fa-circle-check text-robbaniBlue mr-1"></i>Hafalan Baik (Dropdown):
                             </label>
-                            <select id="perSiswaTahfidzBaik" onchange="onPerSiswaInputChange()"
-                                class="w-full border border-blue-300 rounded-xl p-2 text-xs bg-white font-semibold text-blue-950 outline-none focus:ring-2 focus:ring-robbaniBlue">
+                            <select id="perSiswaTahfidzBaik" onchange="onDeskripsiDropdownChange('perSiswaTahfidzBaik', 'perSiswaTahfidzBaikCustom', true)"
+                                class="w-full border border-blue-300 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-white font-semibold text-blue-950 outline-none focus:ring-2 focus:ring-robbaniBlue min-h-[44px] md:min-h-[40px] lg:min-h-0">
                                 <!-- Diisi via JS sesuai jenjang kelas -->
                             </select>
+                            <input type="text" id="perSiswaTahfidzBaikCustom" oninput="onPerSiswaInputChange()"
+                                placeholder="Ketik kalimat hafalan baik apa adanya (tanpa template)..."
+                                class="hidden w-full border border-blue-400 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-blue-50/40 font-semibold text-blue-950 outline-none focus:ring-2 focus:ring-robbaniBlue min-h-[44px] md:min-h-[40px] lg:min-h-0">
                         </div>
-                        <div>
+                        <div class="space-y-1.5">
                             <label class="block text-[10px] font-bold text-rose-600 uppercase mb-1 flex items-center gap-1.5">
                                 <i class="fa-solid fa-triangle-exclamation text-rose-500"></i>
                                 <span>Perlu Bimbingan (Dropdown):</span>
                             </label>
-                            <select id="perSiswaTahfidzBimbingan" onchange="onPerSiswaInputChange()"
-                                class="w-full border border-rose-300 rounded-xl p-2 text-xs bg-white font-semibold text-rose-950 outline-none focus:ring-2 focus:ring-rose-500">
+                            <select id="perSiswaTahfidzBimbingan" onchange="onDeskripsiDropdownChange('perSiswaTahfidzBimbingan', 'perSiswaTahfidzBimbinganCustom', true)"
+                                class="w-full border border-rose-300 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-white font-semibold text-rose-950 outline-none focus:ring-2 focus:ring-rose-500 min-h-[44px] md:min-h-[40px] lg:min-h-0">
                                 <!-- Diisi via JS sesuai jenjang kelas -->
                             </select>
+                            <input type="text" id="perSiswaTahfidzBimbinganCustom" oninput="onPerSiswaInputChange()"
+                                placeholder="Ketik kalimat perlu bimbingan apa adanya (tanpa template)..."
+                                class="hidden w-full border border-rose-400 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-rose-50/40 font-semibold text-rose-950 outline-none focus:ring-2 focus:ring-rose-500 min-h-[44px] md:min-h-[40px] lg:min-h-0">
                         </div>
                     </div>
                 </div>
@@ -643,29 +655,37 @@
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                        <div>
+                        <div class="space-y-1.5">
                             <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Penguasaan Baik
                                 (Dropdown)</label>
-                            <select id="quickRaportWafaBaik"
+                            <select id="quickRaportWafaBaik" onchange="onDeskripsiDropdownChange('quickRaportWafaBaik', 'quickRaportWafaBaikCustom', false)"
                                 class="w-full border border-emerald-300 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-semibold text-emerald-950 min-h-[42px] md:min-h-[38px] lg:min-h-0">
                                 <option value="Fashahah" selected>Fashahah</option>
                                 <option value="Tajwid">Tajwid</option>
                                 <option value="Kelancaran">Kelancaran</option>
                                 <option value="Irama">Irama</option>
+                                <option value="__custom__">Tulis Sendiri...</option>
                             </select>
+                            <input type="text" id="quickRaportWafaBaikCustom"
+                                placeholder="Ketik kalimat penguasaan baik apa adanya..."
+                                class="hidden w-full border border-emerald-400 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-semibold text-emerald-950 outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[42px] md:min-h-[38px] lg:min-h-0">
                         </div>
-                        <div>
+                        <div class="space-y-1.5">
                             <label class="block text-[10px] font-bold text-rose-600 uppercase mb-0.5 flex items-center gap-1">
                                 <i class="fa-solid fa-triangle-exclamation text-rose-500 text-[9px]"></i>
                                 <span>Perlu Bimbingan (Dropdown)</span>
                             </label>
-                            <select id="quickRaportWafaBimbingan"
+                            <select id="quickRaportWafaBimbingan" onchange="onDeskripsiDropdownChange('quickRaportWafaBimbingan', 'quickRaportWafaBimbinganCustom', false)"
                                 class="w-full border border-rose-300 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-semibold text-rose-950 outline-none focus:ring-2 focus:ring-rose-500 min-h-[42px] md:min-h-[38px] lg:min-h-0">
                                 <option value="Tajwid" selected>Tajwid</option>
                                 <option value="Fashahah">Fashahah</option>
                                 <option value="Kelancaran">Kelancaran</option>
                                 <option value="Irama">Irama</option>
+                                <option value="__custom__">Tulis Sendiri...</option>
                             </select>
+                            <input type="text" id="quickRaportWafaBimbinganCustom"
+                                placeholder="Ketik kalimat perlu bimbingan apa adanya..."
+                                class="hidden w-full border border-rose-400 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-semibold text-rose-950 outline-none focus:ring-2 focus:ring-rose-500 min-h-[42px] md:min-h-[38px] lg:min-h-0">
                         </div>
                     </div>
 
@@ -796,23 +816,29 @@
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                        <div>
+                        <div class="space-y-1.5">
                             <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Hafalan Baik
                                 (Dropdown)</label>
-                            <select id="quickRaportTahfidzBaik"
-                                class="w-full border border-blue-300 rounded-lg p-1.5 text-xs bg-white font-semibold text-blue-950">
+                            <select id="quickRaportTahfidzBaik" onchange="onDeskripsiDropdownChange('quickRaportTahfidzBaik', 'quickRaportTahfidzBaikCustom', false)"
+                                class="w-full border border-blue-300 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-semibold text-blue-950 min-h-[42px] md:min-h-[38px] lg:min-h-0">
                                 <!-- Diisi otomatis via JS -->
                             </select>
+                            <input type="text" id="quickRaportTahfidzBaikCustom"
+                                placeholder="Ketik kalimat hafalan baik apa adanya..."
+                                class="hidden w-full border border-blue-400 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-semibold text-blue-950 outline-none focus:ring-2 focus:ring-robbaniBlue min-h-[42px] md:min-h-[38px] lg:min-h-0">
                         </div>
-                        <div>
+                        <div class="space-y-1.5">
                             <label class="block text-[10px] font-bold text-rose-600 uppercase mb-0.5 flex items-center gap-1">
                                 <i class="fa-solid fa-triangle-exclamation text-rose-500 text-[9px]"></i>
                                 <span>Perlu Bimbingan (Dropdown)</span>
                             </label>
-                            <select id="quickRaportTahfidzBimbingan"
-                                class="w-full border border-rose-300 rounded-lg p-1.5 text-xs bg-white font-semibold text-rose-950 outline-none focus:ring-2 focus:ring-rose-500">
+                            <select id="quickRaportTahfidzBimbingan" onchange="onDeskripsiDropdownChange('quickRaportTahfidzBimbingan', 'quickRaportTahfidzBimbinganCustom', false)"
+                                class="w-full border border-rose-300 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-semibold text-rose-950 outline-none focus:ring-2 focus:ring-rose-500 min-h-[42px] md:min-h-[38px] lg:min-h-0">
                                 <!-- Diisi otomatis via JS -->
                             </select>
+                            <input type="text" id="quickRaportTahfidzBimbinganCustom"
+                                placeholder="Ketik kalimat perlu bimbingan apa adanya..."
+                                class="hidden w-full border border-rose-400 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-semibold text-rose-950 outline-none focus:ring-2 focus:ring-rose-500 min-h-[42px] md:min-h-[38px] lg:min-h-0">
                         </div>
                     </div>
 
