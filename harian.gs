@@ -258,8 +258,7 @@ function getDailyDashboardData(idGuru, idKelas) {
         var matchGuru = !targetGuruResolved || (sGuru && (sGuruResolved === targetGuruResolved ||
           (sNormG && tNormG && (sNormG.indexOf(tNormG) !== -1 || tNormG.indexOf(sNormG) !== -1))));
 
-        var matchKelas = !targetKelasCanonical || sKelasCanonical === targetKelasCanonical ||
-          sKelas.toLowerCase().indexOf(targetKelasCanonical) !== -1;
+        var matchKelas = isClassOrJenjangMatchHarian(sKelas, idKelas);
 
         if (matchGuru && matchKelas && sNama) {
           var dispHarianNama = (typeof formatStudentNameTitleCaseBackend === 'function') ? formatStudentNameTitleCaseBackend(sNama) : sNama;
@@ -305,12 +304,11 @@ function getDailyDashboardData(idGuru, idKelas) {
       for (var j = 0; j < jData.length; j++) {
         var jRow = jData[j];
         var jTgl = String(jRow[colTanggal] || '').trim();
-        var jKelasVal = canonicalClassHarian(jRow[colKelas]);
         var jGuruVal = String(jRow[colGuru] || '').trim();
         var jGuruResolved = resolveTeacherIdHarian(jGuruVal, lookupMap);
         var jSurah = String(jRow[colMurajaah] || '').trim();
 
-        var matchK = !targetKelasCanonical || jKelasVal === targetKelasCanonical;
+        var matchK = isClassOrJenjangMatchHarian(jRow[colKelas], idKelas);
         var matchG = !targetGuruResolved || jGuruResolved === targetGuruResolved || !jGuruVal;
 
         if (matchK && matchG) {

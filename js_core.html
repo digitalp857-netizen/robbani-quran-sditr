@@ -444,13 +444,11 @@
         var selFilterCapaianKelas = document.getElementById('filterCapaianKelas');
         var selNewKelompokKelas = document.getElementById('newKelompokKelasSelect');
         var selModalFilterKelas = document.getElementById('modalFilterKelas');
-        var selDailyKelas = document.getElementById('dailyFilterKelas');
 
         if (selKelompokKelas) selKelompokKelas.innerHTML = kelasOptionsHtml;
         if (selFilterCapaianKelas) selFilterCapaianKelas.innerHTML = '<option value="">Semua Kelas</option>' + kelasInputOptionsHtml;
         if (selNewKelompokKelas) selNewKelompokKelas.innerHTML = kelasOptionsHtml;
         if (selModalFilterKelas) selModalFilterKelas.innerHTML = kelasOptionsHtml;
-        if (selDailyKelas) selDailyKelas.innerHTML = dailyKelasOptionsHtml;
 
         if (typeof populateDashboardRekapFilterDropdown === 'function') {
             populateDashboardRekapFilterDropdown(kelasList);
@@ -704,8 +702,8 @@
         // 2. Input Capaian Bulanan (Filter Jenjang hanya yang ada siswa binaannya)
         syncJenjangSelectForTeacher('inputKelas', getGuruVal('inputGuru'), 'pilih');
 
-        // 3. Dashboard Harian & Rekap Capaian Harian (Tetap per Rombel), serta Presensi, Jurnal, Input Capaian Harian & Input QA (Filter Jenjang)
-        syncKelasSelectForTeacher('dailyFilterKelas', getGuruVal('dailyFilterGuruAdmin'), 'pilih');
+        // 3. Rekap Capaian Harian (Tetap per Rombel), serta Dashboard Harian, Presensi, Jurnal, Master Jadwal, Input Capaian Harian & Input QA (Filter Jenjang)
+        syncJenjangSelectForTeacher('dailyFilterKelas', getGuruVal('dailyFilterGuruAdmin') || opDailyGuru, 'pilih');
         syncJenjangSelectForTeacher('presensiKelasSelect', opDailyGuru, 'pilih');
         syncJenjangSelectForTeacher('jurnalKelas', opDailyGuru, 'pilih');
         syncJenjangSelectForTeacher('filterJurnalKelas', opDailyGuru, 'empty_semua');

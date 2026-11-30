@@ -146,11 +146,9 @@
 
     function onDailyAdminGroupChange() {
         var activeG = getActiveDailyGuruId();
-        if (typeof syncKelasSelectForTeacher === 'function') {
-            syncKelasSelectForTeacher('dailyFilterKelas', activeG, 'pilih');
-        }
+        var opG = getOperationalDailyGuruId();
         if (typeof syncJenjangSelectForTeacher === 'function') {
-            var opG = getOperationalDailyGuruId();
+            syncJenjangSelectForTeacher('dailyFilterKelas', activeG, 'pilih');
             syncJenjangSelectForTeacher('presensiKelasSelect', opG, 'pilih');
             syncJenjangSelectForTeacher('jurnalKelas', opG, 'pilih');
             syncJenjangSelectForTeacher('filterJurnalKelas', opG, 'empty_semua');
@@ -181,8 +179,8 @@
             if (elMurajaahPrev) elMurajaahPrev.innerText = '-';
             if (elTotalSiswa) elTotalSiswa.innerText = '0';
             if (elJurnalCount) elJurnalCount.innerText = '0';
-            if (labelGroup) labelGroup.innerText = 'Silakan pilih kelas terlebih dahulu';
-            if (elJurnalStatus) elJurnalStatus.innerText = 'Pilih kelas binaan Anda pada filter';
+            if (labelGroup) labelGroup.innerText = 'Silakan pilih jenjang terlebih dahulu';
+            if (elJurnalStatus) elJurnalStatus.innerText = 'Pilih jenjang binaan Anda pada filter';
 
             renderDailyRankingCharts([], []);
             renderDailyRecentTable([], []);
