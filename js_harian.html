@@ -65,6 +65,21 @@
         return s;
     }
 
+    function isStudentClassMatchSelectionClient(studentClass, selectedFilter) {
+        if (!selectedFilter) return false;
+        var selRaw = String(selectedFilter || '').trim();
+        var jm = selRaw.match(/^jenjang[_\s-]*([1-6])$/i);
+        if (jm) {
+            var sDigit = (typeof extractJenjangDigitClient === 'function')
+                ? extractJenjangDigitClient(studentClass)
+                : ((String(studentClass || '').match(/[1-6]/) || [''])[0]);
+            return Boolean(sDigit && sDigit === jm[1]);
+        }
+        return canonicalClassClient(studentClass) === canonicalClassClient(selRaw) ||
+            String(studentClass || '') === selRaw ||
+            String(studentClass || '').indexOf(selRaw) !== -1;
+    }
+
     function getActiveDailyGuruId() {
         if (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin') {
             var selDailyGuru = document.getElementById('dailyFilterGuruAdmin');
@@ -130,8 +145,16 @@
     /* ========================================================================== */
 
     function onDailyAdminGroupChange() {
+        var activeG = getActiveDailyGuruId();
         if (typeof syncKelasSelectForTeacher === 'function') {
-            syncKelasSelectForTeacher('dailyFilterKelas', getActiveDailyGuruId(), 'pilih');
+            syncKelasSelectForTeacher('dailyFilterKelas', activeG, 'pilih');
+        }
+        if (typeof syncJenjangSelectForTeacher === 'function') {
+            var opG = getOperationalDailyGuruId();
+            syncJenjangSelectForTeacher('presensiKelasSelect', opG, 'pilih');
+            syncJenjangSelectForTeacher('jurnalKelas', opG, 'pilih');
+            syncJenjangSelectForTeacher('filterJurnalKelas', opG, 'empty_semua');
+            syncJenjangSelectForTeacher('capaianKelasSelect', opG, 'pilih');
         }
         loadDailyDashboard();
     }
@@ -484,7 +507,7 @@
         var kelas = selK.value;
         var tgl = tglInput ? tglInput.value : getTodayDateStringClient();
         if (!kelas) {
-            tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">Silakan pilih kelas terlebih dahulu untuk memuat siswa.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">Silakan pilih jenjang terlebih dahulu untuk memuat siswa.</td></tr>';
             return;
         }
         tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-400 font-medium block sm:table-cell"><i class="fa-solid fa-spinner fa-spin text-robbaniBlue"></i> Memeriksa data presensi siswa...</td></tr>';
@@ -545,19 +568,18 @@
                     }
                     var rawList = (res.members && res.members.length > 0) ? res.members : (res.candidates || []);
                     var members = rawList.filter(function (s) {
-                        var matchK = (canonicalClassClient(s.idKelas) === canonicalClassClient(kelas) || s.idKelas === kelas || String(s.idKelas || '').indexOf(kelas) !== -1);
-                        return matchK && isStudentOwnedByTeacherClient(s, idGuru);
+                        return isStudentClassMatchSelectionClient(s.idKelas || s.namaKelas, kelas) && isStudentOwnedByTeacherClient(s, idGuru);
                     });
 
                     // Fallback jika mode supervisi admin
-                    if (members.length === 0 && rawList.length > 0) {
+                    if (members.length === 0 && rawList.length > 0 && typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin') {
                         members = rawList.filter(function (s) {
-                            return (canonicalClassClient(s.idKelas) === canonicalClassClient(kelas) || s.idKelas === kelas);
+                            return isStudentClassMatchSelectionClient(s.idKelas || s.namaKelas, kelas);
                         });
                     }
 
                     if (members.length === 0) {
-                        tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-amber-800 bg-amber-50/60 font-semibold block sm:table-cell">Tidak ada siswa yang terdaftar di kelas ini.</td></tr>';
+                        tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-amber-800 bg-amber-50/60 font-semibold block sm:table-cell">Tidak ada siswa binaan yang terdaftar pada jenjang ini.</td></tr>';
                         return;
                     }
                     members.sort(function (a, b) { return (a.namaSiswa || '').localeCompare(b.namaSiswa || '', 'id', { sensitivity: 'base' }); });
@@ -569,9 +591,14 @@
                         var curTh = mapStatus[s.idSiswa];
                         var status = curTh ? curTh.status : 'Hadir';
                         var ket = curTh ? curTh.keterangan : '';
-                        html += '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row p-3.5 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b" data-siswa-id="' + s.idSiswa + '">' +
+                        var sKelasAttr = String(s.idKelas || s.namaKelas || '').replace(/"/g, '&quot;');
+                        var sKelasDisp = formatClassClientDisplay(s.idKelas || s.namaKelas);
+                        var kelasBadgeHtml = (sKelasDisp && sKelasDisp !== '-')
+                            ? '<span class="ml-1.5 inline-block bg-slate-100 text-slate-600 border border-slate-200 text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md align-middle">' + sKelasDisp + '</span>'
+                            : '';
+                        html += '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row p-3.5 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b" data-siswa-id="' + s.idSiswa + '" data-siswa-kelas="' + sKelasAttr + '">' +
                             '<td class="p-3 text-center font-bold text-gray-500 hidden sm:table-cell">' + (idx + 1) + '</td>' +
-                            '<td class="p-2.5 sm:p-3 font-bold text-gray-800 block sm:table-cell">' + s.namaSiswa + '</td>' +
+                            '<td class="p-2.5 sm:p-3 font-bold text-gray-800 block sm:table-cell">' + s.namaSiswa + kelasBadgeHtml + '</td>' +
                             '<td class="p-2.5 sm:p-3 text-center block sm:table-cell">' +
                             '<div class="grid grid-cols-4 w-full sm:w-auto sm:inline-flex rounded-xl p-0.5 bg-gray-100 border border-gray-200">' +
                             '<button type="button" onclick="setRowAttendance(this, \'Hadir\')" class="py-1.5 px-2 text-xs font-bold rounded-lg transition ' + (status === 'Hadir' ? 'bg-emerald-600 text-white shadow-2xs' : 'text-gray-600') + '">Hadir</button>' +
@@ -620,7 +647,7 @@
         var tgl = document.getElementById('presensiTanggal').value;
         var rows = document.querySelectorAll('#tablePresensiBody tr[data-siswa-id]');
         if (!selK || !selK.value || !tgl || rows.length === 0) {
-            showToast('Pilih kelas dan tanggal presensi.', 'error');
+            showToast('Pilih jenjang dan tanggal presensi.', 'error');
             return;
         }
         var idGuru = getOperationalDailyGuruId();
@@ -631,7 +658,7 @@
                 idSiswa: r.getAttribute('data-siswa-id'),
                 status: r.querySelector('.input-row-status').value,
                 keterangan: r.querySelector('.input-row-ket').value,
-                kelas: selK.value,
+                kelas: r.getAttribute('data-siswa-kelas') || selK.value,
                 idGuru: idGuru
             });
         });
@@ -839,7 +866,7 @@
         var hidFull = document.getElementById('jurnalFullSummaryHidden');
 
         if (!selK || !selK.value || !tgl || !tgl.value) {
-            if (txt) txt.innerText = 'Pilih kelas dan tanggal untuk memeriksa siswa tidak hadir.';
+            if (txt) txt.innerText = 'Pilih jenjang dan tanggal untuk memeriksa siswa tidak hadir.';
             if (panel) panel.classList.add('hidden');
             return;
         }
@@ -1115,7 +1142,14 @@
     function editJurnalRow(row) {
         document.getElementById('editJurnalId').value = row.id;
         document.getElementById('jurnalTanggal').value = row.tanggal;
-        document.getElementById('jurnalKelas').value = canonicalClassClient(row.kelas) || row.kelas;
+        var selJK = document.getElementById('jurnalKelas');
+        if (selJK) {
+            var jDigit = (typeof extractJenjangDigitClient === 'function')
+                ? extractJenjangDigitClient(row.kelas)
+                : ((String(row.kelas || '').match(/[1-6]/) || [''])[0]);
+            var targetJVal = jDigit ? ('jenjang_' + jDigit) : (canonicalClassClient(row.kelas) || row.kelas);
+            selJK.value = selJK.querySelector('option[value="' + targetJVal + '"]') ? targetJVal : (row.kelas || '');
+        }
         renderJurnalJamOptions();
         setTimeout(function () {
             document.getElementById('jurnalJamNgajar').value = row.jam;

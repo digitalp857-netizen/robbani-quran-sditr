@@ -535,10 +535,10 @@
                 </select>
             </div>
             <div>
-                <label class="block text-xs font-semibold text-gray-600 mb-1">Pilih Kelas *</label>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Pilih Jenjang *</label>
                 <select id="inputKelas" onchange="onFilterInputChange()"
                     class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-gray-50/50 focus:ring-2 focus:ring-robbaniBlue outline-none font-bold text-gray-800 cursor-pointer">
-                    <option value="">-- Pilih Kelas --</option>
+                    <option value="">-- Pilih Jenjang --</option>
                 </select>
             </div>
             <div>
@@ -816,29 +816,76 @@
             </div>
         </div>
 
-        <!-- Filter Rekap Siswa -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <!-- Filter Rekap Siswa (Logika disamakan dengan Dashboard Bulanan) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <!-- 1. Filter Semester -->
             <div>
-                <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Filter
-                    Bulan:</label>
+                <label for="rekapFilterSemester"
+                    class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
+                    <i class="fa-solid fa-calendar-days text-robbaniBlue mr-1"></i>Semester:
+                </label>
+                <select id="rekapFilterSemester" onchange="onRekapSemesterChange()"
+                    class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-bold text-gray-800 cursor-pointer transition">
+                    <option value="ganjil" selected>Semester Ganjil (Jul - Des)</option>
+                    <option value="genap">Semester Genap (Jan - Jun)</option>
+                </select>
+            </div>
+
+            <!-- 2. Filter Bulan -->
+            <div>
+                <label for="rekapFilterBulan"
+                    class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
+                    <i class="fa-regular fa-calendar-check text-emerald-600 mr-1"></i>Bulan Monitoring:
+                </label>
                 <select id="rekapFilterBulan" onchange="loadStudentRecap()"
-                    class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue cursor-pointer">
+                    class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-bold text-gray-800 cursor-pointer transition">
                 </select>
             </div>
+
+            <!-- 3. Filter Kelas (Checklist Matriks Ringkas per Jenjang, Default Seluruh Siswa) -->
+            <div id="rekapKelasDropdownWrap" class="relative">
+                <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
+                    <i class="fa-solid fa-layer-group text-purple-600 mr-1"></i>Tampilan Rekapitulasi:
+                </label>
+                <input type="hidden" id="rekapFilterKelas" value="seluruh_siswa">
+                <button type="button" id="rekapKelasDropdownBtn" onclick="toggleRekapKelasPopover(event)"
+                    class="w-full border border-gray-200 hover:border-robbaniBlue rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-bold text-gray-800 cursor-pointer transition flex items-center justify-between gap-2">
+                    <span id="rekapKelasBtnLabel" class="truncate">Seluruh Siswa</span>
+                    <i class="fa-solid fa-chevron-down text-[10px] text-gray-400 shrink-0"></i>
+                </button>
+                <div id="rekapKelasPopover" onclick="event.stopPropagation()"
+                    class="hidden absolute left-0 sm:right-0 sm:left-auto mt-1.5 w-80 sm:w-96 max-w-[92vw] bg-white border border-gray-200 rounded-2xl shadow-xl z-40 overflow-hidden">
+                    <div class="px-3 py-2 bg-slate-50 border-b border-gray-100 flex items-center justify-between gap-2">
+                        <label class="flex items-center gap-2 text-xs font-extrabold text-gray-800 cursor-pointer select-none">
+                            <input type="checkbox" id="checkAllRekapKelas" checked onchange="toggleAllRekapKelas(this)"
+                                class="w-3.5 h-3.5 rounded text-robbaniBlue focus:ring-robbaniBlue cursor-pointer">
+                            <span>Seluruh Siswa (Pilih Semua)</span>
+                        </label>
+                        <button type="button" onclick="clearAllRekapKelas()"
+                            class="text-[10.5px] font-bold text-gray-400 hover:text-rose-500 cursor-pointer">Kosongkan</button>
+                    </div>
+                    <div id="listRekapKelasMatrix" class="p-2.5 max-h-72 overflow-y-auto custom-scrollbar space-y-1.5">
+                        <!-- Baris Matriks per Jenjang diisi via JS -->
+                    </div>
+                    <div class="px-3 py-2 bg-gray-50 border-t border-gray-100 flex items-center justify-between gap-2">
+                        <span id="rekapKelasSelectedCount" class="text-[11px] font-bold text-robbaniBlue tabular-nums">Seluruh Siswa</span>
+                        <button type="button" onclick="applyRekapKelasSelection()"
+                            class="bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold text-[11px] px-3.5 py-1.5 rounded-xl transition active:scale-95 cursor-pointer shadow-2xs">
+                            Terapkan
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Filter Pengajar -->
             <div>
-                <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Filter
-                    Pengajar:</label>
+                <label for="rekapFilterGuru"
+                    class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
+                    <i class="fa-solid fa-chalkboard-user text-teal-600 mr-1"></i>Guru Pengajar:
+                </label>
                 <select id="rekapFilterGuru" onchange="onRekapGuruFilterChange()"
-                    class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-gray-50/50 font-medium text-gray-700 outline-none focus:ring-2 focus:ring-robbaniBlue cursor-pointer">
+                    class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-semibold text-gray-700 cursor-pointer transition">
                     <option value="Semua">-- Semua Pengajar --</option>
-                </select>
-            </div>
-            <div>
-                <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Filter
-                    Kelas:</label>
-                <select id="rekapFilterKelas" onchange="loadStudentRecap()"
-                    class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-gray-50/50 font-medium text-gray-700 outline-none focus:ring-2 focus:ring-robbaniBlue cursor-pointer">
-                    <option value="Semua">-- Semua Kelas --</option>
                 </select>
             </div>
         </div>

@@ -363,7 +363,7 @@ function isClassMatchFilter(sKelasRaw, targetJenjangRombelRaw) {
 
   var sCanon = canonicalClassBulanan(sKelasRaw);
   var sDigitMatch = sCanon.match(/\d+/);
-  var sJenjang = sDigitMatch ? sDigitMatch[0] : (sCanon.charAt(0) || '1');
+  var sJenjang = sDigitMatch ? sDigitMatch[0] : (sCanon ? sCanon.charAt(0) : '');
 
   var tokens = rawStr.split(',');
   for (var i = 0; i < tokens.length; i++) {
@@ -919,7 +919,7 @@ function getDashboardData(bulan, guru, jenjangRombel, semester) {
 /* 2. REKAPITULASI CAPAIAN BULANAN SISWA                                      */
 /* ========================================================================== */
 
-function getStudentMonthlyRecap(bulan, guru, kelas) {
+function getStudentMonthlyRecap(bulan, guru, kelas, semester) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheetDict = getFastSheetDictionary(ss);
@@ -931,6 +931,15 @@ function getStudentMonthlyRecap(bulan, guru, kelas) {
     var targetBulanRaw = String(bulan || 'September').trim().toLowerCase();
     var targetMonthKey = MONTHS_MAP[targetBulanRaw] || targetBulanRaw;
     var isAllMonths = (!targetMonthKey || targetMonthKey === 'semua' || targetBulanRaw.indexOf('semua') !== -1);
+    var targetSemester = String(semester || '').trim().toLowerCase();
+    var semMonthKeys = null;
+    if (isAllMonths && targetSemester) {
+      if (targetSemester.indexOf('ganjil') !== -1) {
+        semMonthKeys = { '07': true, '08': true, '09': true, '10': true, '11': true, '12': true };
+      } else if (targetSemester.indexOf('genap') !== -1) {
+        semMonthKeys = { '01': true, '02': true, '03': true, '04': true, '05': true, '06': true };
+      }
+    }
     var targetGuruRaw = String(guru || 'Semua').trim();
     var targetKelasRaw = String(kelas || 'Semua').trim();
 
@@ -951,7 +960,6 @@ function getStudentMonthlyRecap(bulan, guru, kelas) {
     }
 
     var targetGuruId = isAllTeacherOrEmpty(targetGuruRaw) ? 'semua' : resolveLocalTeacherIdFast(targetGuruRaw, guruLookup);
-    var targetClassCanon = canonicalClassBulanan(targetKelasRaw);
 
     // Ambil seluruh data dari Log_Monitoring untuk bulan terpilih
     var logMap = {};
@@ -961,7 +969,11 @@ function getStudentMonthlyRecap(bulan, guru, kelas) {
         var row = lData[l];
         var rBulanRaw = String(row[2] || '').trim();
         var rBulan = rBulanRaw.toLowerCase();
-        if (isAllMonths || isMonthMatchFast(rBulan, targetMonthKey)) {
+        var rMonthKey = MONTHS_MAP[rBulan] || rBulan;
+        var matchPeriod = isAllMonths
+          ? (!semMonthKeys || Boolean(semMonthKeys[rMonthKey]))
+          : isMonthMatchFast(rBulan, targetMonthKey);
+        if (matchPeriod) {
           var rSId = String(row[6] || '').trim();
           var rSNamaClean = cleanStudentKeyBulanan(row[7]);
           
@@ -1011,7 +1023,7 @@ function getStudentMonthlyRecap(bulan, guru, kelas) {
           var matchGuru = (targetGuruId === 'semua' ||
                            resolvedSiswaGuruId === targetGuruId ||
                            normTeacher(sGuruNama).indexOf(normTeacher(targetGuruId)) !== -1);
-          var matchKelas = (!targetClassCanon || targetClassCanon === 'semua' || sCanonK === targetClassCanon || sKelasRaw.toLowerCase().indexOf(targetClassCanon) !== -1);
+          var matchKelas = isClassMatchFilter(sKelasRaw, targetKelasRaw);
 
           if (matchGuru && matchKelas) {
             var cleanNm = cleanStudentKeyBulanan(sNama);
@@ -1065,13 +1077,24 @@ function getStudentMonthlyRecap(bulan, guru, kelas) {
 /* 7. GENERATOR CETAK PDF F4 RESMI REKAP SISWA BULANAN                        */
 /* ========================================================================== */
 
-function generateStudentRecapPDFServer(bulan, guru, kelas, settings) {
+function generateStudentRecapPDFServer(bulan, guru, kelas, settings, semester) {
   try {
-    var recapRes = getStudentMonthlyRecap(bulan, guru, kelas);
+    var recapRes = getStudentMonthlyRecap(bulan, guru, kelas, semester);
     var students = recapRes.data || [];
 
     var displayTeacher = (guru && guru !== 'Semua') ? guru : 'Semua Pengajar';
-    var displayClass = (kelas && kelas !== 'Semua') ? formatClassBulananDisplay(kelas) : 'Semua Kelas';
+    var kelasStr = String(kelas || '').trim();
+    var displayClass = 'Semua Kelas';
+    if (kelasStr && kelasStr !== 'Semua' && kelasStr !== 'seluruh_siswa' && kelasStr !== 'semua_rombel' && kelasStr !== 'semua_jenjang') {
+      if (kelasStr === 'none') {
+        displayClass = 'Tidak Ada Kelas Dipilih';
+      } else if (kelasStr.indexOf(',') !== -1) {
+        displayClass = kelasStr.split(',').map(function(tok) { return formatClassBulananDisplay(tok.trim()); }).join(', ');
+      } else {
+        var jmPdf = kelasStr.match(/^jenjang[_\s-]*([1-6])$/i);
+        displayClass = jmPdf ? ('Jenjang ' + jmPdf[1]) : formatClassBulananDisplay(kelasStr);
+      }
+    }
 
     var now = new Date();
     var indoMonths = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];

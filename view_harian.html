@@ -220,11 +220,11 @@
                     onchange="renderPresensiSiswaList()">
             </div>
             <div>
-                <label class="block text-xs font-semibold text-gray-600 mb-1">Pilih Kelas / Rombel *</label>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Pilih Jenjang *</label>
                 <select id="presensiKelasSelect"
                     class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-gray-50/50 focus:ring-2 focus:ring-robbaniBlue outline-none font-bold text-gray-800"
                     onchange="renderPresensiSiswaList()">
-                    <option value="">-- Pilih Kelas --</option>
+                    <option value="">-- Pilih Jenjang --</option>
                 </select>
             </div>
         </div>
@@ -244,7 +244,7 @@
                     class="block sm:table-row-group divide-y sm:divide-y-0 p-2.5 sm:p-0 text-gray-700">
                     <tr>
                         <td colspan="4" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">Silakan
-                            pilih kelas terlebih dahulu untuk memuat siswa.</td>
+                            pilih jenjang terlebih dahulu untuk memuat siswa.</td>
                     </tr>
                 </tbody>
             </table>
@@ -318,11 +318,11 @@
                         required onchange="syncSiswaTidakHadir(); renderJurnalJamOptions();">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1">Pilih Kelas *</label>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">Pilih Jenjang *</label>
                     <select id="jurnalKelas"
                         class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-gray-50/50 focus:ring-2 focus:ring-robbaniBlue outline-none font-bold text-gray-800"
                         required onchange="onJurnalKelasChange()">
-                        <option value="">-- Pilih Kelas --</option>
+                        <option value="">-- Pilih Jenjang --</option>
                     </select>
                 </div>
                 <div>
@@ -441,7 +441,7 @@
                     </button>
                 </div>
                 <div id="textSiswaAbsen" class="text-xs text-gray-600 leading-relaxed font-medium">
-                    Pilih kelas dan tanggal untuk memeriksa siswa tidak hadir.
+                    Pilih jenjang dan tanggal untuk memeriksa siswa tidak hadir.
                 </div>
                 <div id="panelAksiAbsen"
                     class="hidden items-center justify-between border-t border-gray-200 pt-2 text-xs">
@@ -480,7 +480,7 @@
             <div class="flex items-center gap-2">
                 <select id="filterJurnalKelas" onchange="loadJurnalTable(1)"
                     class="border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50 outline-none font-bold text-gray-700">
-                    <option value="">Semua Kelas</option>
+                    <option value="">Semua Jenjang</option>
                 </select>
             </div>
         </div>
@@ -526,15 +526,15 @@
                 <i class="fa-solid fa-school"></i>
             </div>
             <div>
-                <h3 class="font-extrabold text-sm sm:text-base text-gray-800">Pilih Kelas Binaan Terlebih Dahulu</h3>
-                <p class="text-xs text-gray-500 mt-0.5">Menampilkan daftar kelas yang Anda ampu. Kelas akan terkunci
+                <h3 class="font-extrabold text-sm sm:text-base text-gray-800">Pilih Jenjang Binaan Terlebih Dahulu</h3>
+                <p class="text-xs text-gray-500 mt-0.5">Menampilkan daftar jenjang siswa binaan yang Anda ampu. Jenjang akan terkunci
                     selama sesi input agar tidak perlu memilih berulang kali.</p>
             </div>
         </div>
 
         <div id="gridKelasBinaanCapaian" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-1">
             <div class="col-span-full p-6 text-center text-gray-400 text-xs font-medium">
-                <i class="fa-solid fa-spinner fa-spin text-robbaniBlue mr-1.5"></i> Memeriksa daftar kelas binaan yang
+                <i class="fa-solid fa-spinner fa-spin text-robbaniBlue mr-1.5"></i> Memeriksa daftar jenjang binaan yang
                 Anda ampu...
             </div>
         </div>
@@ -554,13 +554,13 @@
                         <h3 class="font-extrabold text-xs sm:text-sm text-gray-800">Form Input Capaian Siswa Harian</h3>
                         <span id="badgeKelasAktifCapaian"
                             class="bg-emerald-50 text-emerald-800 border border-emerald-200 font-extrabold text-[11px] px-2.5 py-0.5 rounded-lg shadow-2xs">
-                            Kelas -
+                            Jenjang -
                         </span>
                         <button type="button" onclick="bukaPilihKelasCapaian()"
                             class="bg-blue-50 hover:bg-blue-100 text-robbaniBlue border border-blue-200 font-bold text-[11px] px-2.5 py-0.5 rounded-lg transition active:scale-95 cursor-pointer flex items-center gap-1 shadow-2xs"
-                            title="Pindah ke kelas binaan lain">
+                            title="Pindah ke jenjang binaan lain">
                             <i class="fa-solid fa-arrow-right-arrow-left text-[9px]"></i>
-                            <span>Ganti Kelas</span>
+                            <span>Ganti Jenjang</span>
                         </button>
                     </div>
                     <p class="text-[11px] text-gray-400 mt-0.5">Catat posisi jilid Wafa dan setoran tahfidz per siswa

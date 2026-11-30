@@ -59,7 +59,7 @@
     function renderPilihanKelasBinaanCapaian() {
         var grid = document.getElementById('gridKelasBinaanCapaian');
         if (!grid) return;
-        grid.innerHTML = '<div class="col-span-full p-6 text-center text-gray-400 text-xs font-medium"><i class="fa-solid fa-spinner fa-spin text-robbaniBlue mr-1.5"></i> Memeriksa daftar kelas binaan yang Anda ampu...</div>';
+        grid.innerHTML = '<div class="col-span-full p-6 text-center text-gray-400 text-xs font-medium"><i class="fa-solid fa-spinner fa-spin text-robbaniBlue mr-1.5"></i> Memeriksa daftar jenjang binaan yang Anda ampu...</div>';
 
         var idGuru = getOperationalDailyGuruId();
 
@@ -67,7 +67,7 @@
             google.script.run
                 .withSuccessHandler(function (res) {
                     if (!res) {
-                        grid.innerHTML = '<div class="col-span-full p-6 text-center text-amber-800 bg-amber-50 rounded-xl text-xs font-bold">Gagal memeriksa kelas binaan.</div>';
+                        grid.innerHTML = '<div class="col-span-full p-6 text-center text-amber-800 bg-amber-50 rounded-xl text-xs font-bold">Gagal memeriksa jenjang binaan.</div>';
                         return;
                     }
                     var rawStudents = (res.members && res.members.length > 0) ? res.members : (res.candidates || []);
@@ -83,18 +83,32 @@
                     var map = {};
                     ownedStudents.forEach(function (s) {
                         var k = s.idKelas || s.namaKelas;
-                        if (k) {
-                            var c = canonicalClassClient(k);
-                            if (!map[c]) {
-                                map[c] = { id: k, nama: formatClassClientDisplay(k), count: 0 };
+                        var jDigit = (typeof extractJenjangDigitClient === 'function')
+                            ? extractJenjangDigitClient(k)
+                            : ((String(k || '').match(/[1-6]/) || [''])[0]);
+                        if (jDigit) {
+                            var jKey = 'jenjang_' + jDigit;
+                            if (!map[jKey]) {
+                                map[jKey] = {
+                                    id: jKey,
+                                    digit: parseInt(jDigit, 10),
+                                    nama: 'Jenjang ' + jDigit,
+                                    count: 0,
+                                    rombelSet: {}
+                                };
                             }
-                            map[c].count++;
+                            map[jKey].count++;
+                            var rShort = String(k || '').replace(/^kelas\s*/i, '').replace(/^k[-_\s]*/i, '').trim();
+                            if (rShort) map[jKey].rombelSet[rShort] = true;
                         }
                     });
 
-                    var list = Object.keys(map).map(function (k) { return map[k]; });
+                    var list = Object.keys(map)
+                        .map(function (k) { return map[k]; })
+                        .sort(function (a, b) { return a.digit - b.digit; });
+
                     if (list.length === 0) {
-                        grid.innerHTML = '<div class="col-span-full p-6 text-center text-amber-800 bg-amber-50 rounded-xl text-xs font-bold">Belum ada kelas binaan yang ditugaskan untuk akun Anda. Silakan hubungi koordinator Al-Qur\'an.</div>';
+                        grid.innerHTML = '<div class="col-span-full p-6 text-center text-amber-800 bg-amber-50 rounded-xl text-xs font-bold">Belum ada siswa binaan yang ditugaskan untuk akun Anda. Silakan hubungi koordinator Al-Qur\'an.</div>';
                         return;
                     }
 
@@ -102,14 +116,16 @@
                     list.forEach(function (item) {
                         var safeId = String(item.id).replace(/'/g, "\\'");
                         var safeNama = String(item.nama).replace(/'/g, "\\'");
+                        var rombels = Object.keys(item.rombelSet).sort().join(', ');
+                        var subInfo = item.count + ' Siswa Binaan' + (rombels ? (' (' + rombels + ')') : '');
                         html += '<button type="button" onclick="pilihKelasCapaian(\'' + safeId + '\', \'' + safeNama + '\')" class="p-4 rounded-2xl border border-blue-100 bg-white hover:bg-blue-50/50 hover:border-robbaniBlue text-left transition active:scale-98 cursor-pointer flex items-center justify-between shadow-2xs group">' +
                             '<div class="flex items-center gap-3">' +
                             '<div class="w-10 h-10 rounded-xl bg-blue-50 text-robbaniBlue group-hover:bg-robbaniBlue group-hover:text-white transition flex items-center justify-center font-black text-sm shrink-0">' +
-                            '<i class="fa-solid fa-users-rectangle"></i>' +
+                            item.digit +
                             '</div>' +
                             '<div>' +
                             '<div class="font-extrabold text-sm text-gray-900">' + item.nama + '</div>' +
-                            '<div class="text-[11px] text-robbaniBlue font-semibold mt-0.5">' + item.count + ' Siswa Binaan</div>' +
+                            '<div class="text-[11px] text-robbaniBlue font-semibold mt-0.5">' + subInfo + '</div>' +
                             '</div>' +
                             '</div>' +
                             '<i class="fa-solid fa-chevron-right text-gray-400 group-hover:text-robbaniBlue text-xs"></i>' +
@@ -118,11 +134,11 @@
                     grid.innerHTML = html;
                 })
                 .withFailureHandler(function (err) {
-                    grid.innerHTML = '<div class="col-span-full p-6 text-center text-rose-600 bg-rose-50 rounded-xl text-xs font-bold">Kesalahan koneksi kelas: ' + err.toString() + '</div>';
+                    grid.innerHTML = '<div class="col-span-full p-6 text-center text-rose-600 bg-rose-50 rounded-xl text-xs font-bold">Kesalahan koneksi jenjang: ' + err.toString() + '</div>';
                 })
                 .getKelompokBelajarData(idGuru, 'Semua');
         } else {
-            grid.innerHTML = '<button type="button" onclick="pilihKelasCapaian(\'3\', \'Kelas 3\')" class="p-4 rounded-2xl border border-blue-100 bg-white text-left"><div class="font-bold">Kelas 3 (Preview)</div></button>';
+            grid.innerHTML = '<button type="button" onclick="pilihKelasCapaian(\'jenjang_3\', \'Jenjang 3\')" class="p-4 rounded-2xl border border-blue-100 bg-white text-left"><div class="font-bold">Jenjang 3 (Preview)</div></button>';
         }
     }
 
@@ -162,13 +178,17 @@
                     }
                     var rawStudents = (res.members && res.members.length > 0) ? res.members : (res.candidates || []);
                     var members = rawStudents.filter(function (s) {
-                        var matchK = (canonicalClassClient(s.idKelas) === canonicalClassClient(kelasVal) || s.idKelas === kelasVal || String(s.idKelas || '').indexOf(kelasVal) !== -1);
+                        var matchK = (typeof isStudentClassMatchSelectionClient === 'function')
+                            ? isStudentClassMatchSelectionClient(s.idKelas || s.namaKelas, kelasVal)
+                            : (canonicalClassClient(s.idKelas) === canonicalClassClient(kelasVal) || s.idKelas === kelasVal);
                         return matchK && isStudentOwnedByTeacherClient(s, idGuru);
                     });
 
                     if (members.length === 0 && rawStudents.length > 0 && typeof currentUser !== 'undefined' && currentUser.role === 'admin') {
                         members = rawStudents.filter(function (s) {
-                            return (canonicalClassClient(s.idKelas) === canonicalClassClient(kelasVal) || s.idKelas === kelasVal);
+                            return (typeof isStudentClassMatchSelectionClient === 'function')
+                                ? isStudentClassMatchSelectionClient(s.idKelas || s.namaKelas, kelasVal)
+                                : (canonicalClassClient(s.idKelas) === canonicalClassClient(kelasVal) || s.idKelas === kelasVal);
                         });
                     }
 
@@ -176,7 +196,9 @@
 
                     var html = '<option value="">-- Pilih Siswa (' + members.length + ' Siswa) --</option>';
                     members.forEach(function (s) {
-                        html += '<option value="' + s.idSiswa + '">' + s.namaSiswa + '</option>';
+                        var kDisp = formatClassClientDisplay(s.idKelas || s.namaKelas);
+                        var kLabel = (kDisp && kDisp !== '-') ? (' (' + kDisp + ')') : '';
+                        html += '<option value="' + s.idSiswa + '">' + s.namaSiswa + kLabel + '</option>';
                     });
                     selS.innerHTML = html;
 
@@ -463,13 +485,17 @@
                 .withSuccessHandler(function (sRes) {
                     var rawStudents = (sRes && sRes.members && sRes.members.length > 0) ? sRes.members : ((sRes && sRes.candidates) ? sRes.candidates : []);
                     var ownedMembers = rawStudents.filter(function (s) {
-                        var matchK = (canonicalClassClient(s.idKelas) === canonicalClassClient(kelas) || s.idKelas === kelas || String(s.idKelas || '').indexOf(kelas) !== -1);
+                        var matchK = (typeof isStudentClassMatchSelectionClient === 'function')
+                            ? isStudentClassMatchSelectionClient(s.idKelas || s.namaKelas, kelas)
+                            : (canonicalClassClient(s.idKelas) === canonicalClassClient(kelas) || s.idKelas === kelas);
                         return matchK && isStudentOwnedByTeacherClient(s, idGuru);
                     });
 
                     if (ownedMembers.length === 0 && rawStudents.length > 0 && typeof currentUser !== 'undefined' && currentUser.role === 'admin') {
                         ownedMembers = rawStudents.filter(function (s) {
-                            return (canonicalClassClient(s.idKelas) === canonicalClassClient(kelas) || s.idKelas === kelas);
+                            return (typeof isStudentClassMatchSelectionClient === 'function')
+                                ? isStudentClassMatchSelectionClient(s.idKelas || s.namaKelas, kelas)
+                                : (canonicalClassClient(s.idKelas) === canonicalClassClient(kelas) || s.idKelas === kelas);
                         });
                     }
 
@@ -553,6 +579,10 @@
         sortedMembers.forEach(function (member, idx) {
             var sId = member.idSiswa;
             var sNama = member.namaSiswa;
+            var sKelasDisp = formatClassClientDisplay(member.idKelas || member.namaKelas);
+            var kelasPill = (sKelasDisp && sKelasDisp !== '-')
+                ? '<span class="bg-slate-100 text-slate-600 border border-slate-200 text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md">' + sKelasDisp + '</span>'
+                : '';
             var todayRec = todayMap[sId];
             var lastRec = lastHistoryMap[sId];
 
@@ -561,8 +591,8 @@
                 html += '<tr class="border-b border-gray-100 bg-emerald-50/20 hover:bg-emerald-50/40 block sm:table-row p-3 sm:p-0 mb-3 sm:mb-0 rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-emerald-200 sm:border-b">' +
                     '<td class="p-3 text-center font-bold text-gray-500 hidden sm:table-cell">' + (idx + 1) + '</td>' +
                     '<td class="p-2.5 sm:p-3 font-bold text-gray-900 block sm:table-cell">' +
-                    '<div class="flex items-center justify-between sm:justify-start gap-2">' +
-                    '<span>' + sNama + '</span>' +
+                    '<div class="flex flex-wrap items-center justify-between sm:justify-start gap-1.5">' +
+                    '<span>' + sNama + '</span>' + kelasPill +
                     '<span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">Sudah Input Hari Ini</span>' +
                     '</div>' +
                     '</td>' +
@@ -586,8 +616,8 @@
                 html += '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row p-3 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b">' +
                     '<td class="p-3 text-center font-bold text-gray-400 hidden sm:table-cell">' + (idx + 1) + '</td>' +
                     '<td class="p-2.5 sm:p-3 font-bold text-gray-800 block sm:table-cell">' +
-                    '<div class="flex items-center justify-between sm:justify-start gap-2">' +
-                    '<span>' + sNama + '</span>' +
+                    '<div class="flex flex-wrap items-center justify-between sm:justify-start gap-1.5">' +
+                    '<span>' + sNama + '</span>' + kelasPill +
                     '<span class="bg-gray-100 text-gray-600 text-[10px] font-semibold px-2 py-0.5 rounded-full">' + tglLastBadge + '</span>' +
                     '</div>' +
                     '</td>' +

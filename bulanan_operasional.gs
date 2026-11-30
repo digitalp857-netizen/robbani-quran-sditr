@@ -89,7 +89,10 @@ function getKelompokBelajarData(idGuru, idKelas) {
                           normTeacher(namaGuruDisplay).indexOf(cleanTeacher) !== -1 ||
                           normTeacher(sGuruIdRaw).indexOf(cleanTeacher) !== -1;
 
-          var matchKelas = isAllClasses || sCanonK === cleanClass || sKelasRaw.toLowerCase().indexOf(cleanClass) !== -1;
+          var matchKelas = isAllClasses ||
+                           ((typeof isClassMatchFilter === 'function')
+                             ? isClassMatchFilter(sKelasRaw, idKelas)
+                             : (sCanonK === cleanClass || sKelasRaw.toLowerCase().indexOf(cleanClass) !== -1));
 
           var cData = capaianMap[sId.toLowerCase()] || capaianMap['nama:' + sNama.toLowerCase()] || {
             wafaJilid: 'Wafa 1',
@@ -288,7 +291,10 @@ function getStudentsByGroup(idGuru, idKelas, bulan) {
           var sCanonK = canonicalClassBulanan(sKelasRaw);
 
           var matchGuru = (targetGuruId === 'semua' || resolvedGuruId === targetGuruId || normTeacher(sGuruIdRaw).indexOf(normTeacher(targetGuruId)) !== -1);
-          var matchKelas = (!targetClassCanon || targetClassCanon === 'semua' || sCanonK === targetClassCanon || sKelasRaw.toLowerCase().indexOf(targetClassCanon) !== -1);
+          var matchKelas = (!targetClassCanon || targetClassCanon === 'semua') ||
+                           ((typeof isClassMatchFilter === 'function')
+                             ? isClassMatchFilter(sKelasRaw, idKelas)
+                             : (sCanonK === targetClassCanon || sKelasRaw.toLowerCase().indexOf(targetClassCanon) !== -1));
 
           if (matchGuru && matchKelas) {
             var cNm = cleanStudentKeyBulanan(sNama);
@@ -438,6 +444,7 @@ function saveMonitoringData(payload) {
     payload.students.forEach(function(s) {
       var sId = String(s.idSiswa || '').trim();
       var sNama = String(s.namaSiswa || '').trim();
+      var rowKelas = String(s.kelas || kelas || '').trim();
       var cNm = cleanStudentKeyBulanan(sNama);
 
       var wJilid = String(s.wafaJilid || '').trim();
@@ -453,14 +460,14 @@ function saveMonitoringData(payload) {
       if (rowNum) {
         // Safe Migrate: update baris data tanpa hapus sheet
         sheetLog.getRange(rowNum, 2, 1, 14).setValues([[
-          nowFormatted, targetBulan, idGuru, namaGuru, kelas,
+          nowFormatted, targetBulan, idGuru, namaGuru, rowKelas,
           sId, sNama, wJilid, wHal, wStat,
           tJuz, tSurah, tAyat, tStat
         ]]);
       } else {
         var logId = 'LOG-' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMddHHmmss') + '-' + Math.floor(100 + Math.random() * 900);
         toInsert.push([
-          logId, nowFormatted, targetBulan, idGuru, namaGuru, kelas,
+          logId, nowFormatted, targetBulan, idGuru, namaGuru, rowKelas,
           sId, sNama, wJilid, wHal, wStat,
           tJuz, tSurah, tAyat, tStat
         ]);
@@ -641,7 +648,10 @@ function getQAStudentsData(idGuru, idKelas, bulan) {
         var matchGuru = (targetGuruId === 'semua' ||
                          resolvedSiswaGuruId === targetGuruId ||
                          normTeacher(sGuruNama).indexOf(normTeacher(targetGuruId)) !== -1);
-        var matchKelas = (!targetKelasCanon || sCanonK === targetKelasCanon || sKelas.toLowerCase().indexOf(targetKelasCanon) !== -1);
+        var matchKelas = (!targetKelasCanon || targetKelasCanon === 'semua') ||
+                         ((typeof isClassMatchFilter === 'function')
+                           ? isClassMatchFilter(sKelas, idKelas)
+                           : (sCanonK === targetKelasCanon || sKelas.toLowerCase().indexOf(targetKelasCanon) !== -1));
 
         if (matchGuru && matchKelas) {
           var cleanSName = cleanStudentKeyBulanan(sNama);

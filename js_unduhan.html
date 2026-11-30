@@ -531,14 +531,17 @@
     /* KATEGORI 1: EKSPOR LAPORAN REKAPITULASI BULANAN                           */
     /* ========================================================================== */
 
-    function unduhRekapSiswaBulananExcel() {
+    function unduhRekapSiswaBulananExcel(overrideFilters) {
+        var ov = (overrideFilters && typeof overrideFilters === 'object' && !overrideFilters.target) ? overrideFilters : null;
         var bSel = document.getElementById('unduhanBulananFilterBulan');
         var gSel = document.getElementById('unduhanBulananFilterGuru');
         var kSel = document.getElementById('unduhanBulananFilterKelas');
 
-        var bulan = bSel ? bSel.value : 'September';
-        var guru = (currentUser && currentUser.role === 'guru') ? (currentUser.nama || 'Semua') : (gSel ? gSel.value : 'Semua');
-        var kelas = kSel ? kSel.value : 'Semua';
+        var bulan = ov ? (ov.bulan || 'September') : (bSel ? bSel.value : 'September');
+        var guru = ov ? (ov.guru || 'Semua') : ((currentUser && currentUser.role === 'guru') ? (currentUser.nama || 'Semua') : (gSel ? gSel.value : 'Semua'));
+        var kelas = ov ? (ov.kelas || 'seluruh_siswa') : (kSel ? kSel.value : 'Semua');
+        var semester = ov ? (ov.semester || '') : '';
+        var isAllClassesExport = (!kelas || kelas === 'Semua' || kelas === 'seluruh_siswa');
 
         showToast('Menyiapkan rekapitulasi siswa bulanan...', 'info');
 
@@ -546,8 +549,8 @@
             google.script.run
                 .withSuccessHandler(function (res) {
                     if (res && res.status === 'success' && res.data && res.data.length > 0) {
-                        // JIKA FILTER KELAS = "Semua", GUNAKAN FITUR MULTI-SHEET BERGARIS RAPI
-                        if (!kelas || kelas === 'Semua') {
+                        // JIKA FILTER KELAS = "Semua" / "seluruh_siswa", GUNAKAN FITUR MULTI-SHEET BERGARIS RAPI
+                        if (isAllClassesExport) {
                             var sheetMapRows = {};
                             var headerCells = [
                                 { value: 'No', styleId: 'sThRobbani' },
@@ -677,18 +680,20 @@
                 .withFailureHandler(function (err) {
                     showToast('Gagal memuat rekap bulanan: ' + err.toString(), 'error');
                 })
-                .getStudentMonthlyRecap(bulan, guru, kelas);
+                .getStudentMonthlyRecap(bulan, guru, kelas, semester);
         }
     }
 
-    function unduhRekapSiswaBulananPDF() {
+    function unduhRekapSiswaBulananPDF(overrideFilters) {
+        var ov = (overrideFilters && typeof overrideFilters === 'object' && !overrideFilters.target) ? overrideFilters : null;
         var bSel = document.getElementById('unduhanBulananFilterBulan');
         var gSel = document.getElementById('unduhanBulananFilterGuru');
         var kSel = document.getElementById('unduhanBulananFilterKelas');
 
-        var bulan = bSel ? bSel.value : 'September';
-        var guru = (currentUser && currentUser.role === 'guru') ? (currentUser.nama || 'Semua') : (gSel ? gSel.value : 'Semua');
-        var kelas = kSel ? kSel.value : 'Semua';
+        var bulan = ov ? (ov.bulan || 'September') : (bSel ? bSel.value : 'September');
+        var guru = ov ? (ov.guru || 'Semua') : ((currentUser && currentUser.role === 'guru') ? (currentUser.nama || 'Semua') : (gSel ? gSel.value : 'Semua'));
+        var kelas = ov ? (ov.kelas || 'seluruh_siswa') : (kSel ? kSel.value : 'Semua');
+        var semester = ov ? (ov.semester || '') : '';
 
         showToast('Membuat dokumen PDF F4 resmi server ' + getBrandingSchoolNameUnduhan() + '...', 'info');
 
@@ -708,7 +713,7 @@
                 .withFailureHandler(function (err) {
                     showToast('Kesalahan pembuatan PDF server: ' + err.toString(), 'error');
                 })
-                .generateStudentRecapPDFServer(bulan, guru, kelas, initialData.settings || {});
+                .generateStudentRecapPDFServer(bulan, guru, kelas, initialData.settings || {}, semester);
         }
     }
 

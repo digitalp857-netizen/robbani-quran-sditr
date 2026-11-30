@@ -17,39 +17,63 @@
         genap: ["Januari", "Februari", "Maret", "April", "Mei", "Juni"]
     };
 
-    function onDashboardSemesterChange() {
-        var selSem = document.getElementById('dashFilterSemester');
-        var selBulan = document.getElementById('dashFilterBulan');
+    function syncSemesterMonthsDropdown(selSemId, selBulanId, preferredBulan, includeSemuaOpt) {
+        var selSem = document.getElementById(selSemId);
+        var selBulan = document.getElementById(selBulanId);
         if (!selSem || !selBulan) return;
 
         var chosenSemester = selSem.value || 'ganjil';
         var targetMonths = SEMESTER_MONTHS_MAP[chosenSemester] || SEMESTER_MONTHS_MAP.ganjil;
+        var currentSelectedBulan = (preferredBulan !== undefined) ? preferredBulan : selBulan.value;
 
-        var currentSelectedBulan = selBulan.value;
-        var html = '';
-
+        var html = includeSemuaOpt ? '<option value="Semua">-- Semua Bulan --</option>' : '';
+        var matchedAny = false;
         targetMonths.forEach(function (b, idx) {
             var isSel = '';
-            if (currentSelectedBulan && b.toLowerCase() === currentSelectedBulan.toLowerCase()) {
+            if (currentSelectedBulan && String(b).toLowerCase() === String(currentSelectedBulan).toLowerCase()) {
                 isSel = 'selected';
-            } else if (!currentSelectedBulan && idx === 0) {
+                matchedAny = true;
+            } else if (!includeSemuaOpt && !currentSelectedBulan && idx === 0) {
                 isSel = 'selected';
+                matchedAny = true;
             }
             html += '<option value="' + b + '" ' + isSel + '>' + b + '</option>';
         });
 
         selBulan.innerHTML = html;
 
-        if (!selBulan.value && targetMonths.length > 0) {
+        if (includeSemuaOpt && String(currentSelectedBulan || '').toLowerCase() === 'semua') {
+            selBulan.value = 'Semua';
+        } else if (!matchedAny && targetMonths.length > 0) {
             selBulan.value = targetMonths[0];
         }
+    }
 
+    function onDashboardSemesterChange() {
+        syncSemesterMonthsDropdown('dashFilterSemester', 'dashFilterBulan', undefined, false);
+        var selSem = document.getElementById('dashFilterSemester');
+        var chosenSemester = selSem ? (selSem.value || 'ganjil') : 'ganjil';
         var headerSemBadge = document.getElementById('headerSemBadge');
         if (headerSemBadge) {
             headerSemBadge.innerText = (chosenSemester === 'ganjil') ? 'Semester Ganjil' : 'Semester Genap';
         }
-
         loadDashboard();
+    }
+
+    function syncRekapBulananSemesterFromDefault(defaultBulanName) {
+        var selSem = document.getElementById('rekapFilterSemester');
+        if (!selSem) return;
+        var defLower = String(defaultBulanName || '').trim().toLowerCase();
+        var isGenapMonth = SEMESTER_MONTHS_MAP.genap.some(function (m) {
+            return m.toLowerCase() === defLower;
+        });
+        selSem.value = isGenapMonth ? 'genap' : 'ganjil';
+        syncSemesterMonthsDropdown('rekapFilterSemester', 'rekapFilterBulan', defaultBulanName, true);
+    }
+
+    function onRekapSemesterChange() {
+        syncSemesterMonthsDropdown('rekapFilterSemester', 'rekapFilterBulan', undefined, true);
+        loadStudentRecap();
     }
 
     /**
@@ -592,16 +616,19 @@
 
     function onInputGuruFilterChange() {
         var selG = document.getElementById('inputGuru');
-        if (typeof syncKelasSelectForTeacher === 'function') {
-            syncKelasSelectForTeacher('inputKelas', selG ? selG.value : '', 'pilih');
+        var guruVal = selG ? selG.value : '';
+        if (typeof syncJenjangSelectForTeacher === 'function') {
+            syncJenjangSelectForTeacher('inputKelas', guruVal, 'pilih');
+        } else if (typeof syncKelasSelectForTeacher === 'function') {
+            syncKelasSelectForTeacher('inputKelas', guruVal, 'pilih');
         }
         onFilterInputChange();
     }
 
     function onRekapGuruFilterChange() {
         var selG = document.getElementById('rekapFilterGuru');
-        if (typeof syncKelasSelectForTeacher === 'function') {
-            syncKelasSelectForTeacher('rekapFilterKelas', selG ? selG.value : '', 'semua');
+        if (typeof populateRekapBulananKelasFilterDropdown === 'function' && typeof getClassesForTeacherFilter === 'function') {
+            populateRekapBulananKelasFilterDropdown(getClassesForTeacherFilter(selG ? selG.value : 'Semua', true));
         }
         loadStudentRecap();
     }
@@ -612,6 +639,17 @@
         var b = getSelectValueOrSelectedText(document.getElementById('inputBulan'));
         if (g && k && b) {
             loadStudentsForInput(g, k, b);
+        } else {
+            var tbody = document.getElementById('tbodyInputSiswa');
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">Silakan pilih Guru, Jenjang, dan Bulan terlebih dahulu.</td></tr>';
+            }
+            var qCont = document.getElementById('quickFillContainer');
+            if (qCont) qCont.classList.add('hidden');
+            var tInfo = document.getElementById('targetInfoBox');
+            if (tInfo) tInfo.classList.add('hidden');
+            var badge = document.getElementById('studentCountBadge');
+            if (badge) badge.innerText = '0 Siswa';
         }
     }
 
@@ -988,15 +1026,21 @@
                 ? 'btn-row-tahfidz-selesai shrink-0 px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-robbaniBlue text-white border border-robbaniBlue hover:bg-robbaniBlueDark transition active:scale-95 cursor-pointer shadow-2xs'
                 : 'btn-row-tahfidz-selesai shrink-0 px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-white text-blue-800 border border-blue-300 hover:bg-blue-100 transition active:scale-95 cursor-pointer shadow-2xs';
 
-            html += '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row p-3.5 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b" data-siswa-id="' + s.idSiswa + '" data-siswa-nama="' + s.namaSiswa + '">' +
+            var sKelasAttr = String(s.idKelas || s.namaKelas || '').replace(/"/g, '&quot;');
+            var sKelasBadgeTxt = s.namaKelas || (s.idKelas ? ('Kelas ' + s.idKelas) : '');
+            var kelasPillHtml = sKelasBadgeTxt
+                ? '<span class="ml-1.5 inline-block bg-slate-100 text-slate-600 border border-slate-200 text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md align-middle">' + sKelasBadgeTxt + '</span>'
+                : '';
+
+            html += '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row p-3.5 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b" data-siswa-id="' + s.idSiswa + '" data-siswa-nama="' + s.namaSiswa + '" data-siswa-kelas="' + sKelasAttr + '">' +
                 '<td class="p-2.5 sm:p-3 text-left sm:text-center block sm:table-cell">' +
                 '<div class="flex items-center gap-2.5">' +
                 '<input type="checkbox" onchange="updateSelectedStudentBadge()" class="check-student-row w-4 h-4 rounded text-robbaniBlue cursor-pointer shrink-0">' +
-                '<span class="sm:hidden font-bold text-xs sm:text-sm text-gray-900">' + s.namaSiswa + '</span>' +
+                '<span class="sm:hidden font-bold text-xs sm:text-sm text-gray-900">' + s.namaSiswa + kelasPillHtml + '</span>' +
                 '</div>' +
                 '</td>' +
                 '<td class="p-2.5 sm:p-3 font-bold text-gray-900 hidden sm:table-cell">' +
-                '<span>' + s.namaSiswa + '</span>' +
+                '<span>' + s.namaSiswa + '</span>' + kelasPillHtml +
                 '</td>' +
                 '<td class="p-2.5 sm:p-3 bg-green-50/40 sm:border-x border-gray-100 block sm:table-cell space-y-1.5 rounded-xl sm:rounded-none my-2 sm:my-0 p-3">' +
                 '<div class="grid grid-cols-2 gap-2">' +
@@ -1302,7 +1346,7 @@
         var bSel = document.getElementById('inputBulan');
 
         if (!gSel || !gSel.value || !kSel || !kSel.value || !bSel || !bSel.value) {
-            showToast('Harap pilih Guru, Kelas, dan Bulan terlebih dahulu.', 'error');
+            showToast('Harap pilih Guru, Jenjang, dan Bulan terlebih dahulu.', 'error');
             return;
         }
 
@@ -1317,6 +1361,7 @@
             studentsPayload.push({
                 idSiswa: r.getAttribute('data-siswa-id'),
                 namaSiswa: r.getAttribute('data-siswa-nama'),
+                kelas: r.getAttribute('data-siswa-kelas') || '',
                 wafaJilid: r.querySelector('.input-wafa-jilid') ? r.querySelector('.input-wafa-jilid').value : '',
                 wafaHalaman: r.querySelector('.input-wafa-hal') ? r.querySelector('.input-wafa-hal').value : '',
                 wafaStatus: r.querySelector('.input-wafa-stat') ? r.querySelector('.input-wafa-stat').value : '',
@@ -1364,17 +1409,28 @@
     /* REKAP CAPAIAN BULANAN SISWA (POIN UTAMA REVISI)                           */
     /* ========================================================================== */
 
-    function loadStudentRecap() {
+    function getRekapBulananFilterValues() {
+        var selSem = document.getElementById('rekapFilterSemester');
         var selB = document.getElementById('rekapFilterBulan');
         var selG = document.getElementById('rekapFilterGuru');
         var selK = document.getElementById('rekapFilterKelas');
 
+        var semester = (selSem && selSem.value) ? selSem.value : 'ganjil';
         var bulan = (selB && selB.value) ? selB.value : (typeof getDefaultMonthName === 'function' ? getDefaultMonthName() : 'September');
         var guruRaw = (selG && selG.value) ? selG.value : 'Semua';
-        var kelasRaw = (selK && selK.value) ? selK.value : 'Semua';
+        var kelasRaw = (selK && selK.value) ? selK.value : 'seluruh_siswa';
 
         var guru = (guruRaw === '-- Semua Pengajar --' || !guruRaw) ? 'Semua' : guruRaw;
-        var kelas = (kelasRaw === '-- Semua Kelas --' || !kelasRaw) ? 'Semua' : kelasRaw;
+        var kelas = (kelasRaw === '-- Semua Kelas --' || !kelasRaw) ? 'seluruh_siswa' : kelasRaw;
+        return { semester: semester, bulan: bulan, guru: guru, kelas: kelas };
+    }
+
+    function loadStudentRecap() {
+        var f = getRekapBulananFilterValues();
+        var bulan = f.bulan;
+        var guru = f.guru;
+        var kelas = f.kelas;
+        var semester = f.semester;
 
         var tbody = document.getElementById('tbodyStudentRecap');
         if (tbody) {
@@ -1399,7 +1455,7 @@
                     }
                     updateRecapPercentageCards(0, 0, 0);
                 })
-                .getStudentMonthlyRecap(bulan, guru, kelas);
+                .getStudentMonthlyRecap(bulan, guru, kelas, semester);
         } else {
             // Mode Canvas Preview Fallback
             setTimeout(function () {
@@ -1484,7 +1540,7 @@
     // ALIAS PEMANGGIL TOMBOL UNDUHAN PADA HEADER TAB REKAP SISWA
     function exportExcel() {
         if (typeof unduhRekapSiswaBulananExcel === 'function') {
-            unduhRekapSiswaBulananExcel();
+            unduhRekapSiswaBulananExcel(getRekapBulananFilterValues());
         } else {
             showToast('Modul unduhan Excel sedang disiapkan.', 'info');
         }
@@ -1492,7 +1548,7 @@
 
     function downloadStudentRecapPDF() {
         if (typeof unduhRekapSiswaBulananPDF === 'function') {
-            unduhRekapSiswaBulananPDF();
+            unduhRekapSiswaBulananPDF(getRekapBulananFilterValues());
         } else {
             showToast('Modul cetak PDF sedang disiapkan.', 'info');
         }

@@ -440,36 +440,28 @@
             dailyKelasOptionsHtml += '<option value="' + k.id + '">' + k.nama + '</option>';
         });
 
-        var selRekapKelas = document.getElementById('rekapFilterKelas');
         var selKelompokKelas = document.getElementById('kelompokFilterKelas');
-        var selInputKelas = document.getElementById('inputKelas');
-        var selPresensiKelas = document.getElementById('presensiKelasSelect');
-        var selJurnalKelas = document.getElementById('jurnalKelas');
-        var selFilterJurnalKelas = document.getElementById('filterJurnalKelas');
         var selFilterCapaianKelas = document.getElementById('filterCapaianKelas');
         var selNewKelompokKelas = document.getElementById('newKelompokKelasSelect');
         var selModalFilterKelas = document.getElementById('modalFilterKelas');
         var selJadwalKelas = document.getElementById('jadwalKelasInput');
         var selDailyKelas = document.getElementById('dailyFilterKelas');
-        var selCapaianFormKelas = document.getElementById('capaianKelasSelect');
-        var selQAKelas = document.getElementById('qaFilterKelasSelect');
 
-        if (selRekapKelas) selRekapKelas.innerHTML = kelasOptionsHtml;
         if (selKelompokKelas) selKelompokKelas.innerHTML = kelasOptionsHtml;
-        if (selInputKelas) selInputKelas.innerHTML = kelasInputOptionsHtml;
-        if (selPresensiKelas) selPresensiKelas.innerHTML = kelasInputOptionsHtml;
-        if (selJurnalKelas) selJurnalKelas.innerHTML = kelasInputOptionsHtml;
-        if (selFilterJurnalKelas) selFilterJurnalKelas.innerHTML = '<option value="">Semua Kelas</option>' + kelasInputOptionsHtml;
         if (selFilterCapaianKelas) selFilterCapaianKelas.innerHTML = '<option value="">Semua Kelas</option>' + kelasInputOptionsHtml;
         if (selNewKelompokKelas) selNewKelompokKelas.innerHTML = kelasOptionsHtml;
         if (selModalFilterKelas) selModalFilterKelas.innerHTML = kelasOptionsHtml;
         if (selJadwalKelas) selJadwalKelas.innerHTML = kelasInputOptionsHtml;
         if (selDailyKelas) selDailyKelas.innerHTML = dailyKelasOptionsHtml;
-        if (selCapaianFormKelas) selCapaianFormKelas.innerHTML = dailyKelasOptionsHtml;
-        if (selQAKelas) selQAKelas.innerHTML = kelasInputOptionsHtml;
 
         if (typeof populateDashboardRekapFilterDropdown === 'function') {
             populateDashboardRekapFilterDropdown(kelasList);
+        }
+        if (typeof populateRekapBulananKelasFilterDropdown === 'function') {
+            populateRekapBulananKelasFilterDropdown(kelasList);
+        }
+        if (typeof syncRekapBulananSemesterFromDefault === 'function') {
+            syncRekapBulananSemesterFromDefault(defaultBulanName);
         }
 
         var inpTglTarik = document.getElementById('inputTanggalTarikHarian');
@@ -604,6 +596,82 @@
     }
 
     /**
+     * Ekstrak angka jenjang (1-6) dari kode kelas / string jenjang ('1 A', 'jenjang_3', 'K-2B')
+     */
+    function extractJenjangDigitClient(str) {
+        var raw = String(str || '').trim();
+        if (!raw) return '';
+        var jm = raw.match(/^jenjang[_\s-]*([1-6])$/i);
+        if (jm) return jm[1];
+        var m = raw.match(/[1-6]/);
+        return m ? m[0] : '';
+    }
+
+    /**
+     * Mengambil daftar unik angka Jenjang ('1'..'6') yang memiliki siswa binaan guru tertentu
+     */
+    function getTeacherJenjangDigitsClient(guruIdentifier, respectExplicitAll) {
+        var classes = getClassesForTeacherFilter(guruIdentifier, respectExplicitAll);
+        var jenjangSet = {};
+        (classes || []).forEach(function (k) {
+            var digit = extractJenjangDigitClient((k && (k.nama || k.id)) || '');
+            if (digit) jenjangSet[digit] = true;
+        });
+        return Object.keys(jenjangSet).sort(function (a, b) {
+            return parseInt(a, 10) - parseInt(b, 10);
+        });
+    }
+
+    /**
+     * Memperbarui opsi <select> Jenjang berdasarkan guru aktif/terpilih
+     * (Hanya menampilkan Jenjang yang memiliki siswa binaan)
+     */
+    function syncJenjangSelectForTeacher(selectId, guruIdentifier, mode) {
+        var sel = document.getElementById(selectId);
+        if (!sel) return;
+
+        var prevVal = sel.value;
+        var jenjangs = getTeacherJenjangDigitsClient(guruIdentifier);
+        var resolvedGuru = resolveGuruIdForClassFilter(guruIdentifier);
+        var hasNoAssigned = Boolean(resolvedGuru && jenjangs.length === 0 && initialData && initialData.guruKelasMap);
+
+        var html = '';
+        if (mode === 'empty_semua') {
+            html = '<option value="">Semua Jenjang</option>';
+        } else if (mode === 'semua') {
+            html = '<option value="Semua">-- Semua Jenjang --</option>';
+        } else {
+            html = hasNoAssigned
+                ? '<option value="">-- Belum Ada Jenjang Binaan --</option>'
+                : '<option value="">-- Pilih Jenjang --</option>';
+        }
+
+        jenjangs.forEach(function (j) {
+            html += '<option value="jenjang_' + j + '">Jenjang ' + j + '</option>';
+        });
+
+        sel.innerHTML = html;
+
+        var prevMapped = '';
+        if (prevVal) {
+            if (/^jenjang_[1-6]$/.test(prevVal)) {
+                prevMapped = prevVal;
+            } else {
+                var pDigit = extractJenjangDigitClient(prevVal);
+                if (pDigit) prevMapped = 'jenjang_' + pDigit;
+            }
+        }
+
+        if (prevMapped && sel.querySelector('option[value="' + prevMapped.replace(/"/g, '\\"') + '"]')) {
+            sel.value = prevMapped;
+        } else if (mode === 'semua') {
+            sel.value = 'Semua';
+        } else {
+            sel.value = '';
+        }
+    }
+
+    /**
      * Sinkronkan seluruh dropdown Kelas & Jenjang di semua modul sesuai role / guru terpilih
      */
     function syncAllClassDropdownsForRoleOrTeacher() {
@@ -616,24 +684,36 @@
             return el ? el.value : '';
         };
 
-        // 1. Dashboard Bulanan (Opsi 1: Penuh bila '-- Semua Pengajar --', menyaring hanya bila 1 guru dipilih)
+        var opDailyGuru = isGuru
+            ? teacherId
+            : ((typeof getOperationalDailyGuruId === 'function') ? getOperationalDailyGuruId() : (currentUser && currentUser.idGuru ? currentUser.idGuru : ''));
+        var opQaGuru = isGuru
+            ? teacherId
+            : ((typeof getQAActiveTeacherId === 'function') ? getQAActiveTeacherId() : (currentUser && currentUser.idGuru ? currentUser.idGuru : ''));
+
+        // 1. Dashboard Bulanan & Rekap Capaian Bulanan (Checklist Matriks per Jenjang & Guru Pengajar)
         if (typeof populateDashboardRekapFilterDropdown === 'function') {
             var elDashG = document.getElementById('dashFilterGuru');
             var dashGuruVal = elDashG ? elDashG.value : 'Semua';
             populateDashboardRekapFilterDropdown(getClassesForTeacherFilter(dashGuruVal, true));
         }
-        // 2. Input Bulanan & Rekap Siswa Bulanan
-        syncKelasSelectForTeacher('inputKelas', getGuruVal('inputGuru'), 'pilih');
-        syncKelasSelectForTeacher('rekapFilterKelas', getGuruVal('rekapFilterGuru'), 'semua');
+        if (typeof populateRekapBulananKelasFilterDropdown === 'function') {
+            var elRekapG = document.getElementById('rekapFilterGuru');
+            var rekapGuruVal = elRekapG ? elRekapG.value : 'Semua';
+            populateRekapBulananKelasFilterDropdown(getClassesForTeacherFilter(rekapGuruVal, true));
+        }
 
-        // 3. Dashboard Harian, Presensi, Jurnal, Capaian & QA
+        // 2. Input Capaian Bulanan (Filter Jenjang hanya yang ada siswa binaannya)
+        syncJenjangSelectForTeacher('inputKelas', getGuruVal('inputGuru'), 'pilih');
+
+        // 3. Dashboard Harian & Rekap Capaian Harian (Tetap per Rombel), serta Presensi, Jurnal, Input Capaian Harian & Input QA (Filter Jenjang)
         syncKelasSelectForTeacher('dailyFilterKelas', getGuruVal('dailyFilterGuruAdmin'), 'pilih');
-        syncKelasSelectForTeacher('presensiKelasSelect', teacherId, 'pilih');
-        syncKelasSelectForTeacher('jurnalKelas', teacherId, 'pilih');
-        syncKelasSelectForTeacher('filterJurnalKelas', teacherId, 'empty_semua');
-        syncKelasSelectForTeacher('capaianKelasSelect', teacherId, 'pilih');
+        syncJenjangSelectForTeacher('presensiKelasSelect', opDailyGuru, 'pilih');
+        syncJenjangSelectForTeacher('jurnalKelas', opDailyGuru, 'pilih');
+        syncJenjangSelectForTeacher('filterJurnalKelas', opDailyGuru, 'empty_semua');
+        syncJenjangSelectForTeacher('capaianKelasSelect', opDailyGuru, 'pilih');
         syncKelasSelectForTeacher('filterCapaianKelas', getGuruVal('filterCapaianGuru'), 'empty_semua');
-        syncKelasSelectForTeacher('qaFilterKelasSelect', teacherId, 'pilih');
+        syncJenjangSelectForTeacher('qaFilterKelasSelect', opQaGuru, 'pilih');
 
         // 4. Rapor
         if (typeof syncRaportKelasOptionsForTeacher === 'function') {
@@ -786,38 +866,85 @@
         return checkedItems.length + ' Kelas Dipilih';
     }
 
-    var dashKelasPopoverDirty = false;
+    var MATRIX_KELAS_POPOVER_CFGS = {
+        dash: {
+            wrapId: 'dashKelasDropdownWrap',
+            popId: 'dashKelasPopover',
+            matrixId: 'listDashKelasMatrix',
+            hiddenId: 'dashFilterJenjangRombel',
+            btnLabelId: 'dashKelasBtnLabel',
+            countElId: 'dashKelasSelectedCount',
+            checkAllId: 'checkAllDashKelas',
+            jenjangCbClass: 'chk-dash-jenjang',
+            kelasCbClass: 'chk-dash-kelas',
+            onJenjangChange: 'toggleDashJenjangGroup',
+            onKelasChange: 'onDashKelasItemCheck',
+            onApply: function () {
+                if (typeof loadDashboard === 'function') loadDashboard();
+            },
+            dirty: false
+        },
+        rekap: {
+            wrapId: 'rekapKelasDropdownWrap',
+            popId: 'rekapKelasPopover',
+            matrixId: 'listRekapKelasMatrix',
+            hiddenId: 'rekapFilterKelas',
+            btnLabelId: 'rekapKelasBtnLabel',
+            countElId: 'rekapKelasSelectedCount',
+            checkAllId: 'checkAllRekapKelas',
+            jenjangCbClass: 'chk-rekap-jenjang',
+            kelasCbClass: 'chk-rekap-kelas',
+            onJenjangChange: 'toggleRekapJenjangGroup',
+            onKelasChange: 'onRekapKelasItemCheck',
+            onApply: function () {
+                if (typeof loadStudentRecap === 'function') loadStudentRecap();
+            },
+            dirty: false
+        }
+    };
 
-    function closeDashKelasPopover(autoApplyIfDirty) {
-        var pop = document.getElementById('dashKelasPopover');
+    function closeMatrixKelasPopover(key, autoApplyIfDirty) {
+        var cfg = MATRIX_KELAS_POPOVER_CFGS[key];
+        if (!cfg) return;
+        var pop = document.getElementById(cfg.popId);
         if (!pop || pop.classList.contains('hidden')) return;
         pop.classList.add('hidden');
-        if (autoApplyIfDirty && dashKelasPopoverDirty) {
-            applyDashKelasSelection();
+        if (autoApplyIfDirty && cfg.dirty) {
+            applyMatrixKelasSelection(key);
         }
     }
 
-    function toggleDashKelasPopover(ev) {
+    function toggleMatrixKelasPopover(key, ev) {
         if (ev && ev.stopPropagation) ev.stopPropagation();
-        var pop = document.getElementById('dashKelasPopover');
+        var cfg = MATRIX_KELAS_POPOVER_CFGS[key];
+        if (!cfg) return;
+        var pop = document.getElementById(cfg.popId);
         if (!pop) return;
         var isHidden = pop.classList.contains('hidden');
+        Object.keys(MATRIX_KELAS_POPOVER_CFGS).forEach(function (k) {
+            if (k !== key) closeMatrixKelasPopover(k, true);
+        });
         if (isHidden) {
-            dashKelasPopoverDirty = false;
+            cfg.dirty = false;
             pop.classList.remove('hidden');
         } else {
-            closeDashKelasPopover(true);
+            closeMatrixKelasPopover(key, true);
         }
     }
 
     document.addEventListener('click', function (e) {
-        var wrap = document.getElementById('dashKelasDropdownWrap');
-        if (wrap && wrap.contains(e.target)) return;
-        closeDashKelasPopover(true);
+        Object.keys(MATRIX_KELAS_POPOVER_CFGS).forEach(function (key) {
+            var cfg = MATRIX_KELAS_POPOVER_CFGS[key];
+            var wrap = document.getElementById(cfg.wrapId);
+            if (wrap && wrap.contains(e.target)) return;
+            closeMatrixKelasPopover(key, true);
+        });
     });
 
-    function syncDashKelasCheckStatesOnly() {
-        var allCbs = document.querySelectorAll('#listDashKelasMatrix .chk-dash-kelas');
+    function syncMatrixKelasCheckStatesOnly(key) {
+        var cfg = MATRIX_KELAS_POPOVER_CFGS[key];
+        if (!cfg) return;
+        var allCbs = document.querySelectorAll('#' + cfg.matrixId + ' .' + cfg.kelasCbClass);
         var checkedCnt = 0;
         var jTotals = {}, jChecked = {};
         allCbs.forEach(function (cb) {
@@ -828,16 +955,16 @@
                 jChecked[jk] = (jChecked[jk] || 0) + 1;
             }
         });
-        document.querySelectorAll('#listDashKelasMatrix .chk-dash-jenjang').forEach(function (jcb) {
+        document.querySelectorAll('#' + cfg.matrixId + ' .' + cfg.jenjangCbClass).forEach(function (jcb) {
             var jk = jcb.getAttribute('data-jenjang') || '';
             jcb.checked = Boolean(jTotals[jk] && jChecked[jk] === jTotals[jk]);
         });
-        var cbAll = document.getElementById('checkAllDashKelas');
+        var cbAll = document.getElementById(cfg.checkAllId);
         if (cbAll) cbAll.checked = (allCbs.length > 0 && checkedCnt === allCbs.length);
 
-        var lbl = document.getElementById('dashKelasBtnLabel');
+        var lbl = document.getElementById(cfg.btnLabelId);
         if (lbl) lbl.textContent = computeCompactKelasSelectionLabel(allCbs, 'Seluruh Siswa');
-        var cntEl = document.getElementById('dashKelasSelectedCount');
+        var cntEl = document.getElementById(cfg.countElId);
         if (cntEl) {
             cntEl.textContent = (allCbs.length > 0 && checkedCnt === allCbs.length)
                 ? ('Seluruh Siswa (' + allCbs.length + ' Kelas)')
@@ -845,41 +972,51 @@
         }
     }
 
-    function toggleAllDashKelas(master) {
+    function toggleAllMatrixKelas(key, master) {
+        var cfg = MATRIX_KELAS_POPOVER_CFGS[key];
+        if (!cfg) return;
         var chk = Boolean(master && master.checked);
-        document.querySelectorAll('#listDashKelasMatrix .chk-dash-kelas').forEach(function (cb) { cb.checked = chk; });
-        dashKelasPopoverDirty = true;
-        syncDashKelasCheckStatesOnly();
+        document.querySelectorAll('#' + cfg.matrixId + ' .' + cfg.kelasCbClass).forEach(function (cb) { cb.checked = chk; });
+        cfg.dirty = true;
+        syncMatrixKelasCheckStatesOnly(key);
     }
 
-    function clearAllDashKelas() {
-        document.querySelectorAll('#listDashKelasMatrix .chk-dash-kelas').forEach(function (cb) { cb.checked = false; });
-        dashKelasPopoverDirty = true;
-        syncDashKelasCheckStatesOnly();
+    function clearAllMatrixKelas(key) {
+        var cfg = MATRIX_KELAS_POPOVER_CFGS[key];
+        if (!cfg) return;
+        document.querySelectorAll('#' + cfg.matrixId + ' .' + cfg.kelasCbClass).forEach(function (cb) { cb.checked = false; });
+        cfg.dirty = true;
+        syncMatrixKelasCheckStatesOnly(key);
     }
 
-    function toggleDashJenjangGroup(jcb) {
+    function toggleMatrixJenjangGroup(key, jcb) {
+        var cfg = MATRIX_KELAS_POPOVER_CFGS[key];
+        if (!cfg) return;
         var jk = jcb ? (jcb.getAttribute('data-jenjang') || '') : '';
         var chk = Boolean(jcb && jcb.checked);
-        document.querySelectorAll('#listDashKelasMatrix .chk-dash-kelas').forEach(function (cb) {
+        document.querySelectorAll('#' + cfg.matrixId + ' .' + cfg.kelasCbClass).forEach(function (cb) {
             if ((cb.getAttribute('data-jenjang') || '') === jk) cb.checked = chk;
         });
-        dashKelasPopoverDirty = true;
-        syncDashKelasCheckStatesOnly();
+        cfg.dirty = true;
+        syncMatrixKelasCheckStatesOnly(key);
     }
 
-    function onDashKelasItemCheck() {
-        dashKelasPopoverDirty = true;
-        syncDashKelasCheckStatesOnly();
+    function onMatrixKelasItemCheck(key) {
+        var cfg = MATRIX_KELAS_POPOVER_CFGS[key];
+        if (!cfg) return;
+        cfg.dirty = true;
+        syncMatrixKelasCheckStatesOnly(key);
     }
 
-    function applyDashKelasSelection() {
-        dashKelasPopoverDirty = false;
-        var pop = document.getElementById('dashKelasPopover');
+    function applyMatrixKelasSelection(key) {
+        var cfg = MATRIX_KELAS_POPOVER_CFGS[key];
+        if (!cfg) return;
+        cfg.dirty = false;
+        var pop = document.getElementById(cfg.popId);
         if (pop) pop.classList.add('hidden');
 
-        var hiddenIn = document.getElementById('dashFilterJenjangRombel');
-        var allCbs = document.querySelectorAll('#listDashKelasMatrix .chk-dash-kelas');
+        var hiddenIn = document.getElementById(cfg.hiddenId);
+        var allCbs = document.querySelectorAll('#' + cfg.matrixId + ' .' + cfg.kelasCbClass);
         var checkedVals = [];
         allCbs.forEach(function (cb) {
             if (cb.checked) checkedVals.push(cb.value);
@@ -894,32 +1031,51 @@
                 hiddenIn.value = checkedVals.join(',');
             }
         }
-        syncDashKelasCheckStatesOnly();
-        if (typeof loadDashboard === 'function') {
-            loadDashboard();
+        syncMatrixKelasCheckStatesOnly(key);
+        if (typeof cfg.onApply === 'function') {
+            cfg.onApply();
         }
     }
 
-    /**
-     * Membangun isi Matriks Checklist Kelas Dashboard Bulanan secara otomatis per Jenjang
-     */
-    function populateDashboardRekapFilterDropdown(kelasList) {
-        var matrixEl = document.getElementById('listDashKelasMatrix');
-        var hiddenIn = document.getElementById('dashFilterJenjangRombel');
+    function populateMatrixKelasFilterDropdown(key, kelasList) {
+        var cfg = MATRIX_KELAS_POPOVER_CFGS[key];
+        if (!cfg) return;
+        var matrixEl = document.getElementById(cfg.matrixId);
+        var hiddenIn = document.getElementById(cfg.hiddenId);
         if (!matrixEl) return;
 
         var res = buildKelasMatrixByJenjangHtml(kelasList, {
-            jenjangCbClass: 'chk-dash-jenjang',
-            kelasCbClass: 'chk-dash-kelas',
-            onJenjangChange: 'toggleDashJenjangGroup',
-            onKelasChange: 'onDashKelasItemCheck',
+            jenjangCbClass: cfg.jenjangCbClass,
+            kelasCbClass: cfg.kelasCbClass,
+            onJenjangChange: cfg.onJenjangChange,
+            onKelasChange: cfg.onKelasChange,
             useIdAsValue: false
         });
         matrixEl.innerHTML = res.html;
         if (hiddenIn) hiddenIn.value = 'seluruh_siswa';
-        dashKelasPopoverDirty = false;
-        syncDashKelasCheckStatesOnly();
+        cfg.dirty = false;
+        syncMatrixKelasCheckStatesOnly(key);
     }
+
+    function closeDashKelasPopover(autoApplyIfDirty) { closeMatrixKelasPopover('dash', autoApplyIfDirty); }
+    function toggleDashKelasPopover(ev) { toggleMatrixKelasPopover('dash', ev); }
+    function syncDashKelasCheckStatesOnly() { syncMatrixKelasCheckStatesOnly('dash'); }
+    function toggleAllDashKelas(master) { toggleAllMatrixKelas('dash', master); }
+    function clearAllDashKelas() { clearAllMatrixKelas('dash'); }
+    function toggleDashJenjangGroup(jcb) { toggleMatrixJenjangGroup('dash', jcb); }
+    function onDashKelasItemCheck() { onMatrixKelasItemCheck('dash'); }
+    function applyDashKelasSelection() { applyMatrixKelasSelection('dash'); }
+    function populateDashboardRekapFilterDropdown(kelasList) { populateMatrixKelasFilterDropdown('dash', kelasList); }
+
+    function closeRekapKelasPopover(autoApplyIfDirty) { closeMatrixKelasPopover('rekap', autoApplyIfDirty); }
+    function toggleRekapKelasPopover(ev) { toggleMatrixKelasPopover('rekap', ev); }
+    function syncRekapKelasCheckStatesOnly() { syncMatrixKelasCheckStatesOnly('rekap'); }
+    function toggleAllRekapKelas(master) { toggleAllMatrixKelas('rekap', master); }
+    function clearAllRekapKelas() { clearAllMatrixKelas('rekap'); }
+    function toggleRekapJenjangGroup(jcb) { toggleMatrixJenjangGroup('rekap', jcb); }
+    function onRekapKelasItemCheck() { onMatrixKelasItemCheck('rekap'); }
+    function applyRekapKelasSelection() { applyMatrixKelasSelection('rekap'); }
+    function populateRekapBulananKelasFilterDropdown(kelasList) { populateMatrixKelasFilterDropdown('rekap', kelasList); }
 
     function populateLoginDropdown(userList) {
         var selLogin = document.getElementById('loginUserSelect');

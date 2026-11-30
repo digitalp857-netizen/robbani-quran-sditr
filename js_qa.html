@@ -73,14 +73,15 @@
         var kelasText = (selK && selK.selectedIndex >= 0) ? selK.options[selK.selectedIndex].text : '';
 
         var rawSearch = String(kelasVal || '') + ' ' + String(kelasText || '');
-        var matchDigit = rawSearch.match(/[1-3]/);
+        var matchDigit = rawSearch.match(/[1-6]/);
         var jenjangKey = matchDigit ? matchDigit[0] : '1';
 
         var elJenjang = document.getElementById('qaTargetJenjangLabel');
         if (elJenjang) {
             if (jenjangKey === '1') elJenjang.innerText = 'MATRIKS TARGET CAPAIAN QA: JENJANG 1 (KELAS 1 A & 1 B)';
             else if (jenjangKey === '2') elJenjang.innerText = 'MATRIKS TARGET CAPAIAN QA: JENJANG 2 (KELAS 2 A & 2 B)';
-            else elJenjang.innerText = 'MATRIKS TARGET CAPAIAN QA: JENJANG 3 (KELAS 3)';
+            else if (jenjangKey === '3') elJenjang.innerText = 'MATRIKS TARGET CAPAIAN QA: JENJANG 3 (KELAS 3)';
+            else elJenjang.innerText = 'MATRIKS TARGET CAPAIAN QA: JENJANG ' + jenjangKey;
         }
 
         var indicators = (masterData && masterData.indicators && masterData.indicators.length >= 5)
@@ -90,7 +91,7 @@
         if (indicators) {
             for (var idx = 0; idx < 5; idx++) {
                 var item = indicators[idx];
-                var targetText = (jenjangKey === '1') ? item.k1 : ((jenjangKey === '2') ? item.k2 : item.k3);
+                var targetText = (jenjangKey === '1') ? item.k1 : ((jenjangKey === '2') ? item.k2 : (item['k' + jenjangKey] || item.k3));
                 var elT = document.getElementById('qaTargetTeks' + (idx + 1));
                 if (elT) {
                     elT.innerText = targetText || '-';
@@ -119,7 +120,7 @@
         var bulanVal = selB ? selB.value : (typeof getDefaultMonthName === 'function' ? getDefaultMonthName() : 'September');
 
         if (!kelasVal) {
-            tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-gray-400 font-medium block md:table-cell">Silakan pilih kelas terlebih dahulu untuk memuat siswa binaan Anda.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-gray-400 font-medium block md:table-cell">Silakan pilih jenjang terlebih dahulu untuk memuat siswa binaan Anda.</td></tr>';
             if (badgeCount) badgeCount.innerText = '0 Siswa';
             return;
         }
@@ -165,7 +166,7 @@
         if (!tbody) return;
 
         if (!students || students.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-amber-800 bg-amber-50/60 font-semibold block md:table-cell">Tidak ada siswa binaan yang terdaftar pada kelas ini.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-amber-800 bg-amber-50/60 font-semibold block md:table-cell">Tidak ada siswa binaan yang terdaftar pada jenjang ini.</td></tr>';
             if (badgeCount) badgeCount.innerText = '0 Siswa';
             return;
         }
@@ -188,12 +189,12 @@
             html += '<tr class="border-b border-gray-100 hover:bg-slate-50 block md:table-row p-3.5 md:p-0 mb-3 md:mb-0 bg-white rounded-2xl md:rounded-none card-shadow md:shadow-none border border-gray-100 md:border-b" data-siswa-id="' + s.idSiswa + '" data-siswa-nama="' + s.namaSiswa + '" data-siswa-kelas="' + (s.kelas || '') + '">' +
                 '<td class="p-3 text-center font-bold text-gray-500 hidden md:table-cell">' + (idx + 1) + '</td>' +
                 '<td class="p-2.5 md:p-3 font-bold text-gray-900 block md:table-cell">' +
-                '<div class="flex items-center justify-between md:justify-start gap-2">' +
+                '<div class="flex flex-wrap items-center justify-between md:justify-start gap-1.5">' +
                 '<div class="flex items-center gap-2">' +
                 '<span class="w-6 h-6 rounded-full bg-blue-50 text-robbaniBlue flex items-center justify-center font-black text-xs shrink-0 md:hidden">' + (idx + 1) + '</span>' +
                 '<span class="text-xs md:text-sm font-extrabold text-gray-900">' + s.namaSiswa + '</span>' +
                 '</div>' +
-                '<span class="md:hidden bg-blue-50 text-robbaniBlue font-bold text-[10px] px-2 py-0.5 rounded-lg border border-blue-200">' + (s.kelas || '-') + '</span>' +
+                '<span class="bg-blue-50 text-robbaniBlue font-bold text-[10px] px-2 py-0.5 rounded-lg border border-blue-200">' + (s.kelas || '-') + '</span>' +
                 '</div>' +
                 '</td>' +
 
@@ -311,7 +312,7 @@
     function setAllQAGrades(targetVal) {
         var selects = document.querySelectorAll('#tableQABody .qa-score-select');
         if (selects.length === 0) {
-            showToast('Tabel siswa kosong. Pilih kelas terlebih dahulu.', 'error');
+            showToast('Tabel siswa kosong. Pilih jenjang terlebih dahulu.', 'error');
             return;
         }
 
@@ -367,7 +368,7 @@
         var rows = document.querySelectorAll('#tableQABody tr[data-siswa-id]');
 
         if (!selK || !selK.value || !selB || !selB.value) {
-            showToast('Pilih Kelas dan Bulan terlebih dahulu.', 'error');
+            showToast('Pilih Jenjang dan Bulan terlebih dahulu.', 'error');
             return;
         }
 

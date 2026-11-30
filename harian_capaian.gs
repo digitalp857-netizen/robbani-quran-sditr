@@ -186,7 +186,9 @@ function getCapaianPagination(page, limit, filterKelas, filterNama, filterTangga
       var rGuru = resolveTeacherIdHarian(sObj.guru || row[11] || '', lookupMap);
       var rTgl = String(row[1] || '').trim();
 
-      var matchK = !targetKelas || rKelas === targetKelas;
+      var matchK = (typeof isClassOrJenjangMatchHarian === 'function')
+        ? isClassOrJenjangMatchHarian(sObj.kelas, filterKelas)
+        : (!targetKelas || canonicalClassHarian(sObj.kelas) === targetKelas);
       var matchN = !targetNama || rNama.indexOf(targetNama) !== -1 || rIdLower === targetNama;
       var matchG = !targetGuruResolved || rGuru === targetGuruResolved || !rGuru;
 
@@ -281,7 +283,9 @@ function getSiswaBelumSetor(filterKelas, tanggal, idGuru) {
         var sKelas = String(sData[i][sCols.kelas] || '').trim();
 
         var sGuruResolved = resolveTeacherIdHarian(sGuru, lookupMap);
-        var matchK = !targetKelas || canonicalClassHarian(sKelas) === targetKelas;
+        var matchK = (typeof isClassOrJenjangMatchHarian === 'function')
+          ? isClassOrJenjangMatchHarian(sKelas, filterKelas)
+          : (!targetKelas || canonicalClassHarian(sKelas) === targetKelas);
         var matchG = !targetGuruResolved || sGuruResolved === targetGuruResolved;
 
         if (matchK && matchG && sNama) {
@@ -516,7 +520,9 @@ function getJamMengajarOptions(idGuru, kelas, hari) {
       var rGuruResolved = resolveTeacherIdHarian(rGuru, lookupMap);
 
       var matchGuru = !targetGuruResolved || rGuruResolved === targetGuruResolved;
-      var matchKelas = !targetKelas || rKelas === targetKelas;
+      var matchKelas = (typeof isClassOrJenjangMatchHarian === 'function')
+        ? isClassOrJenjangMatchHarian(row[1], kelas)
+        : (!targetKelas || rKelas === targetKelas);
 
       if (matchGuru && matchKelas && rMulai && rSelesai) {
         var labelJam = rMulai + ' - ' + rSelesai + ' (' + rHari + ')';

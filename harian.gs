@@ -93,10 +93,35 @@ function canonicalClassHarian(str) {
   return s;
 }
 
+function extractJenjangDigitHarian(str) {
+  var raw = String(str || '').trim();
+  if (!raw) return '';
+  var jm = raw.match(/^jenjang[_\s-]*([1-6])$/i);
+  if (jm) return jm[1];
+  var m = raw.match(/[1-6]/);
+  return m ? m[0] : '';
+}
+
+function isClassOrJenjangMatchHarian(rowKelasRaw, filterKelasRaw) {
+  var fRaw = String(filterKelasRaw || '').trim();
+  if (!fRaw || /^semua/i.test(fRaw)) return true;
+  var jm = fRaw.match(/^jenjang[_\s-]*([1-6])$/i);
+  if (jm) {
+    var rDigit = extractJenjangDigitHarian(rowKelasRaw);
+    return Boolean(rDigit && rDigit === jm[1]);
+  }
+  var rCanon = canonicalClassHarian(rowKelasRaw);
+  var fCanon = canonicalClassHarian(fRaw);
+  if (!fCanon) return true;
+  return rCanon === fCanon || String(rowKelasRaw || '').toLowerCase().indexOf(fCanon) !== -1;
+}
+
 function formatClassDisplayName(str) {
   if (!str) return '-';
   var s = String(str).trim();
   if (s.toLowerCase().indexOf('semua') !== -1) return 'Semua Kelas';
+  var jm = s.match(/^jenjang[_\s-]*([1-6])$/i);
+  if (jm) return 'Jenjang ' + jm[1];
   var compact = s.toLowerCase().replace(/^kelas\s*/i, '').replace(/^k[-_\s]*/i, '').replace(/[^a-z0-9]/g, '');
   var m = compact.match(/^([1-6])([a-z])?$/);
   if (m) {
@@ -516,7 +541,7 @@ function getSiswaTidakHadir(kelas, tanggal, idGuru) {
         var sGuru = String(sData[i][sCols.guru] || '').trim();
         var sKelas = String(sData[i][sCols.kelas] || '').trim();
 
-        var matchKelas = (!targetKelas || canonicalClassHarian(sKelas) === targetKelas || sKelas.toLowerCase().indexOf(targetKelas) !== -1);
+        var matchKelas = isClassOrJenjangMatchHarian(sKelas, kelas);
         var sGuruResolved = resolveTeacherIdHarian(sGuru, lookupMap);
         var sNormG = normTeacherKeyHarian(sGuru);
         var tNormG = normTeacherKeyHarian(targetGuruResolved);
@@ -546,7 +571,7 @@ function getSiswaTidakHadir(kelas, tanggal, idGuru) {
         var rKet = String(row[4] || '').trim();
         var rKelas = canonicalClassHarian(row[6]);
 
-        if (isSameDateHarian(rTgl, targetDate) && (!targetKelas || rKelas === targetKelas) && siswaMap[rSiswaId]) {
+        if (isSameDateHarian(rTgl, targetDate) && (!kelas || isClassOrJenjangMatchHarian(row[6], kelas) || !row[6]) && siswaMap[rSiswaId]) {
           if (rStatus === 'Hadir') {
             countHadir++;
           } else {
@@ -665,11 +690,10 @@ function getLastJurnalByKelas(kelas, idGuru) {
 
     for (var i = data.length - 1; i >= 0; i--) {
       var row = data[i];
-      var rKelas = canonicalClassHarian(row[3]);
       var rGuru = String(row[13] || '').trim();
       var rGuruResolved = resolveTeacherIdHarian(rGuru, lookupMap);
 
-      if (rKelas === targetKelas && (!targetGuruResolved || rGuruResolved === targetGuruResolved)) {
+      if (isClassOrJenjangMatchHarian(row[3], kelas) && (!targetGuruResolved || rGuruResolved === targetGuruResolved)) {
         return {
           status: 'success',
           data: {
@@ -839,12 +863,11 @@ function getJurnalPagination(page, limit, filterKelas, filterTanggal, idGuru, fi
 
     for (var i = data.length - 1; i >= 0; i--) {
       var row = data[i];
-      var rKelas = canonicalClassHarian(row[colKelas]);
       var rDate = String(row[colTanggal] || '').trim();
       var rGuru = String(row[colGuru] || '').trim();
       var rGuruResolved = resolveTeacherIdHarian(rGuru, lookupMap);
 
-      var matchK = !targetKelas || rKelas === targetKelas;
+      var matchK = isClassOrJenjangMatchHarian(row[colKelas], filterKelas);
       var matchG = !targetGuruResolved || rGuruResolved === targetGuruResolved || !rGuru;
 
       var matchD = true;
