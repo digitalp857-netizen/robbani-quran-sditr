@@ -286,6 +286,44 @@ function getDefaultRaportLayoutServer() {
   };
 }
 
+/**
+ * Hitung posisi & ukuran font judul kop PDF (1 baris) agar berada aman di antara logo kiri dan logo Wafa
+ * tanpa tumpang tindih meskipun renderer PDF server tidak memiliki font Arial Narrow.
+ */
+function computeRaportPdfTitleStyle(layout) {
+  var l = layout || getDefaultRaportLayoutServer();
+  var j = l.judul || { leftPct: 26, topPx: 26, fontSizePt: 13 };
+  var sek = l.logoSekolah || { leftPct: 0, topPx: 4, heightPx: 74 };
+  var waf = l.logoWafa || { rightPct: 0, topPx: 12, heightPx: 54 };
+
+  var printableWidthPx = 707; // 215mm - 28mm margin = 187mm (~707px pada 96dpi)
+  var leftLogoEndPct = Number(sek.leftPct || 0) + ((Number(sek.heightPx || 74) * 2.15) / printableWidthPx) * 100;
+  var wafaLogoStartPct = 100 - Number(waf.rightPct || 0) - ((Number(waf.heightPx || 54) * 1.9) / printableWidthPx) * 100;
+
+  var safeMinLeftPct = Math.max(2, Math.round((leftLogoEndPct + 1.8) * 10) / 10);
+  var safeMaxRightEdgePct = Math.min(98, Math.round((wafaLogoStartPct - 1.8) * 10) / 10);
+  var safeGapWidthPct = Math.max(25, safeMaxRightEdgePct - safeMinLeftPct);
+
+  // Pada font sans-serif fallback server PDF, 42 karakter judul butuh ~5.5% lebar kertas per 1pt font.
+  var rawFontPt = Number(j.fontSizePt || 13);
+  var maxFitPt = Math.floor(((safeGapWidthPct - 2.5) / 5.5) * 2) / 2;
+  var fontSizePt = clampRaportLayoutNum(Math.min(rawFontPt, maxFitPt, 10.5), 7.5, 10.5, 10, 1);
+
+  var estTitleWidthPct = fontSizePt * 5.5;
+  var maxSafeLeftPct = Math.max(safeMinLeftPct, Math.round((safeMaxRightEdgePct - estTitleWidthPct) * 10) / 10);
+  var leftPct = clampRaportLayoutNum(j.leftPct, safeMinLeftPct, maxSafeLeftPct, safeMinLeftPct, 1);
+  var topPx = clampRaportLayoutNum(Number(j.topPx || 26) + Math.round((rawFontPt - fontSizePt) * 0.4), -10, 130, 27, 0);
+
+  return {
+    leftPct: leftPct,
+    topPx: topPx,
+    fontSizePt: fontSizePt,
+    safeMinLeftPct: safeMinLeftPct,
+    safeMaxRightEdgePct: safeMaxRightEdgePct,
+    estTitleWidthPct: Math.round(estTitleWidthPct * 10) / 10
+  };
+}
+
 function sanitizeRaportLayoutServer(rawLayout, fallbackLogoSekolahH, fallbackLogoWafaH) {
   var d = getDefaultRaportLayoutServer();
   var src = (rawLayout && typeof rawLayout === 'object') ? rawLayout : {};
@@ -1330,18 +1368,20 @@ function buildSingleRaportPageHtml(studentData, set, logoRobbaniSrc, logoWafaSrc
     '</div>';
   }
 
+  var pdfTitleStyle = computeRaportPdfTitleStyle(layout);
+
   return '<div class="raport-f4-page" style="position: relative; width: 100%; box-sizing: border-box; margin: 0; padding: 0; font-family: \'Arial Narrow\', Arial, sans-serif; font-size: 12pt; color: #000; line-height: 1.35;">' +
     watermarkHtml +
     '<div class="raport-inner" style="position: relative; z-index: 1; width: 100%; margin: 0; padding: 0;">' +
-    // KOP SURAT (POSISI & UKURAN TERSINKRON DENGAN EDITOR TATA LETAK PREVIEW)
+    // KOP SURAT (POSISI & UKURAN TERSINKRON DENGAN EDITOR TATA LETAK PREVIEW + AMAN PDF 1 BARIS)
     '<div class="kop-canvas" style="position: relative; width: 100%; height: ' + layout.kopHeightPx + 'px; margin-bottom: ' + layout.kopMarginBottomPx + 'px;">' +
-      '<div style="position: absolute; left: ' + layout.logoSekolah.leftPct + '%; top: ' + layout.logoSekolah.topPx + 'px;">' +
+      '<div style="position: absolute; left: ' + layout.logoSekolah.leftPct + '%; top: ' + layout.logoSekolah.topPx + 'px; z-index: 2;">' +
         '<img src="' + logoRobbaniSrc + '" style="height: ' + layout.logoSekolah.heightPx + 'px; width: auto; max-width: none; display: block;" alt="' + namaSekolahRaport + '">' +
       '</div>' +
-      '<div class="title-center" style="position: absolute; left: ' + layout.judul.leftPct + '%; top: ' + layout.judul.topPx + 'px; font-size: ' + layout.judul.fontSizePt + 'pt; font-weight: bold; letter-spacing: 0.2px; color: #000; text-transform: uppercase; font-family: \'Arial Narrow\', Arial, sans-serif; white-space: nowrap; line-height: 1.2;">' +
+      '<div class="title-center" style="position: absolute; left: ' + pdfTitleStyle.leftPct + '%; top: ' + pdfTitleStyle.topPx + 'px; font-size: ' + pdfTitleStyle.fontSizePt + 'pt; font-weight: bold; letter-spacing: 0px; color: #000; text-transform: uppercase; font-family: \'Arial Narrow\', Arial, sans-serif; white-space: nowrap; line-height: 1.2; z-index: 3;">' +
         'LAPORAN HASIL BELAJAR AL QURAN METODE WAFA' +
       '</div>' +
-      '<div style="position: absolute; right: ' + layout.logoWafa.rightPct + '%; top: ' + layout.logoWafa.topPx + 'px;">' +
+      '<div style="position: absolute; right: ' + layout.logoWafa.rightPct + '%; top: ' + layout.logoWafa.topPx + 'px; z-index: 2;">' +
         '<img src="' + logoWafaSrc + '" style="height: ' + layout.logoWafa.heightPx + 'px; width: auto; max-width: none; display: block;" alt="Wafa">' +
       '</div>' +
     '</div>' +
