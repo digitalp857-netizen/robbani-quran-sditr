@@ -44,6 +44,15 @@
         if (typeof applyDownloadButtonVisibility === 'function') {
             applyDownloadButtonVisibility();
         }
+        if (typeof applyDownloadControlVisibility === 'function') {
+            applyDownloadControlVisibility();
+        }
+        if (typeof applyDownloadControlVisibility === 'function') {
+            applyDownloadControlVisibility();
+        }
+        if (typeof applyDownloadControlVisibility === 'function') {
+            applyDownloadControlVisibility();
+        }
 
         // Preload library XLSX di latar belakang khusus saat tab Pusat Unduhan diakses
         ensureXlsxLoaded();
@@ -184,6 +193,87 @@
         // Set Dropdown Kartu 1D (Rekap Capaian Per Guru Pengajar)
         var selPengajarBulan = document.getElementById('unduhanPengajarFilterBulan');
         if (selPengajarBulan) selPengajarBulan.innerHTML = bulanOptsHtml;
+
+        // Set Dropdown Kartu 1E (Rekap Capaian Per Jenjang & Kelompok Guru)
+        var selJKSem = document.getElementById('unduhanJKFilterSemester');
+        var selJKBulan = document.getElementById('unduhanJKFilterBulan');
+        var selJKJenjang = document.getElementById('unduhanJKFilterJenjang');
+        var selJKGuru = document.getElementById('unduhanJKFilterGuru');
+        if (selJKSem) {
+            var genapMonths = ['januari', 'februari', 'maret', 'april', 'mei', 'juni'];
+            var isDefGenap = genapMonths.indexOf(String(defaultBulan || '').toLowerCase()) !== -1;
+            selJKSem.value = isDefGenap ? 'genap' : 'ganjil';
+        }
+        if (typeof syncSemesterMonthsDropdown === 'function') {
+            syncSemesterMonthsDropdown('unduhanJKFilterSemester', 'unduhanJKFilterBulan', defaultBulan, false);
+        } else if (selJKBulan) {
+            selJKBulan.innerHTML = bulanOptsHtml;
+        }
+        if (selJKJenjang) {
+            var jSet = {};
+            kelasList.forEach(function (k) {
+                var m = String((k && (k.nama || k.id)) || '').match(/[1-6]/);
+                if (m) jSet[m[0]] = true;
+            });
+            var jNums = Object.keys(jSet).sort(function (a, b) { return parseInt(a, 10) - parseInt(b, 10); });
+            if (jNums.length === 0) jNums = ['1', '2', '3', '4', '5', '6'];
+            var romanMap = { '1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V', '6': 'VI' };
+            var jOpts = '<option value="seluruh_siswa">-- Semua Jenjang (I-VI) --</option>';
+            jNums.forEach(function (jn) {
+                jOpts += '<option value="jenjang_' + jn + '">Jenjang ' + (romanMap[jn] || jn) + ' (Kelas ' + jn + ')</option>';
+            });
+            selJKJenjang.innerHTML = jOpts;
+        }
+        if (selJKGuru) {
+            if (isGuru) {
+                selJKGuru.innerHTML = '<option value="' + currentUser.nama + '" selected>' + currentUser.nama + '</option>';
+                selJKGuru.disabled = true;
+            } else {
+                selJKGuru.innerHTML = guruOptsHtml;
+                selJKGuru.disabled = false;
+            }
+        }
+
+        // Set Dropdown Kartu 1E (Rekap Capaian Per Jenjang & Kelompok Guru)
+        var selJKSem = document.getElementById('unduhanJKFilterSemester');
+        var selJKJenjang = document.getElementById('unduhanJKFilterJenjang');
+        var selJKGuru = document.getElementById('unduhanJKFilterGuru');
+        if (selJKSem) {
+            var defLowerJK = String(defaultBulan || '').trim().toLowerCase();
+            var genapMonthsJK = ['januari', 'februari', 'maret', 'april', 'mei', 'juni'];
+            selJKSem.value = genapMonthsJK.indexOf(defLowerJK) !== -1 ? 'genap' : 'ganjil';
+            if (typeof syncSemesterMonthsDropdown === 'function') {
+                syncSemesterMonthsDropdown('unduhanJKFilterSemester', 'unduhanJKFilterBulan', defaultBulan, false);
+            } else {
+                var selJKB = document.getElementById('unduhanJKFilterBulan');
+                if (selJKB) selJKB.innerHTML = bulanOptsHtml;
+            }
+        }
+        if (selJKJenjang) {
+            var jenjangSetJK = {};
+            kelasList.forEach(function (k) {
+                var m = String((k && (k.nama || k.id)) || '').match(/[1-6]/);
+                if (m) jenjangSetJK[m[0]] = true;
+            });
+            var jenjangKeysJK = Object.keys(jenjangSetJK);
+            if (jenjangKeysJK.length === 0) jenjangKeysJK = ['1', '2', '3', '4', '5', '6'];
+            jenjangKeysJK.sort(function (a, b) { return parseInt(a, 10) - parseInt(b, 10); });
+            var jkRomanMap = { '1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V', '6': 'VI' };
+            var jkJOpts = '<option value="seluruh_siswa">-- Semua Jenjang (I-VI) --</option>';
+            jenjangKeysJK.forEach(function (jn) {
+                jkJOpts += '<option value="jenjang_' + jn + '">Jenjang ' + (jkRomanMap[jn] || jn) + ' (Kelas ' + jn + ')</option>';
+            });
+            selJKJenjang.innerHTML = jkJOpts;
+        }
+        if (selJKGuru) {
+            if (isGuru) {
+                selJKGuru.innerHTML = '<option value="' + currentUser.nama + '" selected>' + currentUser.nama + '</option>';
+                selJKGuru.disabled = true;
+            } else {
+                selJKGuru.innerHTML = guruOptsHtml;
+                selJKGuru.disabled = false;
+            }
+        }
 
         // Set Filter Guru Laporan Harian (Kartu 2A, 2B, 2C)
         var wrapJurnalGuru = document.getElementById('wrapUnduhanJurnalFilterGuru');
@@ -932,6 +1022,191 @@
                     }
                 })
                 .getDashboardData(bulan, 'Semua');
+        }
+    }
+
+    function onUnduhanJKSemesterChange() {
+        if (typeof syncSemesterMonthsDropdown === 'function') {
+            syncSemesterMonthsDropdown('unduhanJKFilterSemester', 'unduhanJKFilterBulan', undefined, false);
+        }
+    }
+
+    function buildJenjangKelompokExcelTablesHtml(jkData, program, bulan) {
+        var dataObj = jkData || { wafa: { jenjangList: [], grandTotal: {} }, tahfidz: { jenjangList: [], grandTotal: {} } };
+        var renderProgTable = function (title, progObj, isTahfidz) {
+            var list = (progObj && Array.isArray(progObj.jenjangList)) ? progObj.jenjangList : [];
+            var gt = (progObj && progObj.grandTotal) ? progObj.grandTotal : { jumlahSiswa: 0, jumlahMencapai: 0, persentase: '0%' };
+            var headBg = isTahfidz ? '#0077C5' : '#72a32f';
+            var subBg = isTahfidz ? '#eff6ff' : '#ecfdf5';
+            var sumBg = '#f8fafc';
+            var html = '<p><b>' + title + '</b></p><table><thead><tr>' +
+                '<th style="background-color:' + headBg + '; color:#ffffff; width:260px; text-align:left;">Kelas / Kelompok Guru</th>' +
+                '<th style="background-color:' + headBg + '; color:#ffffff; width:145px;">Jumlah Siswa per Kelompok</th>' +
+                '<th style="background-color:' + headBg + '; color:#ffffff; width:175px;">Jumlah Siswa Mencapai Target (Orang)</th>' +
+                '<th style="background-color:' + headBg + '; color:#ffffff; width:95px;">Persentase</th>' +
+                '</tr></thead><tbody>';
+
+            if (list.length === 0) {
+                html += '<tr><td colspan="4" class="text-center">Belum ada data rekapitulasi yang sesuai filter.</td></tr>';
+            } else {
+                list.forEach(function (jItem) {
+                    html += '<tr><td colspan="4" style="background-color:' + subBg + '; font-weight:bold; color:#0f172a;">Target Bulanan Kelas ' + jItem.roman + ' : ' + (jItem.targetBulanan || '-') + '</td></tr>';
+                    html += '<tr>' +
+                        '<td style="background-color:' + sumBg + '; font-weight:bold;" class="text-cell">' + (jItem.ringkasanLabel || '-') + '</td>' +
+                        '<td style="background-color:' + sumBg + '; font-weight:bold; text-align:center; mso-number-format:\'\\@\';" class="text-cell">' + (jItem.rentangKelompokText || '-') + '</td>' +
+                        '<td style="background-color:' + sumBg + '; font-weight:bold;" class="num-cell">' + (jItem.jumlahMencapai || 0) + '</td>' +
+                        '<td style="background-color:' + sumBg + '; font-weight:bold;" class="text-center">' + (jItem.persentase || '0%') + '</td>' +
+                        '</tr>';
+                    (jItem.groups || []).forEach(function (g) {
+                        html += '<tr>' +
+                            '<td style="padding-left:18px;" class="text-cell">' + (g.label || '-') + '</td>' +
+                            '<td class="num-cell">' + (g.jumlahSiswa || 0) + '</td>' +
+                            '<td class="num-cell text-bold">' + (g.jumlahMencapai || 0) + '</td>' +
+                            '<td class="text-center text-bold">' + (g.persentase || '0%') + '</td>' +
+                            '</tr>';
+                    });
+                });
+                html += '<tr>' +
+                    '<td style="background-color:' + subBg + '; font-weight:bold;">Total Keseluruhan</td>' +
+                    '<td style="background-color:' + subBg + '; font-weight:bold; text-align:center; mso-number-format:\'\\@\';" class="text-cell">' + (gt.jumlahSiswa || 0) + ' Siswa</td>' +
+                    '<td style="background-color:' + subBg + '; font-weight:bold;" class="num-cell">' + (gt.jumlahMencapai || 0) + '</td>' +
+                    '<td style="background-color:' + subBg + '; font-weight:bold;" class="text-center">' + (gt.persentase || '0%') + '</td>' +
+                    '</tr>';
+            }
+            html += '</tbody></table><br>';
+            return html;
+        };
+
+        var out = '';
+        if (program === 'semua' || program === 'wafa') {
+            out += renderProgTable('TABEL CAPAIAN AL-QUR\'AN (WAFA) BULAN ' + String(bulan || '').toUpperCase(), dataObj.wafa, false);
+        }
+        if (program === 'semua' || program === 'tahfidz') {
+            out += renderProgTable('TABEL CAPAIAN TAHFIDZ BULAN ' + String(bulan || '').toUpperCase(), dataObj.tahfidz, true);
+        }
+        return out;
+    }
+
+    function unduhRekapJenjangKelompokExcel() {
+        var semSel = document.getElementById('unduhanJKFilterSemester');
+        var bSel = document.getElementById('unduhanJKFilterBulan');
+        var jSel = document.getElementById('unduhanJKFilterJenjang');
+        var gSel = document.getElementById('unduhanJKFilterGuru');
+        var pSel = document.getElementById('unduhanJKFilterProgram');
+
+        var semester = semSel ? semSel.value : 'ganjil';
+        var bulan = bSel ? bSel.value : 'Oktober';
+        var jenjang = jSel ? jSel.value : 'seluruh_siswa';
+        var isGuru = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'guru');
+        var guru = isGuru ? (currentUser.nama || 'Semua') : (gSel ? gSel.value : 'Semua');
+        var program = pSel ? pSel.value : 'semua';
+
+        var btn = document.getElementById('btnUnduhJenjangKelompokExcel');
+        var origHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Menyiapkan Excel...</span>';
+        }
+        showToast('Menyiapkan Excel rekap per jenjang & kelompok guru...', 'info');
+
+        var finishExcel = function (jkData) {
+            var tableHtml = buildJenjangKelompokExcelTablesHtml(jkData, program, bulan);
+            var filename = 'Rekap_Jenjang_Kelompok_' + bulan + '.xls';
+            triggerCleanExcelDownload(
+                tableHtml,
+                'REKAPITULASI CAPAIAN PER JENJANG & KELOMPOK GURU',
+                'Bulan: ' + bulan + ' | Pengajar: ' + guru,
+                filename
+            );
+        };
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = origHtml;
+                    }
+                    if (res && res.status === 'success' && res.rekapJenjangKelompok) {
+                        finishExcel(res.rekapJenjangKelompok);
+                    } else {
+                        showToast('Gagal memuat rekapitulasi jenjang & kelompok: ' + (res ? res.message : ''), 'error');
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = origHtml;
+                    }
+                    showToast('Gagal terhubung ke server: ' + err.toString(), 'error');
+                })
+                .getDashboardData(bulan, guru, jenjang, semester);
+        } else {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+            if (typeof lastDashboardPayload !== 'undefined' && lastDashboardPayload && lastDashboardPayload.rekapJenjangKelompok) {
+                finishExcel(lastDashboardPayload.rekapJenjangKelompok);
+            } else {
+                showToast('Data preview rekap belum tersedia di mode offline.', 'warning');
+            }
+        }
+    }
+
+    function unduhRekapJenjangKelompokPDF() {
+        var semSel = document.getElementById('unduhanJKFilterSemester');
+        var bSel = document.getElementById('unduhanJKFilterBulan');
+        var jSel = document.getElementById('unduhanJKFilterJenjang');
+        var gSel = document.getElementById('unduhanJKFilterGuru');
+        var pSel = document.getElementById('unduhanJKFilterProgram');
+
+        var semester = semSel ? semSel.value : 'ganjil';
+        var bulan = bSel ? bSel.value : 'Oktober';
+        var jenjang = jSel ? jSel.value : 'seluruh_siswa';
+        var isGuru = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'guru');
+        var guru = isGuru ? (currentUser.nama || 'Semua') : (gSel ? gSel.value : 'Semua');
+        var program = pSel ? pSel.value : 'semua';
+
+        var btn = document.getElementById('btnUnduhJenjangKelompokPDF');
+        var origHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Membuat PDF F4...</span>';
+        }
+        showToast('Membuat PDF F4 resmi rekap jenjang & kelompok guru...', 'info');
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = origHtml;
+                    }
+                    if (res && res.status === 'success' && res.base64) {
+                        var link = document.createElement('a');
+                        link.href = 'data:application/pdf;base64,' + res.base64;
+                        link.download = res.filename || ('Rekap_Jenjang_Kelompok_' + bulan + '_F4.pdf');
+                        link.click();
+                        showToast('PDF F4 rekap jenjang & kelompok berhasil diunduh!', 'success');
+                    } else {
+                        showToast('Gagal mencetak PDF: ' + (res ? res.message : ''), 'error');
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = origHtml;
+                    }
+                    showToast('Kesalahan pembuatan PDF server: ' + err.toString(), 'error');
+                })
+                .generateJenjangKelompokRecapPDFServer(bulan, guru, jenjang, program, semester, getAuthToken());
+        } else {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+            showToast('PDF F4 resmi dihasilkan di server Google Apps Script.', 'info');
         }
     }
 

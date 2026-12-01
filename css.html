@@ -106,8 +106,8 @@
         transition: all 0.3s ease;
     }
 
-    /* Static Anti-FOUC Fallback untuk Halaman Login Kaca Buram (HP & Desktop) */
-    #modalLoginUser {
+    /* Static Anti-FOUC Fallback untuk Halaman Login Kaca Buram (hanya aktif sebelum Tailwind siap) */
+    html:not([data-tw-ready="1"]) #modalLoginUser {
         position: fixed;
         inset: 0;
         z-index: 50;
@@ -115,7 +115,7 @@
         font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     }
 
-    #loginPageBgImg {
+    html:not([data-tw-ready="1"]) #loginPageBgImg {
         position: fixed;
         inset: 0;
         width: 100%;
@@ -125,14 +125,14 @@
         pointer-events: none;
     }
 
-    #loginPageBgScrim {
+    html:not([data-tw-ready="1"]) #loginPageBgScrim {
         position: fixed;
         inset: 0;
         z-index: 0;
         pointer-events: none;
     }
 
-    #modalLoginUser > div.relative {
+    html:not([data-tw-ready="1"]) #modalLoginUser > div.relative {
         position: relative;
         z-index: 10;
         min-height: 100%;
@@ -143,7 +143,7 @@
         padding: 1.5rem 1rem;
     }
 
-    #modalLoginUser > div.relative > div {
+    html:not([data-tw-ready="1"]) #modalLoginUser > div.relative > div {
         width: 100%;
         max-width: 440px;
         border-radius: 28px;
@@ -153,7 +153,7 @@
         box-shadow: 0 24px 60px -12px rgba(0, 65, 115, 0.25);
     }
 
-    #loginPageLogoImg {
+    html:not([data-tw-ready="1"]) #loginPageLogoImg {
         height: 56px;
         width: auto;
         max-width: 190px;
@@ -162,18 +162,18 @@
         object-fit: contain;
     }
 
-    #formLoginUser {
+    html:not([data-tw-ready="1"]) #formLoginUser {
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
         margin-top: 0.75rem;
     }
 
-    #formLoginUser .relative {
+    html:not([data-tw-ready="1"]) #formLoginUser .relative {
         position: relative;
     }
 
-    #formLoginUser .relative > span.pointer-events-none {
+    html:not([data-tw-ready="1"]) #formLoginUser .relative > span.pointer-events-none {
         position: absolute;
         left: 0.875rem;
         top: 50%;
@@ -182,9 +182,9 @@
         pointer-events: none;
     }
 
-    #formLoginUser select,
-    #formLoginUser input[type="password"],
-    #formLoginUser input[type="text"] {
+    html:not([data-tw-ready="1"]) #formLoginUser select,
+    html:not([data-tw-ready="1"]) #formLoginUser input[type="password"],
+    html:not([data-tw-ready="1"]) #formLoginUser input[type="text"] {
         width: 100%;
         border: 1px solid #e2e8f0;
         border-radius: 0.75rem;
@@ -196,7 +196,7 @@
         outline: none;
     }
 
-    #btnLoginSubmit {
+    html:not([data-tw-ready="1"]) #btnLoginSubmit {
         width: 100%;
         background: linear-gradient(90deg, #0063b1, #0077C5, #008be3);
         color: #ffffff;
@@ -212,7 +212,7 @@
         cursor: pointer;
     }
 
-    #btnLoginGuest {
+    html:not([data-tw-ready="1"]) #btnLoginGuest {
         width: 100%;
         background: rgba(255, 255, 255, 0.75);
         color: #0b3b60;
@@ -807,7 +807,7 @@
         .print-page-f4 {
             font-family: 'Arial Narrow', Arial, sans-serif !important;
             font-size: var(--raport-body-font-pt, 12pt) !important;
-            line-height: 1.35 !important;
+            line-height: var(--raport-line-height, 1.35) !important;
             color: #000000 !important;
             width: 100% !important;
             max-width: 100% !important;
@@ -826,7 +826,7 @@
         .raport-f4-sheet {
             font-family: 'Arial Narrow', Arial, sans-serif !important;
             font-size: var(--raport-body-font-pt, 12pt) !important;
-            line-height: 1.35 !important;
+            line-height: var(--raport-line-height, 1.35) !important;
             color: #000000 !important;
             width: 100% !important;
             max-width: 100% !important;

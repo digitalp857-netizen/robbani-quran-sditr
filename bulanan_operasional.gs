@@ -427,6 +427,103 @@ function getDailyCapaianByDate(tanggal, idGuru, idKelas, authToken) {
   }
 }
 
+function normalizeCapaianDateSortKey_(rawTgl) {
+  var s = String(rawTgl || '').trim();
+  if (!s) return '0000-00-00';
+  var iso = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+  if (iso) {
+    return iso[1] + '-' + ('0' + iso[2]).slice(-2) + '-' + ('0' + iso[3]).slice(-2);
+  }
+  var dmy = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+  if (dmy) {
+    return dmy[3] + '-' + ('0' + dmy[2]).slice(-2) + '-' + ('0' + dmy[1]).slice(-2);
+  }
+  var parsed = Date.parse(s);
+  if (!isNaN(parsed)) {
+    var dt = new Date(parsed);
+    return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2);
+  }
+  return '0000-00-00';
+}
+
+function getLatestDailyCapaianForMonthly(idGuru, idKelas, authToken) {
+  try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return Object.assign({}, auth.errorRes, { data: {} });
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheetDict = getFastSheetDictionary(ss);
+    var sheetCapaian = getSheetFromDict(sheetDict, ['Capaian', 'Data_Capaian', 'Capaian_Siswa']);
+
+    var result = {};
+    var tracker = {};
+    if (sheetCapaian && sheetCapaian.getLastRow() > 1) {
+      var lastCol = Math.max(sheetCapaian.getLastColumn(), 12);
+      var cRows = sheetCapaian.getRange(2, 1, sheetCapaian.getLastRow() - 1, lastCol).getDisplayValues();
+      for (var i = 0; i < cRows.length; i++) {
+        var row = cRows[i];
+        var sId = String(row[2] || '').trim();
+        if (!sId) continue;
+
+        var dateKey = normalizeCapaianDateSortKey_(row[1]);
+        var rWJ = String(row[3] || '').trim();
+        var rWH = String(row[4] || '').trim();
+        var rTJ = String(row[5] || '').trim();
+        var rTS = String(row[6] || '').trim();
+        var rTA = String(row[7] || '').trim();
+        var rCat = String(row[8] || '').trim();
+        var rNW = String(row[9] || '').trim();
+        var rNT = String(row[10] || '').trim();
+
+        if (!result[sId]) {
+          result[sId] = {
+            wafaJilid: '',
+            wafaHalaman: '',
+            wafaCatatan: '',
+            tahfidzJuz: '',
+            tahfidzSurah: '',
+            tahfidzAyat: '',
+            catatan: '',
+            nilaiWafa: '',
+            nilaiTahfidz: ''
+          };
+          tracker[sId] = { wDate: '', wRow: -1, tDate: '', tRow: -1 };
+        }
+        var tr = tracker[sId];
+
+        if ((rWJ && rWJ !== '-') || (rWH && rWH !== '-')) {
+          if (dateKey > tr.wDate || (dateKey === tr.wDate && i > tr.wRow)) {
+            tr.wDate = dateKey;
+            tr.wRow = i;
+            if (rWJ && rWJ !== '-') result[sId].wafaJilid = rWJ;
+            result[sId].wafaHalaman = (rWH && rWH !== '-') ? rWH : '';
+            result[sId].wafaCatatan = (rCat && rCat !== '-') ? rCat : '';
+            if (rNW && rNW !== '-') result[sId].nilaiWafa = rNW;
+          }
+        }
+
+        if ((rTS && rTS !== '-') || (rTA && rTA !== '-')) {
+          if (dateKey > tr.tDate || (dateKey === tr.tDate && i > tr.tRow)) {
+            tr.tDate = dateKey;
+            tr.tRow = i;
+            if (rTJ && rTJ !== '-') result[sId].tahfidzJuz = rTJ;
+            if (rTS && rTS !== '-') result[sId].tahfidzSurah = rTS;
+            result[sId].tahfidzAyat = (rTA && rTA !== '-') ? rTA : '';
+            if (rNT && rNT !== '-') result[sId].nilaiTahfidz = rNT;
+          }
+        }
+
+        if (rCat && rCat !== '-') {
+          result[sId].catatan = rCat;
+        }
+      }
+    }
+    return { status: 'success', data: result };
+  } catch (err) {
+    return { status: 'error', message: err.toString(), data: {} };
+  }
+}
+
 function saveMonitoringData(payload, authToken) {
   try {
     var auth = verifyAuthSessionServer(authToken, ['admin', 'guru'], payload);

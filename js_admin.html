@@ -67,12 +67,15 @@
             if (t.name === tabName) {
                 if (content) content.classList.remove('hidden');
                 if (btn) {
-                    btn.className = 'w-full text-left px-3.5 py-2.5 rounded-xl bg-white text-robbaniBlue border border-blue-200/80 shadow-2xs font-bold text-xs flex items-center gap-2.5 transition';
+                    btn.className = 'shrink-0 whitespace-nowrap md:w-full text-left px-3 md:px-3.5 py-2 md:py-2.5 rounded-xl bg-white text-robbaniBlue border border-blue-200/80 shadow-2xs font-bold text-xs flex items-center gap-2 md:gap-2.5 transition cursor-pointer';
+                    if (typeof window !== 'undefined' && window.innerWidth < 768 && typeof btn.scrollIntoView === 'function') {
+                        btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                    }
                 }
             } else {
                 if (content) content.classList.add('hidden');
                 if (btn) {
-                    btn.className = 'w-full text-left px-3.5 py-2.5 rounded-xl border border-transparent text-gray-600 hover:text-robbaniBlue hover:bg-gray-100/70 font-semibold text-xs flex items-center gap-2.5 transition';
+                    btn.className = 'shrink-0 whitespace-nowrap md:w-full text-left px-3 md:px-3.5 py-2 md:py-2.5 rounded-xl border border-transparent text-gray-600 hover:text-robbaniBlue hover:bg-gray-100/70 font-semibold text-xs flex items-center gap-2 md:gap-2.5 transition cursor-pointer';
                 }
             }
         });
@@ -1731,6 +1734,7 @@
         'btnToggle_kelas_excel',
         'btnToggle_jenjang_excel',
         'btnToggle_pengajar_excel',
+        'btnToggle_jenjang_kelompok_excel', 'btnToggle_jenjang_kelompok_pdf',
         'btnToggle_jurnal_excel', 'btnToggle_jurnal_pdf',
         'btnToggle_capaian_excel', 'btnToggle_capaian_pdf',
         'btnToggle_presensi_excel', 'btnToggle_presensi_pdf',
@@ -1765,6 +1769,20 @@
         });
     }
 
+    function toggleAllDownloadSwitches(checked) {
+        var seen = {};
+        document.querySelectorAll('.download-toggle-item').forEach(function (cb) {
+            cb.checked = !!checked;
+            if (cb.id) seen[cb.id] = true;
+        });
+        DOWNLOAD_TOGGLE_KEYS.forEach(function (k) {
+            if (!seen[k]) {
+                var cb = document.getElementById(k);
+                if (cb) cb.checked = !!checked;
+            }
+        });
+    }
+
     function saveDownloadControlSettings() {
         try {
             var toggles = {};
@@ -1791,10 +1809,12 @@
             // Peta ID Tombol Fisik di Pusat Unduhan
             var mapping = {
                 'btnToggle_bulanan_excel': 'btnUnduhBulananExcel',
-                'btnToggle_bulanan_pdf': 'btnUnduhBulananPdf',
+                'btnToggle_bulanan_pdf': 'btnUnduhBulananPDF',
                 'btnToggle_kelas_excel': 'btnUnduhKelasExcel',
                 'btnToggle_jenjang_excel': 'btnUnduhJenjangExcel',
                 'btnToggle_pengajar_excel': 'btnUnduhPengajarExcel',
+                'btnToggle_jenjang_kelompok_excel': 'btnUnduhJenjangKelompokExcel',
+                'btnToggle_jenjang_kelompok_pdf': 'btnUnduhJenjangKelompokPDF',
                 'btnToggle_jurnal_excel': 'btnUnduhJurnalExcel',
                 'btnToggle_jurnal_pdf': 'btnUnduhJurnalPdf',
                 'btnToggle_capaian_excel': 'btnUnduhCapaianExcel',
@@ -3453,6 +3473,10 @@
         var inFooterUrl = document.getElementById('settingRaportFooterUrl');
         var inWatermarkUrl = document.getElementById('settingRaportWatermarkUrl');
         var inBodyFontPt = document.getElementById('settingRaportBodyFontPt');
+        var inKopTopPx = document.getElementById('settingRaportKopTopPx');
+        var inKopGapPx = document.getElementById('settingRaportKopGapPx');
+        var inLineHeight = document.getElementById('settingRaportLineHeight');
+        var inSigneeGapPx = document.getElementById('settingRaportSigneeGapPx');
         var inGeminiKey = document.getElementById('settingRaportGeminiApiKey');
         var cbClearGemini = document.getElementById('settingClearGeminiApiKey');
         var badgeGemini = document.getElementById('badgeGeminiApiKeyStatus');
@@ -3476,6 +3500,11 @@
                 : 12;
             inBodyFontPt.value = bfVal;
         }
+        var rlSet = rs.raportLayout || {};
+        if (inKopTopPx) inKopTopPx.value = (rlSet.kopTopPx !== undefined) ? rlSet.kopTopPx : 0;
+        if (inKopGapPx) inKopGapPx.value = (rlSet.kopMarginBottomPx !== undefined) ? rlSet.kopMarginBottomPx : 14;
+        if (inLineHeight) inLineHeight.value = (rlSet.bodyLineHeight !== undefined) ? rlSet.bodyLineHeight : 1.35;
+        if (inSigneeGapPx) inSigneeGapPx.value = (rlSet.signeeGapPx !== undefined) ? rlSet.signeeGapPx : 64;
         if (inGeminiKey) inGeminiKey.value = '';
         if (cbClearGemini) cbClearGemini.checked = false;
         if (badgeGemini) {
@@ -3743,10 +3772,34 @@
         if (isNaN(parsedFont) || !isFinite(parsedFont)) parsedFont = 12;
         var bodyFontPt = Math.round(Math.min(14, Math.max(8.5, parsedFont)) * 10) / 10;
 
+        var inKopTop = document.getElementById('settingRaportKopTopPx');
+        var parsedKopTop = inKopTop ? parseFloat(inKopTop.value) : 0;
+        if (isNaN(parsedKopTop) || !isFinite(parsedKopTop)) parsedKopTop = 0;
+        var kopTopPx = Math.round(Math.min(120, Math.max(0, parsedKopTop)));
+
+        var inKopGap = document.getElementById('settingRaportKopGapPx');
+        var parsedKopGap = inKopGap ? parseFloat(inKopGap.value) : 14;
+        if (isNaN(parsedKopGap) || !isFinite(parsedKopGap)) parsedKopGap = 14;
+        var kopMarginBottomPx = Math.round(Math.min(120, Math.max(0, parsedKopGap)));
+
+        var inLineHeight = document.getElementById('settingRaportLineHeight');
+        var parsedLh = inLineHeight ? parseFloat(inLineHeight.value) : 1.35;
+        if (isNaN(parsedLh) || !isFinite(parsedLh)) parsedLh = 1.35;
+        var bodyLineHeight = Math.round(Math.min(1.8, Math.max(1.0, parsedLh)) * 100) / 100;
+
+        var inSigneeGap = document.getElementById('settingRaportSigneeGapPx');
+        var parsedSigneeGap = inSigneeGap ? parseFloat(inSigneeGap.value) : 64;
+        if (isNaN(parsedSigneeGap) || !isFinite(parsedSigneeGap)) parsedSigneeGap = 64;
+        var signeeGapPx = Math.round(Math.min(150, Math.max(30, parsedSigneeGap)));
+
         return {
             footerImageUrl: footerUrl,
             watermarkImageUrl: wmUrl,
-            bodyFontSizePt: bodyFontPt
+            bodyFontSizePt: bodyFontPt,
+            kopTopPx: kopTopPx,
+            kopMarginBottomPx: kopMarginBottomPx,
+            bodyLineHeight: bodyLineHeight,
+            signeeGapPx: signeeGapPx
         };
     }
 
@@ -4055,6 +4108,10 @@
             footerImageUrl: visualVals.footerImageUrl,
             watermarkImageUrl: visualVals.watermarkImageUrl,
             bodyFontSizePt: visualVals.bodyFontSizePt,
+            kopTopPx: visualVals.kopTopPx,
+            kopMarginBottomPx: visualVals.kopMarginBottomPx,
+            bodyLineHeight: visualVals.bodyLineHeight,
+            signeeGapPx: visualVals.signeeGapPx,
             noteTemplates: templatesToSave,
             geminiApiKey: rawGeminiKey,
             clearGeminiApiKey: isClearGemini
@@ -4103,6 +4160,10 @@
                     ? JSON.parse(JSON.stringify(existingRs.raportLayout))
                     : (typeof getDefaultRaportLayoutClient === 'function' ? getDefaultRaportLayoutClient() : {});
                 baseL.bodyFontSizePt = visualVals.bodyFontSizePt;
+                baseL.kopTopPx = visualVals.kopTopPx;
+                baseL.kopMarginBottomPx = visualVals.kopMarginBottomPx;
+                baseL.bodyLineHeight = visualVals.bodyLineHeight;
+                baseL.signeeGapPx = visualVals.signeeGapPx;
                 nextLayout = baseL;
             }
             var publicRaportSettings = {
@@ -4272,37 +4333,17 @@
     }
 
     function getTargetJuzSurahMapAdmin() {
+        if (typeof MASTER_QURAN_30_JUZ_MAP !== 'undefined') {
+            return MASTER_QURAN_30_JUZ_MAP;
+        }
         if (typeof getTahfidzJuzSurahMap === 'function') {
             return getTahfidzJuzSurahMap();
         }
-        return {
-            'Juz 30': [
-                'Al-Fatihah', 'An-Naas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Lahab', 'An-Nashr',
-                'Al-Kafirun', 'Al-Kautsar', 'Al-Ma\'un', 'Quraisy', 'Al-Fil', 'Al-Humazah',
-                'Al-\'Ashr', 'At-Takatsur', 'Al-Qari\'ah', 'Al-\'Adiyat', 'Az-Zalzalah',
-                'Al-Bayyinah', 'Al-Qadr', 'Al-\'Alaq', 'At-Tin', 'Al-Insyirah', 'Adh-Dhuha',
-                'Al-Lail', 'Asy-Syams', 'Al-Balad', 'Al-Fajr', 'Al-Ghasyiyah', 'Al-A\'la',
-                'Ath-Thariq', 'Al-Buruj', 'Al-Insyiqaq', 'Al-Muthaffifin', 'Al-Infithar',
-                'At-Takwir', 'Abasa', 'An-Nazi\'at', 'An-Naba'
-            ],
-            'Juz 29': [
-                'Al-Mursalat', 'Al-Insan', 'Al-Qiyamah', 'Al-Muddatstsir', 'Al-Muzzammil',
-                'Al-Jin', 'Nuh', 'Al-Ma\'arij', 'Al-Haqqah', 'Al-Qalam', 'Al-Mulk'
-            ],
-            'Juz 28': [
-                'At-Tahrim', 'At-Talaq', 'At-Taghabun', 'Al-Munafiqun', 'Al-Jumu\'ah',
-                'Asy-Saff', 'Al-Mumtahanah', 'Al-Hasyr', 'Al-Mujadilah'
-            ],
-            'Juz 27': [
-                'Al-Hadid', 'Al-Waqi\'ah', 'Ar-Rahman', 'Al-Qamar', 'An-Najm', 'Ath-Thur', 'Adz-Dzariyat (31-60)'
-            ],
-            'Juz 26': [
-                'Adz-Dzariyat (1-30)', 'Qaf', 'Al-Hujurat', 'Al-Fath', 'Muhammad', 'Al-Ahqaf'
-            ]
-        };
+        return {};
     }
 
     function normalizeSurahMatchKeyAdmin(str) {
+        if (typeof normalizeSurahKeyClient === 'function') return normalizeSurahKeyClient(str);
         return String(str || '').toLowerCase().replace(/^q\.s\.?\s*/i, '').replace(/dh/g, 'd').replace(/[^a-z0-9]/g, '');
     }
 
@@ -4477,9 +4518,77 @@
             return String(custom || sel).trim();
         }
         var jilid = (document.getElementById('targetWafaJilid') || {}).value || 'Wafa 1';
+        var inputMode = (typeof getWafaInputModeClient === 'function') ? getWafaInputModeClient(jilid) : 'halaman';
+        if (inputMode === 'ayat') {
+            syncTargetWafaAlQuranToHidden();
+        }
         var hal = String((document.getElementById('targetWafaHalaman') || {}).value || '').trim();
         if (!hal) return jilid;
+        if (inputMode === 'ayat' || inputMode === 'materi') return jilid + ' ' + hal;
         return jilid + ' Hal ' + hal;
+    }
+
+    function syncTargetWafaModeUI(rawValOverride) {
+        var selJ = document.getElementById('targetWafaJilid');
+        var jilid = selJ ? selJ.value : 'Wafa 1';
+        var inputMode = (typeof getWafaInputModeClient === 'function') ? getWafaInputModeClient(jilid) : 'halaman';
+        var wrapText = document.getElementById('wrapTargetWafaText');
+        var wrapAq = document.getElementById('wrapTargetWafaAlQuran');
+        var lbl = document.getElementById('lblTargetWafaHalaman');
+        var inHal = document.getElementById('targetWafaHalaman');
+        var btnDrill = document.getElementById('btnTargetWafaDrill');
+        var selS = document.getElementById('targetWafaSurah');
+        var inpA = document.getElementById('targetWafaAyat');
+        var currentVal = (rawValOverride !== undefined) ? String(rawValOverride || '') : (inHal ? inHal.value : '');
+
+        if (inputMode === 'ayat') {
+            if (wrapText) wrapText.classList.add('hidden');
+            if (wrapAq) wrapAq.classList.remove('hidden');
+            var parsed = (typeof parseAlQuranAyatValue === 'function') ? parseAlQuranAyatValue(currentVal) : { surah: '', ayat: '' };
+            if (selS && typeof getCachedAll114SurahOptionsHtml === 'function') {
+                selS.innerHTML = getCachedAll114SurahOptionsHtml(parsed.surah || '');
+                if (parsed.surah) selS.value = parsed.surah;
+            }
+            if (inpA) inpA.value = parsed.ayat || '';
+            if (inHal) inHal.value = (typeof composeAlQuranAyatValue === 'function') ? composeAlQuranAyatValue(parsed.surah, parsed.ayat) : currentVal;
+        } else {
+            if (wrapText) wrapText.classList.remove('hidden');
+            if (wrapAq) wrapAq.classList.add('hidden');
+            if (inHal) {
+                if (inputMode === 'materi') {
+                    if (lbl) lbl.textContent = 'Materi Target:';
+                    inHal.placeholder = 'Contoh: BAB 1 Ghunnah';
+                    inHal.setAttribute('inputmode', 'text');
+                    inHal.classList.remove('tabular-nums');
+                    inHal.setAttribute('list', /gh[ao]rib/i.test(jilid) ? 'datalistMateriGharib' : 'datalistMateriTajwid');
+                    if (btnDrill) btnDrill.classList.add('hidden');
+                } else {
+                    if (lbl) lbl.textContent = 'Halaman Target:';
+                    inHal.placeholder = 'misal: 39';
+                    inHal.setAttribute('inputmode', 'numeric');
+                    inHal.classList.add('tabular-nums');
+                    inHal.removeAttribute('list');
+                    if (btnDrill) btnDrill.classList.remove('hidden');
+                }
+                if (rawValOverride !== undefined) inHal.value = currentVal;
+            }
+        }
+        updateTargetWafaPreview();
+    }
+
+    function syncTargetWafaAlQuranToHidden() {
+        var selS = document.getElementById('targetWafaSurah');
+        var inpA = document.getElementById('targetWafaAyat');
+        var inHal = document.getElementById('targetWafaHalaman');
+        if (!inHal) return;
+        var surah = selS ? selS.value.trim() : '';
+        var ayat = inpA ? inpA.value.trim() : '';
+        inHal.value = (typeof composeAlQuranAyatValue === 'function') ? composeAlQuranAyatValue(surah, ayat) : (surah + (ayat ? ' Ayat: ' + ayat : ''));
+        var el = document.getElementById('previewTargetWafaResult');
+        if (el) {
+            var jilid = (document.getElementById('targetWafaJilid') || {}).value || "Al-Qur'an";
+            el.textContent = inHal.value ? (jilid + ' ' + inHal.value) : jilid;
+        }
     }
 
     function updateTargetWafaPreview() {
@@ -4560,7 +4669,7 @@
                 selJ.value = jVal;
             }
             var halPart = txt.replace(/^(Wafa\s*[1-5]|Al-?Qur'?an\/Tajwid|Al-?Qur'?an\/Gh[ao]rib|Al-?Qur'?an|Tajwid|Gh[ao]rib|Jilid\s*[1-5])/i, '').replace(/^\s*hal(?:aman)?\.?\s*/i, '').trim();
-            if (inH) inH.value = halPart;
+            syncTargetWafaModeUI(halPart);
         }
         updateTargetWafaPreview();
     }

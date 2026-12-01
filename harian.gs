@@ -192,16 +192,22 @@ function parseAyatEndNumberHarian(str) {
 
 function getSurahOrderIndexHarian(surahName, daftarSurah) {
   if (!surahName) return -1;
-  var targetClean = String(surahName).toLowerCase().replace(/['"`]/g, '').replace(/[^a-z0-9]/g, '');
+  var targetClean = (typeof normalizeSurahKeyBackend === 'function')
+    ? normalizeSurahKeyBackend(surahName)
+    : String(surahName).toLowerCase().replace(/['"`]/g, '').replace(/[^a-z0-9]/g, '');
   if (!targetClean) return -1;
 
   for (var i = 0; i < daftarSurah.length; i++) {
-    var c = String(daftarSurah[i]).toLowerCase().replace(/['"`]/g, '').replace(/[^a-z0-9]/g, '');
+    var c = (typeof normalizeSurahKeyBackend === 'function')
+      ? normalizeSurahKeyBackend(daftarSurah[i])
+      : String(daftarSurah[i]).toLowerCase().replace(/['"`]/g, '').replace(/[^a-z0-9]/g, '');
     if (c === targetClean) return i;
   }
 
   for (var j = 0; j < daftarSurah.length; j++) {
-    var c2 = String(daftarSurah[j]).toLowerCase().replace(/['"`]/g, '').replace(/[^a-z0-9]/g, '');
+    var c2 = (typeof normalizeSurahKeyBackend === 'function')
+      ? normalizeSurahKeyBackend(daftarSurah[j])
+      : String(daftarSurah[j]).toLowerCase().replace(/['"`]/g, '').replace(/[^a-z0-9]/g, '');
     if (c2 && (c2.indexOf(targetClean) !== -1 || targetClean.indexOf(c2) !== -1)) return j;
   }
 
@@ -273,13 +279,13 @@ function getDailyDashboardData(idGuru, idKelas, authToken) {
       }
     }
 
-    var daftarSurah = [
-      'Al-Fatihah', 'An-Nas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Lahab', 'An-Nasr',
+    var daftarSurah = (typeof getDaftarSurah === 'function') ? getDaftarSurah() : [
+      'Al-Fatihah', 'An-Naas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Lahab', 'An-Nashr',
       'Al-Kafirun', 'Al-Kautsar', 'Al-Ma\'un', 'Quraisy', 'Al-Fil', 'Al-Humazah',
-      'Al-\'Asr', 'At-Takatsur', 'Al-Qari\'ah', 'Al-\'Adiyat', 'Az-Zalzalah',
-      'Al-Bayyinah', 'Al-Qadr', 'Al-\'Alaq', 'At-Tin', 'Asy-Syarh', 'Ad-Duha',
+      'Al-\'Ashr', 'At-Takatsur', 'Al-Qari\'ah', 'Al-\'Adiyat', 'Az-Zalzalah',
+      'Al-Bayyinah', 'Al-Qadr', 'Al-\'Alaq', 'At-Tin', 'Al-Insyirah', 'Adh-Dhuha',
       'Al-Lail', 'Asy-Syams', 'Al-Balad', 'Al-Fajr', 'Al-Ghasyiyah', 'Al-A\'la',
-      'At-Tariq', 'Al-Buruj', 'Al-Insyiqaq', 'Al-Muthaffifin', 'Al-Infithar',
+      'Ath-Thariq', 'Al-Buruj', 'Al-Insyiqaq', 'Al-Muthaffifin', 'Al-Infithar',
       'At-Takwir', '\'Abasa', 'An-Nazi\'at', 'An-Naba\''
     ];
 
@@ -448,10 +454,14 @@ function getDailyDashboardData(idGuru, idKelas, authToken) {
       var wHalNum = parseAyatEndNumberHarian(cap.wafaHalaman);
       var isWafaDrill = /\bdrill\b/i.test(String(cap.wafaHalaman || '')) || /\bdrill\b/i.test(String(cap.wafaCatatan || ''));
       var drillBonus = isWafaDrill ? 500 : 0;
-      var wScore = (wafaLevelWeights[wJilidClean] || 1000) + drillBonus + wHalNum;
+      var wMode = (typeof getWafaInputModeBackend === 'function') ? getWafaInputModeBackend(cap.wafaJilid) : 'halaman';
+      var surah114Bonus = (wMode === 'ayat' && typeof getSurahIndex114Backend === 'function')
+        ? (getSurahIndex114Backend(cap.wafaHalaman) * 1000)
+        : 0;
+      var wScore = (wafaLevelWeights[wJilidClean] || 1000) + drillBonus + (wMode === 'ayat' ? (surah114Bonus + Math.min(999, wHalNum)) : wHalNum);
 
-      var wHalDisplay = cap.wafaHalaman || '1';
-      if (isWafaDrill && !/drill/i.test(wHalDisplay)) {
+      var wHalDisplay = cap.wafaHalaman || (wMode === 'halaman' ? '1' : '');
+      if (wMode === 'halaman' && isWafaDrill && !/drill/i.test(wHalDisplay)) {
         wHalDisplay += ' (Drill)';
       }
 
@@ -460,21 +470,33 @@ function getDailyDashboardData(idGuru, idKelas, authToken) {
         nama: s.nama,
         kelas: s.kelas,
         score: wScore,
-        display: (cap.wafaJilid ? cap.wafaJilid + ' Hal. ' + wHalDisplay : 'Wafa 1 Hal. 1')
+        display: (cap.wafaJilid ? ((typeof formatWafaDisplayBackend === 'function') ? formatWafaDisplayBackend(cap.wafaJilid, wHalDisplay) : (cap.wafaJilid + ' Hal. ' + wHalDisplay)) : 'Wafa 1 Hal. 1')
       });
 
       var tSurahClean = String(cap.tahfidzSurah || '').trim();
       var tAyatNum = parseAyatEndNumberHarian(cap.tahfidzAyat);
-      var surahOrder = getSurahOrderIndexHarian(tSurahClean, daftarSurah);
-
-      var tJuzClean = String(cap.tahfidzJuz || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      var juzBonus = 0;
-      if (tJuzClean.indexOf('29') !== -1) juzBonus = 50000;
-      else if (tJuzClean.indexOf('28') !== -1) juzBonus = 100000;
+      var juzOrderList = (typeof MASTER_QURAN_JUZ_ORDER !== 'undefined') ? MASTER_QURAN_JUZ_ORDER : ['Juz 30', 'Juz 29', 'Juz 28', 'Juz 27', 'Juz 26'];
+      var juzMapRef = (typeof MASTER_QURAN_30_JUZ_MAP !== 'undefined') ? MASTER_QURAN_30_JUZ_MAP : { 'Juz 30': daftarSurah };
+      var resolvedJuz = String(cap.tahfidzJuz || '').trim();
+      if (!resolvedJuz && tSurahClean && tSurahClean !== '-' && typeof findJuzForSurahBackend === 'function') {
+        resolvedJuz = findJuzForSurahBackend(tSurahClean);
+      }
+      var juzMatch = resolvedJuz.match(/\d+/);
+      var juzRankIdx = -1;
+      if (juzMatch) {
+        var jKey = 'Juz ' + parseInt(juzMatch[0], 10);
+        juzRankIdx = juzOrderList.indexOf(jKey);
+      }
+      if (juzRankIdx === -1) juzRankIdx = 0;
+      var juzList = juzMapRef[juzOrderList[juzRankIdx]] || daftarSurah;
+      var surahOrder = getSurahOrderIndexHarian(tSurahClean, juzList);
+      if (surahOrder === -1) {
+        surahOrder = getSurahOrderIndexHarian(tSurahClean, daftarSurah);
+      }
 
       var tScore = 0;
       if (tSurahClean && tSurahClean !== '-') {
-        tScore = ((surahOrder === -1 ? 0 : surahOrder + 1) * 1000) + tAyatNum + juzBonus;
+        tScore = (juzRankIdx * 100000) + ((surahOrder === -1 ? 0 : surahOrder + 1) * 1000) + Math.min(999, tAyatNum);
       }
 
       tahfidzRanking.push({
@@ -939,7 +961,7 @@ function getJurnalPagination(page, limit, filterKelas, filterTanggal, idGuru, fi
           kelas: formatClassDisplayName(row[colKelas] || '-'),
           jam: row[colJam] || '-',
           murajaah: row[colMurajaah] || '-',
-          wafa: wJ ? (wJ + (wH ? ' Hal. ' + wH : '')) : '-',
+          wafa: (typeof formatWafaDisplayBackend === 'function') ? formatWafaDisplayBackend(wJ, wH) : (wJ ? (wJ + (wH ? ' Hal. ' + wH : '')) : '-'),
           wafaJilid: wJ,
           wafaHalaman: wH,
           tahfidz: tS ? ((tJ ? tJ + ' - ' : '') + tS + (tA ? ' (' + tA + ')' : '')) : '-',

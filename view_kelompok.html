@@ -414,31 +414,16 @@
     var simulatedAutoGroupAssignments = [];
     var simulatedAutoGroupGroups = [];
 
-    // Kamus Lengkap Surah per Juz (Juz 30, 29, 28, 27, 26)
-    var KELOMPOK_SURAH_JUZ_MAP = {
+    // Kamus Lengkap Surah per 30 Juz (Single Source of Truth dari js_core.html)
+    var KELOMPOK_SURAH_JUZ_MAP = (typeof MASTER_QURAN_30_JUZ_MAP !== 'undefined') ? MASTER_QURAN_30_JUZ_MAP : {
         'Juz 30': [
-            'An-Naba\'', 'An-Nazi\'at', '\'Abasa', 'At-Takwir', 'Al-Infithar',
-            'Al-Muthaffifin', 'Al-Insyiqaq', 'Al-Buruj', 'At-Tariq', 'Al-A\'la',
-            'Al-Ghasyiyah', 'Al-Fajr', 'Al-Balad', 'Asy-Syams', 'Al-Lail',
-            'Ad-Duha', 'Asy-Syarh', 'At-Tin', 'Al-\'Alaq', 'Al-Qadr',
-            'Al-Bayyinah', 'Az-Zalzalah', 'Al-\'Adiyat', 'Al-Qari\'ah',
-            'At-Takatsur', 'Al-\'Asr', 'Al-Humazah', 'Al-Fil', 'Quraisy',
-            'Al-Ma\'un', 'Al-Kautsar', 'Al-Kafirun', 'An-Nasr', 'Al-Lahab',
-            'Al-Ikhlas', 'Al-Falaq', 'An-Nas', 'Al-Fatihah'
-        ],
-        'Juz 29': [
-            'Al-Mulk', 'Al-Qalam', 'Al-Haqqah', 'Al-Ma\'arij', 'Nuh',
-            'Al-Jinn', 'Al-Muzzammil', 'Al-Muddassir', 'Al-Qiyamah', 'Al-Insan', 'Al-Mursalat'
-        ],
-        'Juz 28': [
-            'Al-Mujadilah', 'Al-Hasyr', 'Al-Mumtahanah', 'Asy-Saff', 'Al-Jumu\'ah',
-            'Al-Munafiqun', 'At-Taghabun', 'At-Talaq', 'At-Tahrim'
-        ],
-        'Juz 27': [
-            'Adz-Dzariyat (31-60)', 'Ath-Thur', 'An-Najm', 'Al-Qamar', 'Ar-Rahman', 'Al-Waqi\'ah', 'Al-Hadid'
-        ],
-        'Juz 26': [
-            'Al-Ahqaf', 'Muhammad', 'Al-Fath', 'Al-Hujurat', 'Qaf', 'Adz-Dzariyat (1-30)'
+            'Al-Fatihah', 'An-Naas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Lahab', 'An-Nashr',
+            'Al-Kafirun', 'Al-Kautsar', 'Al-Ma\'un', 'Quraisy', 'Al-Fil', 'Al-Humazah',
+            'Al-\'Ashr', 'At-Takatsur', 'Al-Qari\'ah', 'Al-\'Adiyat', 'Az-Zalzalah',
+            'Al-Bayyinah', 'Al-Qadr', 'Al-\'Alaq', 'At-Tin', 'Al-Insyirah', 'Adh-Dhuha',
+            'Al-Lail', 'Asy-Syams', 'Al-Balad', 'Al-Fajr', 'Al-Ghasyiyah', 'Al-A\'la',
+            'Ath-Thariq', 'Al-Buruj', 'Al-Insyiqaq', 'Al-Muthaffifin', 'Al-Infithar',
+            'At-Takwir', '\'Abasa', 'An-Nazi\'at', 'An-Naba\''
         ]
     };
 
@@ -601,15 +586,17 @@
         var countEl = document.getElementById('kelompokSurahPopoverCount');
         if (!listCont) return;
 
+        var mapRef = (typeof MASTER_QURAN_30_JUZ_MAP !== 'undefined') ? MASTER_QURAN_30_JUZ_MAP : KELOMPOK_SURAH_JUZ_MAP;
+        var allOrder = (typeof MASTER_QURAN_JUZ_ORDER !== 'undefined') ? MASTER_QURAN_JUZ_ORDER : ['Juz 30', 'Juz 29', 'Juz 28', 'Juz 27', 'Juz 26'];
         var juzVal = selJuz ? selJuz.value : 'Semua';
-        var juzKeys = (juzVal && juzVal !== 'Semua' && KELOMPOK_SURAH_JUZ_MAP[juzVal])
+        var juzKeys = (juzVal && juzVal !== 'Semua' && mapRef[juzVal])
             ? [juzVal]
-            : ['Juz 30', 'Juz 29', 'Juz 28', 'Juz 27', 'Juz 26'];
+            : allOrder;
 
         var html = '';
         var totalSurahs = 0;
         juzKeys.forEach(function (jk) {
-            var sList = KELOMPOK_SURAH_JUZ_MAP[jk] || [];
+            var sList = mapRef[jk] || [];
             if (juzKeys.length > 1) {
                 html += '<div class="px-2 pt-1.5 pb-0.5 text-[10px] font-black text-emerald-700 uppercase tracking-wider bg-emerald-50/40 rounded">' + escapeHtmlKelompokOpt(jk) + '</div>';
             }
@@ -901,7 +888,7 @@
             var safeGuru = String(s.namaGuru || s.idGuru || '').replace(/'/g, "\\'");
             var safeKelas = String(s.idKelas || s.namaKelas || '').replace(/'/g, "\\'");
 
-            var wafaText = (s.wafaJilid || '-') + (s.wafaHalaman ? ' (Hal ' + s.wafaHalaman + ')' : '');
+            var wafaText = (s.wafaJilid || '-') + (s.wafaHalaman ? (' (' + ((typeof formatWafaCapaianShortDisplay === 'function') ? formatWafaCapaianShortDisplay(s.wafaJilid, s.wafaHalaman) : ('Hal ' + s.wafaHalaman)) + ')') : '');
             var tahfidzText = (s.tahfidzSurah || '-') + (s.tahfidzAyat ? ' (Ayat ' + s.tahfidzAyat + ')' : '');
 
             html += '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row p-3 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b">' +
@@ -1222,25 +1209,44 @@
         else if (j.indexOf('tajwid') !== -1) rank = 7;
         else if (j.indexOf('ghorib') !== -1 || j.indexOf('gharib') !== -1) rank = 8;
         else if (j.indexOf('qur') !== -1) rank = 6;
+        if (rank === 6 && typeof MASTER_QURAN_114_SURAH !== 'undefined' && typeof parseAlQuranAyatValue === 'function' && typeof normalizeSurahKeyClient === 'function') {
+            var parsedAq = parseAlQuranAyatValue(halStr);
+            var keyAq = normalizeSurahKeyClient(parsedAq.surah);
+            var sIdx114 = 0;
+            for (var q = 0; q < MASTER_QURAN_114_SURAH.length; q++) {
+                if (normalizeSurahKeyClient(MASTER_QURAN_114_SURAH[q]) === keyAq) {
+                    sIdx114 = q + 1;
+                    break;
+                }
+            }
+            var ayatAq = parseInt(parsedAq.ayat, 10) || parseInt(halStr, 10) || 1;
+            return (rank * 1000000) + (sIdx114 * 1000) + Math.min(999, ayatAq);
+        }
         var hal = parseInt(halStr, 10) || 1;
-        return (rank * 1000) + Math.min(999, hal);
+        return (rank * 1000000) + Math.min(999999, hal);
     }
 
-    // Perhitungan Skor Baku Tahfidz (Juz 30 -> 26 & Urutan Surah)
+    // Perhitungan Skor Baku Tahfidz (Seluruh 30 Juz & Urutan Surah)
     function calcTahfidzScore(juzStr, surahStr, ayatStr) {
-        var j = String(juzStr || '').toLowerCase().trim();
-        var juzWeight = 10000;
-        if (j.indexOf('30') !== -1) juzWeight = 10000;
-        else if (j.indexOf('29') !== -1) juzWeight = 20000;
-        else if (j.indexOf('28') !== -1) juzWeight = 30000;
-        else if (j.indexOf('27') !== -1) juzWeight = 40000;
-        else if (j.indexOf('26') !== -1) juzWeight = 50000;
+        var orderArr = (typeof MASTER_QURAN_JUZ_ORDER !== 'undefined') ? MASTER_QURAN_JUZ_ORDER : ['Juz 30', 'Juz 29', 'Juz 28', 'Juz 27', 'Juz 26'];
+        var mapRef = (typeof MASTER_QURAN_30_JUZ_MAP !== 'undefined') ? MASTER_QURAN_30_JUZ_MAP : KELOMPOK_SURAH_JUZ_MAP;
+        var resolvedJuz = String(juzStr || '').trim();
+        if (!resolvedJuz && surahStr && typeof findJuzForSurahMaster === 'function') {
+            resolvedJuz = findJuzForSurahMaster(surahStr);
+        }
+        var jMatch = resolvedJuz.match(/\d+/);
+        var juzRankIdx = jMatch ? orderArr.indexOf('Juz ' + parseInt(jMatch[0], 10)) : -1;
+        if (juzRankIdx === -1) juzRankIdx = 0;
+        var juzWeight = (juzRankIdx + 1) * 10000;
 
-        var cleanS = String(surahStr || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        var cleanS = (typeof normalizeSurahKeyClient === 'function')
+            ? normalizeSurahKeyClient(surahStr)
+            : String(surahStr || '').toLowerCase().replace(/[^a-z0-9]/g, '');
         var sIdx = 0;
-        var list = KELOMPOK_SURAH_JUZ_MAP[juzStr] || KELOMPOK_SURAH_JUZ_MAP['Juz 30'] || [];
+        var list = mapRef[orderArr[juzRankIdx]] || mapRef['Juz 30'] || [];
         for (var i = 0; i < list.length; i++) {
-            if (list[i].toLowerCase().replace(/[^a-z0-9]/g, '') === cleanS) {
+            var k = (typeof normalizeSurahKeyClient === 'function') ? normalizeSurahKeyClient(list[i]) : list[i].toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (k === cleanS) {
                 sIdx = i;
                 break;
             }
@@ -1369,7 +1375,13 @@
 
             var rentangText = '-';
             if (sList.length > 0) {
-                var wafaRange = (firstS.wafaJilid || 'Wafa 1') + ' (Hal ' + (firstS.wafaHalaman || '1') + ') &mdash; ' + (lastS.wafaJilid || 'Wafa 1') + ' (Hal ' + (lastS.wafaHalaman || '1') + ')';
+                var fmtW = function (st) {
+                    var j = st.wafaJilid || 'Wafa 1';
+                    var h = st.wafaHalaman || '1';
+                    var d = (typeof formatWafaCapaianShortDisplay === 'function') ? formatWafaCapaianShortDisplay(j, h) : ('Hal ' + h);
+                    return j + ' (' + d + ')';
+                };
+                var wafaRange = fmtW(firstS) + ' &mdash; ' + fmtW(lastS);
                 var tahfidzRange = (firstS.tahfidzSurah || 'Surah') + ' &mdash; ' + (lastS.tahfidzSurah || 'Surah');
                 if (criterion === 'tahfidz') {
                     rentangText = tahfidzRange + ' &bull; ' + wafaRange;
@@ -1397,7 +1409,7 @@
                 studentsHtml = '<div class="text-center py-5 text-gray-400 text-xs italic">Kelompok ini kosong. Pindahkan siswa ke sini.</div>';
             } else {
                 studentsHtml = sList.map(function (s, sIdx) {
-                    var wText = (s.wafaJilid || 'Wafa 1') + (s.wafaHalaman ? ' (Hal ' + s.wafaHalaman + ')' : '');
+                    var wText = (s.wafaJilid || 'Wafa 1') + (s.wafaHalaman ? (' (' + ((typeof formatWafaCapaianShortDisplay === 'function') ? formatWafaCapaianShortDisplay(s.wafaJilid || 'Wafa 1', s.wafaHalaman) : ('Hal ' + s.wafaHalaman)) + ')') : '');
                     var tText = (s.tahfidzSurah && s.tahfidzSurah !== '-') ? (s.tahfidzSurah + (s.tahfidzAyat ? ' ' + s.tahfidzAyat : '')) : 'Tahfidz -';
 
                     var wBadge = '<span class="text-teal-800 bg-teal-50 border border-teal-200/80 text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 shadow-2xs">' + wText + '</span>';

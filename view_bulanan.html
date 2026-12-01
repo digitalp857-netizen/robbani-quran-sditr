@@ -33,7 +33,7 @@
 
         <!-- Grid Filter Utama: Default di HP TERTUTUP (hidden), di Tablet & Laptop/PC TETAP TERBUKA PENUH (md:grid) -->
         <div id="gridFilterUtamaBulanan"
-            class="hidden md:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2.5 md:pt-0">
+            class="hidden md:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-2.5 md:pt-0">
             <!-- 1. Filter Semester -->
             <div>
                 <label for="dashFilterSemester"
@@ -102,6 +102,19 @@
                 <select id="dashFilterGuru" onchange="onDashFilterGuruChange()"
                     class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-semibold text-gray-700 cursor-pointer transition">
                     <option value="Semua">-- Semua Pengajar --</option>
+                </select>
+            </div>
+
+            <!-- 5. Mode Tampilan Rekapitulasi -->
+            <div class="sm:col-span-2 lg:col-span-1">
+                <label for="dashFilterModeRekap"
+                    class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
+                    <i class="fa-solid fa-table-columns text-robbaniGreenDark mr-1"></i>Mode Rekapitulasi:
+                </label>
+                <select id="dashFilterModeRekap" onchange="onDashModeRekapChange()"
+                    class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-bold text-gray-800 cursor-pointer transition">
+                    <option value="standar">Per Kelas / Pengajar (Ringkas)</option>
+                    <option value="jenjang_kelompok">Per Jenjang &amp; Kelompok Guru</option>
                 </select>
             </div>
         </div>
@@ -343,7 +356,7 @@
                         <h3 class="font-extrabold text-xs sm:text-sm text-gray-800 tracking-tight truncate">Distribusi
                             Tingkatan Tahfidz</h3>
                         <p class="text-[10px] sm:text-[11px] text-gray-400 font-normal truncate">Sebaran siswa per
-                            kelompok hafalan (Juz 30, 29, 28)</p>
+                            kelompok hafalan (Juz 30 s.d. Juz 1, dinamis)</p>
                     </div>
                 </div>
                 <span id="tahfidzDistribusiCountBadge"
@@ -445,7 +458,7 @@
                     Program Wafa
                 </span>
             </div>
-            <div class="overflow-x-auto sm:overflow-visible">
+            <div id="wrapTableRekapWafa" class="overflow-x-auto sm:overflow-visible">
                 <table class="w-full text-left text-xs border-collapse block sm:table">
                     <thead id="theadRekapWafa"
                         class="hidden sm:table-header-group bg-gray-50 border-b text-gray-500 font-bold uppercase tracking-wider text-[10px]">
@@ -466,6 +479,7 @@
                         </tr>
                     </tbody>
                 </table>
+                <div id="mobileRekapJenjangWafa" class="hidden sm:hidden p-2.5 space-y-2.5"></div>
             </div>
         </div>
 
@@ -482,7 +496,7 @@
                     Program Tahfidz
                 </span>
             </div>
-            <div class="overflow-x-auto sm:overflow-visible">
+            <div id="wrapTableRekapTahfidz" class="overflow-x-auto sm:overflow-visible">
                 <table class="w-full text-left text-xs border-collapse block sm:table">
                     <thead id="theadRekapTahfidz"
                         class="hidden sm:table-header-group bg-gray-50 border-b text-gray-500 font-bold uppercase tracking-wider text-[10px]">
@@ -503,6 +517,7 @@
                         </tr>
                     </tbody>
                 </table>
+                <div id="mobileRekapJenjangTahfidz" class="hidden sm:hidden p-2.5 space-y-2.5"></div>
             </div>
         </div>
     </div>
@@ -569,20 +584,18 @@
             </div>
         </div>
 
-        <!-- Bilah Tarik Capaian Harian ke Bulanan -->
+        <!-- Bilah Tarik Capaian Terakhir ke Bulanan -->
         <div
             class="bg-gray-50 border border-gray-200/80 rounded-xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
             <div class="flex items-center gap-2">
                 <i class="fa-solid fa-cloud-arrow-down text-robbaniBlue"></i>
                 <div>
-                    <span class="text-xs font-bold text-gray-800 block">Tarik Data dari Catatan Capaian Harian</span>
-                    <span class="text-[10px] text-gray-500 font-medium">Otomatis mengisi posisi siswa berdasarkan
-                        tanggal setoran harian</span>
+                    <span class="text-xs font-bold text-gray-800 block">Tarik Capaian Terakhir</span>
+                    <span class="text-[10px] text-gray-500 font-medium">Otomatis mengambil inputan capaian paling terakhir
+                        masing-masing siswa (tetap terbaca meski siswa tidak masuk di hari terakhir)</span>
                 </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-                <input type="date" id="inputTanggalTarikHarian"
-                    class="border border-gray-200 rounded-lg px-2.5 py-1 text-xs bg-white font-bold text-gray-800 outline-none">
                 <button type="button" id="btnTarikWafaHarian" onclick="tarikCapaianWafa()"
                     class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition active:scale-95 shadow-2xs cursor-pointer flex items-center gap-1">
                     <i class="fa-solid fa-arrow-down"></i> <span>Tarik WAFA</span>
@@ -606,8 +619,8 @@
                         title="Tambah atau hapus kata Drill">+
                         Drill</button>
                 </span>
-                <div class="grid grid-cols-3 gap-2">
-                    <select id="quickWafaJilid"
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <select id="quickWafaJilid" onchange="syncQuickWafaModeUI()"
                         class="border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">
                         <option value="Wafa 1">Wafa 1</option>
                         <option value="Wafa 2">Wafa 2</option>
@@ -621,6 +634,15 @@
                     <input type="text" id="quickWafaHal" inputmode="numeric" oninput="syncQuickDrillButtonState()"
                         placeholder="Halaman..."
                         class="border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium tabular-nums">
+                    <div id="wrapQuickWafaAlQuran" class="hidden grid grid-cols-12 gap-1">
+                        <select id="quickWafaSurah" onchange="syncQuickWafaAlQuranToHidden()"
+                            class="col-span-8 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">
+                            <option value="">-- Surah --</option>
+                        </select>
+                        <input type="text" id="quickWafaAyat" inputmode="numeric" oninput="syncQuickWafaAlQuranToHidden()"
+                            placeholder="Ayat"
+                            class="col-span-4 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium text-center tabular-nums">
+                    </div>
                     <select id="quickWafaStatus" onchange="syncBulananStatusSelectStyle(this)"
                         class="border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-bold text-emerald-700">
                         <option value="Mencapai Target" class="font-bold text-emerald-700"
@@ -658,7 +680,7 @@
                         <option value="Juz 27">Juz 27</option>
                         <option value="Juz 26">Juz 26</option>
                     </select>
-                    <select id="quickTahfidzSurah" onchange="onQuickTahfidzSurahChange()"
+                    <select id="quickTahfidzSurah" onchange="onQuickBulananTahfidzSurahChange()"
                         class="border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">
                         <option value="An-Naba'">An-Naba'</option>
                         <option value="An-Nazi'at">An-Nazi'at</option>
@@ -1162,11 +1184,11 @@
                         <input type="hidden" id="targetWafaModeInput" value="halaman">
                     </div>
 
-                    <!-- Panel Mode 1: Jilid + Halaman + Drill -->
-                    <div id="panelTargetWafaHalaman" class="grid grid-cols-2 gap-2.5">
+                    <!-- Panel Mode 1: Jilid + Halaman / Surah+Ayat / Materi -->
+                    <div id="panelTargetWafaHalaman" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
                             <label class="block text-[10px] font-bold text-gray-600 mb-1">Pilih Jilid / Level:</label>
-                            <select id="targetWafaJilid" onchange="updateTargetWafaPreview()"
+                            <select id="targetWafaJilid" onchange="syncTargetWafaModeUI()"
                                 class="w-full border border-gray-200 rounded-xl px-2.5 py-2 text-xs bg-white font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniGreen">
                                 <option value="Wafa 1">Wafa 1</option>
                                 <option value="Wafa 2">Wafa 2</option>
@@ -1178,8 +1200,8 @@
                                 <option value="Al-Qur'an/Gharib">Al-Qur'an/Gharib</option>
                             </select>
                         </div>
-                        <div>
-                            <label class="block text-[10px] font-bold text-gray-600 mb-1">Halaman Target:</label>
+                        <div id="wrapTargetWafaText">
+                            <label id="lblTargetWafaHalaman" class="block text-[10px] font-bold text-gray-600 mb-1">Halaman Target:</label>
                             <div class="flex items-center gap-1.5">
                                 <input type="text" id="targetWafaHalaman" inputmode="numeric"
                                     oninput="updateTargetWafaPreview()" placeholder="misal: 39"
@@ -1188,6 +1210,21 @@
                                     class="shrink-0 px-2.5 py-2 rounded-xl text-[10px] font-extrabold bg-white text-green-800 border border-green-300 hover:bg-green-100 transition cursor-pointer shadow-2xs">
                                     + Drill
                                 </button>
+                            </div>
+                        </div>
+                        <div id="wrapTargetWafaAlQuran" class="hidden sm:col-span-2 grid grid-cols-1 sm:grid-cols-12 gap-2">
+                            <div class="sm:col-span-8">
+                                <label class="block text-[10px] font-bold text-gray-600 mb-1">Pilih Surah Target (Al-Qur'an):</label>
+                                <select id="targetWafaSurah" onchange="syncTargetWafaAlQuranToHidden()"
+                                    class="w-full border border-gray-200 rounded-xl px-2.5 py-2 text-xs bg-white font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniGreen">
+                                    <option value="">-- Pilih Surah --</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label class="block text-[10px] font-bold text-gray-600 mb-1">Ayat Target:</label>
+                                <input type="text" id="targetWafaAyat" inputmode="numeric" oninput="syncTargetWafaAlQuranToHidden()"
+                                    placeholder="misal: 150"
+                                    class="w-full border border-gray-200 rounded-xl px-2.5 py-2 text-xs bg-white font-bold text-center text-gray-800 tabular-nums outline-none focus:ring-2 focus:ring-robbaniGreen">
                             </div>
                         </div>
                     </div>

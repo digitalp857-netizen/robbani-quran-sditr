@@ -204,7 +204,7 @@ function getLastCapaianBySiswa(idSiswa, authToken) {
       var wJilid = String(row[3] || '').trim();
       var wHal = String(row[4] || '').trim();
       if (combinedLast.wafa === '-' && wJilid && wJilid !== '-') {
-        combinedLast.wafa = wJilid + (wHal ? ' Hal. ' + wHal : '');
+        combinedLast.wafa = (typeof formatWafaDisplayBackend === 'function') ? formatWafaDisplayBackend(wJilid, wHal) : (wJilid + (wHal ? ' Hal. ' + wHal : ''));
         combinedLast.wafaJilid = wJilid;
         combinedLast.wafaHalaman = wHal;
         combinedLast.nilaiWafa = row[9] || 'B';
@@ -359,7 +359,7 @@ function getCapaianPagination(page, limit, filterKelas, filterNama, filterTangga
           idSiswa: sId,
           namaSiswa: sObj.nama,
           kelas: formatClassDisplayName(sObj.kelas),
-          wafa: hasWafa ? (wJilid + (wHal ? ' Hal. ' + wHal : '')) : '-',
+          wafa: hasWafa ? ((typeof formatWafaDisplayBackend === 'function') ? formatWafaDisplayBackend(wJilid, wHal) : (wJilid + (wHal ? ' Hal. ' + wHal : ''))) : '-',
           wafaJilid: hasWafa ? wJilid : '',
           wafaHalaman: hasWafa ? wHal : '',
           nilaiWafa: hasWafa ? (row[9] || 'B') : '-',

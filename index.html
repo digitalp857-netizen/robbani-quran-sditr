@@ -31,9 +31,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title><?= _bPageTitle ?></title>
 
-    <!-- Google Fonts: Plus Jakarta Sans -->
+    <!-- Google Fonts: Plus Jakarta Sans & Preconnect CDN -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
 
@@ -62,8 +64,8 @@
         }
     </script>
 
-    <!-- Library Chart.js CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Library Chart.js CDN (Deferred agar pembukaan halaman login tidak terblokir) -->
+    <script id="chartjs-script" defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Library SheetJS (XLSX) CDN untuk Export & Impor Excel Resmi (.xlsx) (Deferred Loading) -->
     <script id="sheetjs-script" defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>

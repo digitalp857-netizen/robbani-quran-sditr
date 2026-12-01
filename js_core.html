@@ -156,6 +156,9 @@
             var cs = window.getComputedStyle(probe);
             var ok = (cs.paddingTop === '12px' && parseFloat(cs.borderTopLeftRadius) > 0);
             document.body.removeChild(probe);
+            if (ok && document.documentElement) {
+                document.documentElement.setAttribute('data-tw-ready', '1');
+            }
             return ok;
         } catch (e) {
             return true;
@@ -174,7 +177,7 @@
     window.addEventListener('load', function () {
         setTimeout(function () {
             dismissAppPreloader(false);
-        }, 200);
+        }, 80);
     });
 
     function dismissAppPreloader(forceNow) {
@@ -182,13 +185,17 @@
         var preloader = document.getElementById('appPreloader');
         if (!preloader) return;
 
-        if (!forceNow && !isTailwindCssReady() && (Date.now() - appBootStartMs < 5500)) {
+        var twOk = isTailwindCssReady();
+        if (!forceNow && !twOk && (Date.now() - appBootStartMs < 5500)) {
             setTimeout(function () {
                 dismissAppPreloader(false);
-            }, 120);
+            }, 60);
             return;
         }
 
+        if (twOk && document.documentElement) {
+            document.documentElement.setAttribute('data-tw-ready', '1');
+        }
         appPreloaderDismissed = true;
         preloader.style.opacity = '0';
         preloader.style.pointerEvents = 'none';
@@ -196,8 +203,32 @@
             if (preloader && preloader.parentNode) {
                 preloader.parentNode.removeChild(preloader);
             }
-        }, 450);
+        }, 400);
     }
+
+    window.ensureChartJsLoaded = function (callback) {
+        if (typeof Chart !== 'undefined') {
+            if (typeof callback === 'function') callback();
+            return;
+        }
+        var scriptEl = document.getElementById('chartjs-script');
+        if (scriptEl) {
+            var called = false;
+            var runCb = function () {
+                if (called) return;
+                called = true;
+                if (typeof Chart !== 'undefined' && typeof callback === 'function') {
+                    callback();
+                }
+            };
+            scriptEl.addEventListener('load', runCb);
+            setTimeout(function () {
+                if (typeof Chart !== 'undefined') runCb();
+            }, 400);
+            return;
+        }
+        if (typeof callback === 'function') callback();
+    };
 
     // Listener sinkronisasi layout saat ukuran jendela berubah
     window.addEventListener('resize', function () {
@@ -404,7 +435,358 @@
         }
     }
 
+    // ============================================================================
+    // SINGLE SOURCE OF TRUTH: 30 JUZ, 114 SURAH, MAX AYAT & SMART WAFA HELPERS
+    // ============================================================================
+    var MASTER_QURAN_JUZ_ORDER = [
+        'Juz 30', 'Juz 29', 'Juz 28', 'Juz 27', 'Juz 26',
+        'Juz 1', 'Juz 2', 'Juz 3', 'Juz 4', 'Juz 5',
+        'Juz 6', 'Juz 7', 'Juz 8', 'Juz 9', 'Juz 10',
+        'Juz 11', 'Juz 12', 'Juz 13', 'Juz 14', 'Juz 15',
+        'Juz 16', 'Juz 17', 'Juz 18', 'Juz 19', 'Juz 20',
+        'Juz 21', 'Juz 22', 'Juz 23', 'Juz 24', 'Juz 25'
+    ];
+
+    var MASTER_QURAN_30_JUZ_MAP = {
+        'Juz 30': [
+            'Al-Fatihah', 'An-Naas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Lahab', 'An-Nashr',
+            'Al-Kafirun', 'Al-Kautsar', 'Al-Ma\'un', 'Quraisy', 'Al-Fil', 'Al-Humazah',
+            'Al-\'Ashr', 'At-Takatsur', 'Al-Qari\'ah', 'Al-\'Adiyat', 'Az-Zalzalah',
+            'Al-Bayyinah', 'Al-Qadr', 'Al-\'Alaq', 'At-Tin', 'Al-Insyirah', 'Adh-Dhuha',
+            'Al-Lail', 'Asy-Syams', 'Al-Balad', 'Al-Fajr', 'Al-Ghasyiyah', 'Al-A\'la',
+            'Ath-Thariq', 'Al-Buruj', 'Al-Insyiqaq', 'Al-Muthaffifin', 'Al-Infithar',
+            'At-Takwir', '\'Abasa', 'An-Nazi\'at', 'An-Naba\''
+        ],
+        'Juz 29': [
+            'Al-Mursalat', 'Al-Insan', 'Al-Qiyamah', 'Al-Muddatstsir', 'Al-Muzzammil',
+            'Al-Jinn', 'Nuh', 'Al-Ma\'arij', 'Al-Haqqah', 'Al-Qalam', 'Al-Mulk'
+        ],
+        'Juz 28': [
+            'At-Tahrim', 'Ath-Thalaq', 'At-Taghabun', 'Al-Munafiqun', 'Al-Jumu\'ah',
+            'Ash-Shaff', 'Al-Mumtahanah', 'Al-Hasyr', 'Al-Mujadilah'
+        ],
+        'Juz 27': [
+            'Al-Hadid', 'Al-Waqi\'ah', 'Ar-Rahman', 'Al-Qamar', 'An-Najm', 'Ath-Thur', 'Adz-Dzariyat'
+        ],
+        'Juz 26': [
+            'Adz-Dzariyat', 'Qaf', 'Al-Hujurat', 'Al-Fath', 'Muhammad', 'Al-Ahqaf'
+        ],
+        'Juz 1': ['Al-Fatihah', 'Al-Baqarah'],
+        'Juz 2': ['Al-Baqarah'],
+        'Juz 3': ['Al-Baqarah', 'Ali \'Imran'],
+        'Juz 4': ['Ali \'Imran', 'An-Nisa\''],
+        'Juz 5': ['An-Nisa\''],
+        'Juz 6': ['An-Nisa\'', 'Al-Ma\'idah'],
+        'Juz 7': ['Al-Ma\'idah', 'Al-An\'am'],
+        'Juz 8': ['Al-An\'am', 'Al-A\'raf'],
+        'Juz 9': ['Al-A\'raf', 'Al-Anfal'],
+        'Juz 10': ['Al-Anfal', 'At-Taubah'],
+        'Juz 11': ['At-Taubah', 'Yunus', 'Hud'],
+        'Juz 12': ['Hud', 'Yusuf'],
+        'Juz 13': ['Yusuf', 'Ar-Ra\'d', 'Ibrahim'],
+        'Juz 14': ['Al-Hijr', 'An-Nahl'],
+        'Juz 15': ['Al-Isra\'', 'Al-Kahfi'],
+        'Juz 16': ['Al-Kahfi', 'Maryam', 'Thaha'],
+        'Juz 17': ['Al-Anbiya\'', 'Al-Hajj'],
+        'Juz 18': ['Al-Mu\'minun', 'An-Nur', 'Al-Furqan'],
+        'Juz 19': ['Al-Furqan', 'Asy-Syu\'ara\'', 'An-Naml'],
+        'Juz 20': ['An-Naml', 'Al-Qashash', 'Al-\'Ankabut'],
+        'Juz 21': ['Al-\'Ankabut', 'Ar-Rum', 'Luqman', 'As-Sajdah', 'Al-Ahzab'],
+        'Juz 22': ['Al-Ahzab', 'Saba\'', 'Fathir', 'Yasin'],
+        'Juz 23': ['Yasin', 'Ash-Shaffat', 'Shad', 'Az-Zumar'],
+        'Juz 24': ['Az-Zumar', 'Ghafir', 'Fushshilat'],
+        'Juz 25': ['Fushshilat', 'Asy-Syura', 'Az-Zukhruf', 'Ad-Dukhan', 'Al-Jatsiyah']
+    };
+
+    var MASTER_QURAN_114_SURAH = [
+        'Al-Fatihah', 'Al-Baqarah', 'Ali \'Imran', 'An-Nisa\'', 'Al-Ma\'idah', 'Al-An\'am',
+        'Al-A\'raf', 'Al-Anfal', 'At-Taubah', 'Yunus', 'Hud', 'Yusuf',
+        'Ar-Ra\'d', 'Ibrahim', 'Al-Hijr', 'An-Nahl', 'Al-Isra\'', 'Al-Kahfi',
+        'Maryam', 'Thaha', 'Al-Anbiya\'', 'Al-Hajj', 'Al-Mu\'minun', 'An-Nur',
+        'Al-Furqan', 'Asy-Syu\'ara\'', 'An-Naml', 'Al-Qashash', 'Al-\'Ankabut', 'Ar-Rum',
+        'Luqman', 'As-Sajdah', 'Al-Ahzab', 'Saba\'', 'Fathir', 'Yasin',
+        'Ash-Shaffat', 'Shad', 'Az-Zumar', 'Ghafir', 'Fushshilat', 'Asy-Syura',
+        'Az-Zukhruf', 'Ad-Dukhan', 'Al-Jatsiyah', 'Al-Ahqaf', 'Muhammad', 'Al-Fath',
+        'Al-Hujurat', 'Qaf', 'Adz-Dzariyat', 'Ath-Thur', 'An-Najm', 'Al-Qamar',
+        'Ar-Rahman', 'Al-Waqi\'ah', 'Al-Hadid', 'Al-Mujadilah', 'Al-Hasyr', 'Al-Mumtahanah',
+        'Ash-Shaff', 'Al-Jumu\'ah', 'Al-Munafiqun', 'At-Taghabun', 'Ath-Thalaq', 'At-Tahrim',
+        'Al-Mulk', 'Al-Qalam', 'Al-Haqqah', 'Al-Ma\'arij', 'Nuh', 'Al-Jinn',
+        'Al-Muzzammil', 'Al-Muddatstsir', 'Al-Qiyamah', 'Al-Insan', 'Al-Mursalat', 'An-Naba\'',
+        'An-Nazi\'at', '\'Abasa', 'At-Takwir', 'Al-Infithar', 'Al-Muthaffifin', 'Al-Insyiqaq',
+        'Al-Buruj', 'Ath-Thariq', 'Al-A\'la', 'Al-Ghasyiyah', 'Al-Fajr', 'Al-Balad',
+        'Asy-Syams', 'Al-Lail', 'Adh-Dhuha', 'Al-Insyirah', 'At-Tin', 'Al-\'Alaq',
+        'Al-Qadr', 'Al-Bayyinah', 'Az-Zalzalah', 'Al-\'Adiyat', 'Al-Qari\'ah', 'At-Takatsur',
+        'Al-\'Ashr', 'Al-Humazah', 'Al-Fil', 'Quraisy', 'Al-Ma\'un', 'Al-Kautsar',
+        'Al-Kafirun', 'An-Nashr', 'Al-Lahab', 'Al-Ikhlas', 'Al-Falaq', 'An-Naas'
+    ];
+
+    var MASTER_SURAH_MAX_AYAT = {
+        'alfatihah': 7, 'albaqarah': 286, 'aliimran': 200, 'annisa': 176, 'almaidah': 120, 'alanam': 165,
+        'alaraf': 206, 'alanfal': 75, 'attaubah': 129, 'yunus': 109, 'hud': 123, 'yusuf': 111,
+        'arrad': 43, 'ibrahim': 52, 'alhijr': 99, 'annahl': 128, 'alisra': 111, 'alkahfi': 110,
+        'maryam': 98, 'thaha': 135, 'alanbiya': 112, 'alhajj': 78, 'almuminun': 118, 'annur': 64,
+        'alfurqan': 77, 'asysyuara': 227, 'annaml': 93, 'alqashash': 88, 'alankabut': 69, 'arrum': 60,
+        'luqman': 34, 'assajdah': 30, 'alahzab': 73, 'saba': 54, 'fathir': 45, 'yasin': 83,
+        'ashshaffat': 182, 'shad': 88, 'azzumar': 75, 'ghafir': 85, 'fushshilat': 54, 'asysyura': 53,
+        'azzukhruf': 89, 'addukhan': 59, 'aljatsiyah': 37, 'alahqaf': 35, 'muhammad': 38, 'alfath': 29,
+        'alhujurat': 18, 'qaf': 45, 'adzdzariyat': 60, 'aththur': 49, 'annajm': 62, 'alqamar': 55,
+        'arrahman': 78, 'alwaqiah': 96, 'alhadid': 29, 'almujadilah': 22, 'alhasyr': 24, 'almumtahanah': 13,
+        'ashshaff': 14, 'aljumuah': 11, 'almunafiqun': 11, 'attaghabun': 18, 'aththalaq': 12, 'attahrim': 12,
+        'almulk': 30, 'alqalam': 52, 'alhaqqah': 52, 'almaarij': 44, 'nuh': 28, 'aljinn': 28,
+        'almuzzammil': 20, 'almuddatstsir': 56, 'alqiyamah': 40, 'alinsan': 31, 'almursalat': 50, 'annaba': 40,
+        'annaziat': 46, 'abasa': 42, 'attakwir': 29, 'alinfithar': 19, 'almuthaffifin': 36, 'alinsyiqaq': 25,
+        'alburuj': 22, 'aththariq': 17, 'alala': 19, 'alghasyiyah': 26, 'alfajr': 30, 'albalad': 20,
+        'asysyams': 15, 'allail': 21, 'adhdhuha': 11, 'alinsyirah': 8, 'attin': 8, 'alalaq': 19,
+        'alqadr': 5, 'albayyinah': 8, 'azzalzalah': 8, 'aladiyat': 11, 'alqariah': 11, 'attakatsur': 8,
+        'alashr': 3, 'alhumazah': 9, 'alfil': 5, 'quraisy': 4, 'almaun': 7, 'alkautsar': 3,
+        'alkafirun': 6, 'annashr': 3, 'allahab': 5, 'almasad': 5, 'alikhlas': 4, 'alfalaq': 5, 'annaas': 6,
+        'annas': 6, 'annasr': 3, 'alasr': 3, 'adduha': 11, 'asysyarh': 8, 'attariq': 17,
+        'alghasiyah': 26, 'almuddassir': 56, 'asysaff': 14, 'attalaq': 12
+    };
+
+    var MASTER_MATERI_TAJWID = [];
+    var MASTER_MATERI_GHARIB = [];
+    var _cachedJuzOptionsBaseHtml = '';
+    var _cachedAll114SurahBaseHtml = '';
+
+    function normalizeSurahKeyClient(str) {
+        if (!str) return '';
+        var s = String(str).toLowerCase()
+            .replace(/^q\.?\s*s\.?\s*/i, '')
+            .replace(/\([^)]*\)/g, ' ')
+            .replace(/[^a-z0-9]/g, '');
+        if (s === 'almasad') return 'allahab';
+        if (s === 'annas') return 'annaas';
+        if (s === 'annasr') return 'annashr';
+        if (s === 'alasr') return 'alashr';
+        if (s === 'adduha') return 'adhdhuha';
+        if (s === 'asysyarh') return 'alinsyirah';
+        if (s === 'attariq') return 'aththariq';
+        if (s === 'almuddassir') return 'almuddatstsir';
+        if (s === 'asysaff') return 'ashshaff';
+        if (s === 'attalaq') return 'aththalaq';
+        return s;
+    }
+
+    function escapeHtmlAttrMaster(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function getMasterSurahListByJuz(juz) {
+        return (MASTER_QURAN_30_JUZ_MAP[juz] || MASTER_QURAN_30_JUZ_MAP['Juz 30'] || []).slice();
+    }
+
+    function getSurahMaxAyatMaster(surahName) {
+        var k = normalizeSurahKeyClient(surahName);
+        return MASTER_SURAH_MAX_AYAT[k] || 0;
+    }
+
+    function findJuzForSurahMaster(surahName) {
+        var targetKey = normalizeSurahKeyClient(surahName);
+        if (!targetKey) return 'Juz 30';
+        for (var j = 0; j < MASTER_QURAN_JUZ_ORDER.length; j++) {
+            var jName = MASTER_QURAN_JUZ_ORDER[j];
+            var list = MASTER_QURAN_30_JUZ_MAP[jName] || [];
+            for (var s = 0; s < list.length; s++) {
+                if (normalizeSurahKeyClient(list[s]) === targetKey) return jName;
+            }
+        }
+        return 'Juz 30';
+    }
+
+    function getCachedJuzOptionsHtml(selectedJuz, includeSemuaLabel) {
+        if (!_cachedJuzOptionsBaseHtml) {
+            var tmp = '';
+            for (var i = 0; i < MASTER_QURAN_JUZ_ORDER.length; i++) {
+                var j = MASTER_QURAN_JUZ_ORDER[i];
+                tmp += '<option value="' + j + '">' + j + '</option>';
+            }
+            _cachedJuzOptionsBaseHtml = tmp;
+        }
+        var html = _cachedJuzOptionsBaseHtml;
+        if (includeSemuaLabel) {
+            html = '<option value="Semua">' + escapeHtmlAttrMaster(includeSemuaLabel) + '</option>' + html;
+        }
+        if (selectedJuz) {
+            var target = 'value="' + escapeHtmlAttrMaster(selectedJuz) + '"';
+            html = html.replace(target, target + ' selected');
+        }
+        return html;
+    }
+
+    function getCachedAll114SurahOptionsHtml(selectedSurah, placeholderLabel) {
+        if (!_cachedAll114SurahBaseHtml) {
+            var tmp = '';
+            for (var i = 0; i < MASTER_QURAN_114_SURAH.length; i++) {
+                var s = MASTER_QURAN_114_SURAH[i];
+                var esc = escapeHtmlAttrMaster(s);
+                tmp += '<option value="' + esc + '">' + (i + 1) + '. ' + esc + '</option>';
+            }
+            _cachedAll114SurahBaseHtml = tmp;
+        }
+        var prefix = placeholderLabel ? ('<option value="">' + escapeHtmlAttrMaster(placeholderLabel) + '</option>') : '<option value="">-- Pilih Surah --</option>';
+        var html = prefix + _cachedAll114SurahBaseHtml;
+        if (selectedSurah) {
+            var parsed = parseAlQuranAyatValue(selectedSurah);
+            var targetSurah = parsed.surah || selectedSurah;
+            var targetKey = normalizeSurahKeyClient(targetSurah);
+            var matchedName = '';
+            for (var k = 0; k < MASTER_QURAN_114_SURAH.length; k++) {
+                if (normalizeSurahKeyClient(MASTER_QURAN_114_SURAH[k]) === targetKey) {
+                    matchedName = MASTER_QURAN_114_SURAH[k];
+                    break;
+                }
+            }
+            if (matchedName) {
+                var tok = 'value="' + escapeHtmlAttrMaster(matchedName) + '"';
+                html = html.replace(tok, tok + ' selected');
+            } else {
+                var custEsc = escapeHtmlAttrMaster(targetSurah);
+                html = prefix + '<option value="' + custEsc + '" selected>' + custEsc + '</option>' + _cachedAll114SurahBaseHtml;
+            }
+        }
+        return html;
+    }
+
+    function populateMasterJuzSelectElement(selEl, selectedVal, includeSemuaLabel, appendOptionHtml) {
+        if (!selEl) return;
+        var curVal = selectedVal !== undefined ? selectedVal : selEl.value;
+        var html = getCachedJuzOptionsHtml(curVal || (includeSemuaLabel ? 'Semua' : 'Juz 30'), includeSemuaLabel);
+        if (appendOptionHtml) html += appendOptionHtml;
+        selEl.innerHTML = html;
+        if (curVal !== undefined && curVal !== null) {
+            for (var i = 0; i < selEl.options.length; i++) {
+                if (selEl.options[i].value === curVal) {
+                    selEl.value = curVal;
+                    break;
+                }
+            }
+        }
+    }
+
+    function populateAllMasterJuzSelects() {
+        var ids = [
+            'jurnalTahfidzJuz',
+            'quickTahfidzJuz', 'targetTahfidzJuz',
+            'perSiswaTahfidzTargetJuz', 'perSiswaTahfidzJuz',
+            'quickRaportTahfidzTargetJuz', 'quickRaportTahfidzJuz'
+        ];
+        ids.forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) populateMasterJuzSelectElement(el, el.value || 'Juz 30', '');
+        });
+        var murEl = document.getElementById('murajaahJuzFilter');
+        if (murEl) populateMasterJuzSelectElement(murEl, murEl.value || 'Juz 30', '', '<option value="Semua">Semua Juz</option>');
+        var capEl = document.getElementById('capaianTahfidzJuz');
+        if (capEl) populateMasterJuzSelectElement(capEl, capEl.value || 'Juz 30', '', '<option value="">-- Tanpa Tahfidz --</option>');
+        var kelEl = document.getElementById('kelompokFilterJuz');
+        if (kelEl) populateMasterJuzSelectElement(kelEl, kelEl.value || 'Semua', '-- Semua Juz --');
+    }
+
+    function getWafaInputModeClient(jilid) {
+        var s = String(jilid || '').toLowerCase().trim();
+        if (s.indexOf('tajwid') !== -1 || s.indexOf('gharib') !== -1 || s.indexOf('ghorib') !== -1) return 'materi';
+        if ((s.indexOf('qur') !== -1) && !/\d/.test(s)) return 'ayat';
+        return 'halaman';
+    }
+
+    function getWafaCapaianLabelClient(jilid) {
+        var mode = getWafaInputModeClient(jilid);
+        if (mode === 'materi') return 'Capaian Materi:';
+        if (mode === 'ayat') return 'Capaian Ayat:';
+        return 'Capaian Halaman:';
+    }
+
+    function parseAlQuranAyatValue(rawVal) {
+        var s = String(rawVal || '').trim();
+        if (!s || s === '-') return { surah: '', ayat: '' };
+        var clean = s.replace(/^Q\.?\s*S\.?\s*/i, '').trim();
+        var surahPart = '';
+        var ayatPart = '';
+        var mAyatWord = clean.match(/^(.+?)\s+ayat\s*[:\-]?\s*(.*)$/i);
+        if (mAyatWord) {
+            surahPart = mAyatWord[1].trim();
+            ayatPart = mAyatWord[2].trim();
+        } else {
+            var mColon = clean.match(/^([a-zA-Z'\-\s]+?)\s*[:]\s*(.+)$/);
+            if (mColon) {
+                surahPart = mColon[1].trim();
+                ayatPart = mColon[2].trim();
+            } else {
+                var mSpaceNum = clean.match(/^([a-zA-Z'\-\s]+?)\s+(\d+(?:\s*-\s*\d+)?)$/);
+                if (mSpaceNum) {
+                    surahPart = mSpaceNum[1].trim();
+                    ayatPart = mSpaceNum[2].trim();
+                } else {
+                    surahPart = clean;
+                    ayatPart = '';
+                }
+            }
+        }
+        var key = normalizeSurahKeyClient(surahPart);
+        var matchedSurah = '';
+        if (key) {
+            for (var i = 0; i < MASTER_QURAN_114_SURAH.length; i++) {
+                if (normalizeSurahKeyClient(MASTER_QURAN_114_SURAH[i]) === key) {
+                    matchedSurah = MASTER_QURAN_114_SURAH[i];
+                    break;
+                }
+            }
+        }
+        return {
+            surah: matchedSurah || (/[a-z]/i.test(surahPart) ? surahPart : ''),
+            ayat: ayatPart
+        };
+    }
+
+    function composeAlQuranAyatValue(surah, ayat) {
+        var s = String(surah || '').trim();
+        var a = String(ayat || '').trim();
+        if (!s && !a) return '';
+        if (s && a) return s + ' Ayat: ' + a;
+        return s || ('Ayat: ' + a);
+    }
+
+    function isFreeTextWafaCapaianClient(jilid, rawVal) {
+        var mode = getWafaInputModeClient(jilid);
+        if (mode === 'materi' || mode === 'ayat') return true;
+        var cleaned = String(rawVal || '').replace(/\bdrill\b/ig, '').trim();
+        return /[a-z]/i.test(cleaned);
+    }
+
+    function formatWafaCapaianShortDisplay(jilid, rawVal) {
+        var val = String(rawVal || '').trim();
+        if (!val) return '-';
+        var mode = getWafaInputModeClient(jilid);
+        if (mode === 'ayat' || mode === 'materi') return val;
+        if (/^hal\.?\s*/i.test(val) || isFreeTextWafaCapaianClient(jilid, val)) return val;
+        return 'Hal. ' + val;
+    }
+
+    function ensureWafaMateriDatalists() {
+        try {
+            if (!document.body) return;
+            var pairs = [
+                { id: 'datalistMateriTajwid', list: MASTER_MATERI_TAJWID },
+                { id: 'datalistMateriGharib', list: MASTER_MATERI_GHARIB }
+            ];
+            pairs.forEach(function (item) {
+                var dl = document.getElementById(item.id);
+                if (!dl) {
+                    dl = document.createElement('datalist');
+                    dl.id = item.id;
+                    document.body.appendChild(dl);
+                }
+                dl.innerHTML = (item.list || []).map(function (m) {
+                    return '<option value="' + escapeHtmlAttrMaster(m) + '">';
+                }).join('');
+            });
+        } catch (e) {}
+    }
+
     function initApp() {
+        ensureWafaMateriDatalists();
+        populateAllMasterJuzSelects();
         updateHeaderAcademicInfo();
         checkAuthSession();
 

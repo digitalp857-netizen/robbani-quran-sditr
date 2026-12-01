@@ -563,6 +563,7 @@ function getDashboardData(bulan, guru, jenjangRombel, semester) {
     var kelasAgg = {};
     var jenjangAgg = {};
     var pengajarAgg = {};
+    var jkAgg = {};
 
     for (var i = 0; i < siswaList.length; i++) {
       var s = siswaList[i];
@@ -586,10 +587,18 @@ function getDashboardData(bulan, guru, jenjangRombel, semester) {
       else if (wJ.indexOf('ghorib') !== -1 || wJ.indexOf('gharib') !== -1) distWafaMap["Al-Qur'an/Gharib"]++;
       else if (wJ.indexOf('qur') !== -1) distWafaMap["Al-Qur'an"]++;
 
-      var tJ = String(log.tahfidzJuz || '').toLowerCase();
-      if (tJ.indexOf('28') !== -1) distTahfidzMap['Juz 28']++;
-      else if (tJ.indexOf('29') !== -1) distTahfidzMap['Juz 29']++;
-      else if (tJ.indexOf('30') !== -1) distTahfidzMap['Juz 30']++;
+      var tJ = String(log.tahfidzJuz || '').trim();
+      var jMatchDist = tJ.match(/(\d+)/);
+      var jNumDist = jMatchDist ? parseInt(jMatchDist[1], 10) : 0;
+      if ((jNumDist < 1 || jNumDist > 30) && log.tahfidzSurah && typeof findJuzForSurahBackend === 'function') {
+        var foundJuzDist = findJuzForSurahBackend(log.tahfidzSurah);
+        var fMatch = String(foundJuzDist || '').match(/(\d+)/);
+        if (fMatch) jNumDist = parseInt(fMatch[1], 10);
+      }
+      if (jNumDist >= 1 && jNumDist <= 30) {
+        var jKeyDist = 'Juz ' + jNumDist;
+        distTahfidzMap[jKeyDist] = (distTahfidzMap[jKeyDist] || 0) + 1;
+      }
 
       var kNorm = canonicalClassBulanan(s.kelas) || normTeacher(s.kelas);
       if (!kelasAgg[kNorm]) {
@@ -650,6 +659,37 @@ function getDashboardData(bulan, guru, jenjangRombel, semester) {
       if (pengajarAgg[pNama].kelasList.indexOf(pKDisplay) === -1) {
         pengajarAgg[pNama].kelasList.push(pKDisplay);
       }
+
+      if (!jkAgg[jPrefix]) {
+        jkAgg[jPrefix] = {
+          prefix: jPrefix,
+          total: 0,
+          wafaReach: 0,
+          tahfidzReach: 0,
+          rombelSuffixMap: {},
+          kelasList: [],
+          groupsMap: {}
+        };
+      }
+      var jkItem = jkAgg[jPrefix];
+      jkItem.total++;
+      if (isWReached) jkItem.wafaReach++;
+      if (isTReached) jkItem.tahfidzReach++;
+      if (jkItem.kelasList.indexOf(cleanKDisplay) === -1) jkItem.kelasList.push(cleanKDisplay);
+      var suffixOnly = String(cleanKDisplay || '').replace(/^kelas\s*/i, '').replace(/^\d+\s*/, '').trim().toUpperCase();
+      if (suffixOnly) jkItem.rombelSuffixMap[suffixOnly] = true;
+      var jkTeacherName = (s.guruNama && s.guruNama !== '-') ? s.guruNama : 'Belum Ditugaskan';
+      if (!jkItem.groupsMap[jkTeacherName]) {
+        jkItem.groupsMap[jkTeacherName] = {
+          namaGuru: jkTeacherName,
+          total: 0,
+          wafaReach: 0,
+          tahfidzReach: 0
+        };
+      }
+      jkItem.groupsMap[jkTeacherName].total++;
+      if (isWReached) jkItem.groupsMap[jkTeacherName].wafaReach++;
+      if (isTReached) jkItem.groupsMap[jkTeacherName].tahfidzReach++;
     }
 
     var targetMap = getTargetKurikulumMapFast(sheetDict, targetBulanRaw);
@@ -857,7 +897,130 @@ function getDashboardData(bulan, guru, jenjangRombel, semester) {
     }
 
     var distribusiWafaArray = Object.keys(distWafaMap).map(function (k) { return { label: k, count: distWafaMap[k] }; });
-    var distribusiTahfidzArray = Object.keys(distTahfidzMap).map(function (k) { return { label: k, count: distTahfidzMap[k] }; });
+    var juzDistOrder = (typeof MASTER_QURAN_JUZ_ORDER !== 'undefined') ? MASTER_QURAN_JUZ_ORDER : ['Juz 30', 'Juz 29', 'Juz 28'];
+    var distribusiTahfidzArray = [];
+    juzDistOrder.forEach(function (jKey) {
+      var cnt = distTahfidzMap[jKey] || 0;
+      if (jKey === 'Juz 30' || jKey === 'Juz 29' || jKey === 'Juz 28' || cnt > 0) {
+        distribusiTahfidzArray.push({ label: jKey, count: cnt });
+      }
+    });
+
+    // Build Rekapitulasi Terstruktur: Per Jenjang & Kelompok Guru (Wafa & Tahfidz)
+    var romanMap = { '1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V', '6': 'VI' };
+    var jkPrefixes = Object.keys(jkAgg).sort(function (a, b) {
+      return parseInt(a || '99', 10) - parseInt(b || '99', 10);
+    });
+    var jkWafaList = [];
+    var jkTahfidzList = [];
+    var grandTotalSiswaJK = 0;
+    var grandTotalWafaReachJK = 0;
+    var grandTotalTahfidzReachJK = 0;
+
+    for (var jki = 0; jki < jkPrefixes.length; jki++) {
+      var jp = jkPrefixes[jki];
+      var itJK = jkAgg[jp];
+      var roman = romanMap[jp] || jp;
+      var suffixArr = Object.keys(itJK.rombelSuffixMap).sort();
+      var suffixMerged = '';
+      if (suffixArr.length > 0) {
+        var allSingle = suffixArr.every(function (sf) { return sf.length === 1; });
+        suffixMerged = allSingle ? suffixArr.join('') : suffixArr.join(', ');
+      }
+      var ringkasanLabel = (suffixMerged ? (roman + ' ' + suffixMerged) : ('Kelas ' + roman)) + ' (' + itJK.total + ' orang)';
+      var targetJK = resolveJenjangTargetDisplay(targetMap, jp, itJK.kelasList);
+
+      var gNames = Object.keys(itJK.groupsMap).sort(function (a, b) {
+        if (a === 'Belum Ditugaskan') return 1;
+        if (b === 'Belum Ditugaskan') return -1;
+        return a.localeCompare(b);
+      });
+      var minGrp = gNames.length > 0 ? itJK.groupsMap[gNames[0]].total : 0;
+      var maxGrp = minGrp;
+      var wGroups = [];
+      var tGroups = [];
+
+      for (var gni = 0; gni < gNames.length; gni++) {
+        var gObjJK = itJK.groupsMap[gNames[gni]];
+        if (gObjJK.total < minGrp) minGrp = gObjJK.total;
+        if (gObjJK.total > maxGrp) maxGrp = gObjJK.total;
+        var gPctW = gObjJK.total > 0 ? Math.round((gObjJK.wafaReach / gObjJK.total) * 100) + '%' : '0%';
+        var gPctT = gObjJK.total > 0 ? Math.round((gObjJK.tahfidzReach / gObjJK.total) * 100) + '%' : '0%';
+        wGroups.push({
+          namaGuru: gObjJK.namaGuru,
+          label: 'Kelompok ' + gObjJK.namaGuru,
+          jumlahSiswa: gObjJK.total,
+          jumlahMencapai: gObjJK.wafaReach,
+          persentase: gPctW
+        });
+        tGroups.push({
+          namaGuru: gObjJK.namaGuru,
+          label: 'Kelompok ' + gObjJK.namaGuru,
+          jumlahSiswa: gObjJK.total,
+          jumlahMencapai: gObjJK.tahfidzReach,
+          persentase: gPctT
+        });
+      }
+
+      var rentangKelompokText = '-';
+      if (gNames.length > 0) {
+        rentangKelompokText = (minGrp === maxGrp)
+          ? (minGrp + ' Perkelompok')
+          : (minGrp + '-' + maxGrp + ' Perkelompok');
+      }
+
+      var jPctW = itJK.total > 0 ? Math.round((itJK.wafaReach / itJK.total) * 100) + '%' : '0%';
+      var jPctT = itJK.total > 0 ? Math.round((itJK.tahfidzReach / itJK.total) * 100) + '%' : '0%';
+
+      jkWafaList.push({
+        jenjangNum: jp,
+        roman: roman,
+        rombelSuffixes: suffixMerged,
+        ringkasanLabel: ringkasanLabel,
+        targetBulanan: targetJK.wafa || '-',
+        rentangKelompokText: rentangKelompokText,
+        jumlahSiswa: itJK.total,
+        jumlahMencapai: itJK.wafaReach,
+        persentase: jPctW,
+        groups: wGroups
+      });
+
+      jkTahfidzList.push({
+        jenjangNum: jp,
+        roman: roman,
+        rombelSuffixes: suffixMerged,
+        ringkasanLabel: ringkasanLabel,
+        targetBulanan: targetJK.tahfidz || '-',
+        rentangKelompokText: rentangKelompokText,
+        jumlahSiswa: itJK.total,
+        jumlahMencapai: itJK.tahfidzReach,
+        persentase: jPctT,
+        groups: tGroups
+      });
+
+      grandTotalSiswaJK += itJK.total;
+      grandTotalWafaReachJK += itJK.wafaReach;
+      grandTotalTahfidzReachJK += itJK.tahfidzReach;
+    }
+
+    var rekapJenjangKelompok = {
+      wafa: {
+        jenjangList: jkWafaList,
+        grandTotal: {
+          jumlahSiswa: grandTotalSiswaJK,
+          jumlahMencapai: grandTotalWafaReachJK,
+          persentase: grandTotalSiswaJK > 0 ? Math.round((grandTotalWafaReachJK / grandTotalSiswaJK) * 100) + '%' : '0%'
+        }
+      },
+      tahfidz: {
+        jenjangList: jkTahfidzList,
+        grandTotal: {
+          jumlahSiswa: grandTotalSiswaJK,
+          jumlahMencapai: grandTotalTahfidzReachJK,
+          persentase: grandTotalSiswaJK > 0 ? Math.round((grandTotalTahfidzReachJK / grandTotalSiswaJK) * 100) + '%' : '0%'
+        }
+      }
+    };
 
     var isGlobalClassScope = (!targetJenjangRombel || targetJenjangRombel === 'semua_rombel' || targetJenjangRombel === 'semua_jenjang' || targetJenjangRombel === 'seluruh_siswa');
     var pengajarCount = Object.keys(activePengajarSet).length;
@@ -894,6 +1057,7 @@ function getDashboardData(bulan, guru, jenjangRombel, semester) {
       rekapTahfidz: rekapPengajarTahfidz,
       rekapPengajarWafa: rekapPengajarWafa,
       rekapPengajarTahfidz: rekapPengajarTahfidz,
+      rekapJenjangKelompok: rekapJenjangKelompok,
       unsubmittedGroups: unsubmittedGroups,
       semesterChart: {
         status: 'success',
@@ -1251,6 +1415,134 @@ function generateStudentRecapPDFServer(bulan, guru, kelas, settings, semester, a
     return { status: 'success', base64: base64, filename: filename };
   } catch (err) {
     Logger.log('Error generateStudentRecapPDFServer: ' + err.toString());
+    return { status: 'error', message: err.toString() };
+  }
+}
+
+function generateJenjangKelompokRecapPDFServer(bulan, guru, jenjangFilter, program, semester, authToken) {
+  try {
+    var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
+    if (!auth.ok) return auth.errorRes;
+    if (auth.session.role === 'guru') {
+      guru = auth.session.idGuru || auth.session.nama;
+    }
+
+    var targetBulan = bulan || 'Oktober';
+    var targetGuru = guru || 'Semua';
+    var targetJenjang = jenjangFilter || 'seluruh_siswa';
+    var targetProgram = program || 'semua';
+    var targetSemester = semester || 'ganjil';
+
+    var dashRes = getDashboardData(targetBulan, targetGuru, targetJenjang, targetSemester);
+    if (!dashRes || dashRes.status !== 'success') {
+      return { status: 'error', message: (dashRes && dashRes.message) ? dashRes.message : 'Gagal memuat data rekapitulasi.' };
+    }
+
+    var jkData = dashRes.rekapJenjangKelompok || { wafa: { jenjangList: [], grandTotal: {} }, tahfidz: { jenjangList: [], grandTotal: {} } };
+    var appSettings = (typeof getAppSettings === 'function') ? getAppSettings() : {};
+    var branding = (typeof getBrandingSettings === 'function') ? getBrandingSettings() : {};
+    var namaSekolah = String(branding.namaSekolah || 'SDIT ROBBANI BANJARBARU').trim();
+    var logoRobbaniSrc = '';
+    var logoWafaSrc = '';
+    if (typeof getRaportPdfAssetSources === 'function') {
+      var assets = getRaportPdfAssetSources({});
+      logoRobbaniSrc = assets.logoRobbani || '';
+      logoWafaSrc = assets.logoWafa || '';
+    }
+
+    var renderProgramTableHtml = function (title, progObj, isTahfidz) {
+      var list = (progObj && progObj.jenjangList) ? progObj.jenjangList : [];
+      var gt = (progObj && progObj.grandTotal) ? progObj.grandTotal : { jumlahSiswa: 0, jumlahMencapai: 0, persentase: '0%' };
+      var headBg = isTahfidz ? '#0077C5' : '#72a32f';
+      var subBg = isTahfidz ? '#eff6ff' : '#ecfdf5';
+      var subBorder = isTahfidz ? '#bfdbfe' : '#a7f3d0';
+      var sumBg = '#f8fafc';
+      var rowsHtml = '';
+      if (list.length === 0) {
+        rowsHtml = '<tr><td colspan="4" style="text-align:center; padding:12px; color:#64748b;">Tidak ada data yang sesuai filter.</td></tr>';
+      } else {
+        list.forEach(function (jItem) {
+          rowsHtml += '<tr style="background-color:' + subBg + ';">' +
+            '<td colspan="4" style="font-weight:bold; color:#0f172a; padding:6px 8px; border:0.6pt solid #334155;">Target Bulanan Kelas ' + jItem.roman + ' : ' + (jItem.targetBulanan || '-') + '</td>' +
+          '</tr>';
+          rowsHtml += '<tr style="background-color:' + sumBg + '; font-weight:bold;">' +
+            '<td style="padding:6px 8px; border:0.6pt solid #334155;">' + jItem.ringkasanLabel + '</td>' +
+            '<td style="padding:6px 8px; text-align:center; border:0.6pt solid #334155;">' + (jItem.rentangKelompokText || '-') + '</td>' +
+            '<td style="padding:6px 8px; text-align:center; border:0.6pt solid #334155;">' + (jItem.jumlahMencapai || 0) + '</td>' +
+            '<td style="padding:6px 8px; text-align:center; border:0.6pt solid #334155;">' + (jItem.persentase || '0%') + '</td>' +
+          '</tr>';
+          (jItem.groups || []).forEach(function (g) {
+            rowsHtml += '<tr>' +
+              '<td style="padding:5px 8px 5px 14px; border:0.6pt solid #334155;">' + g.label + '</td>' +
+              '<td style="padding:5px 8px; text-align:center; border:0.6pt solid #334155;">' + (g.jumlahSiswa || 0) + '</td>' +
+              '<td style="padding:5px 8px; text-align:center; border:0.6pt solid #334155;">' + (g.jumlahMencapai || 0) + '</td>' +
+              '<td style="padding:5px 8px; text-align:center; font-weight:bold; border:0.6pt solid #334155;">' + (g.persentase || '0%') + '</td>' +
+            '</tr>';
+          });
+        });
+        rowsHtml += '<tr style="background-color:' + subBg + '; font-weight:bold;">' +
+          '<td style="padding:6px 8px; border:0.6pt solid #334155;">Total Keseluruhan</td>' +
+          '<td style="padding:6px 8px; text-align:center; border:0.6pt solid #334155;">' + (gt.jumlahSiswa || 0) + ' Siswa</td>' +
+          '<td style="padding:6px 8px; text-align:center; border:0.6pt solid #334155;">' + (gt.jumlahMencapai || 0) + '</td>' +
+          '<td style="padding:6px 8px; text-align:center; border:0.6pt solid #334155;">' + (gt.persentase || '0%') + '</td>' +
+        '</tr>';
+      }
+
+      return '<div style="margin-bottom: 16px;">' +
+        '<div style="font-weight:bold; font-size:9.5pt; margin-bottom:6px; color:#0f172a;">' + title + '</div>' +
+        '<table style="width:100%; border-collapse:collapse; font-size:8.5pt;">' +
+          '<thead>' +
+            '<tr style="background-color:' + headBg + '; color:#ffffff;">' +
+              '<th style="padding:7px 8px; text-align:left; border:0.6pt solid #334155; width:40%;">Kelas / Kelompok Guru</th>' +
+              '<th style="padding:7px 8px; text-align:center; border:0.6pt solid #334155; width:20%;">Jumlah Siswa per Kelompok</th>' +
+              '<th style="padding:7px 8px; text-align:center; border:0.6pt solid #334155; width:24%;">Jumlah Siswa yang Mencapai Target (Orang)</th>' +
+              '<th style="padding:7px 8px; text-align:center; border:0.6pt solid #334155; width:16%;">Persentase</th>' +
+            '</tr>' +
+          '</thead>' +
+          '<tbody>' + rowsHtml + '</tbody>' +
+        '</table>' +
+      '</div>';
+    };
+
+    var bodyTables = '';
+    if (targetProgram === 'semua' || targetProgram === 'wafa') {
+      bodyTables += renderProgramTableHtml('Tabel Capaian Al-Qur\'an (Wafa) Bulan ' + targetBulan, jkData.wafa, false);
+    }
+    if (targetProgram === 'semua' || targetProgram === 'tahfidz') {
+      bodyTables += renderProgramTableHtml('Tabel Capaian Tahfidz Bulan ' + targetBulan, jkData.tahfidz, true);
+    }
+
+    var monthsIndo = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var nowDt = new Date();
+    var dNowStr = nowDt.getDate() + ' ' + monthsIndo[nowDt.getMonth()] + ' ' + nowDt.getFullYear();
+    var signBlockHtml = (typeof buildPdfSignatureBlockHtmlBackend === 'function')
+      ? buildPdfSignatureBlockHtmlBackend('', appSettings, 'Kepala ' + namaSekolah, 'Banjarbaru, ' + dNowStr)
+      : '';
+
+    var htmlDoc = '<!DOCTYPE html><html><head><meta charset="UTF-8">' +
+      '<style>@page { size: 215mm 330mm; margin: 12mm 14mm; } body { font-family: Arial, sans-serif; color: #0f172a; margin: 0; padding: 0; font-size: 9pt; }</style>' +
+      '</head><body>' +
+      '<table style="width:100%; border-collapse:collapse; border-bottom:2pt solid #0077C5; margin-bottom:10px; padding-bottom:6px;">' +
+        '<tr>' +
+          '<td style="width:72px; text-align:left; vertical-align:middle;">' + (logoRobbaniSrc ? '<img src="' + logoRobbaniSrc + '" style="height:50px; width:auto;">' : '') + '</td>' +
+          '<td style="text-align:center; vertical-align:middle;">' +
+            '<div style="font-size:12pt; font-weight:bold; text-transform:uppercase;">' + namaSekolah + '</div>' +
+            '<div style="font-size:10.5pt; font-weight:bold; color:#005a96; margin-top:2px;">REKAPITULASI CAPAIAN PER JENJANG &amp; KELOMPOK GURU</div>' +
+            '<div style="font-size:8.5pt; color:#475569; margin-top:2px;">Bulan: ' + targetBulan + ' &bull; Pengajar: ' + targetGuru + '</div>' +
+          '</td>' +
+          '<td style="width:72px; text-align:right; vertical-align:middle;">' + (logoWafaSrc ? '<img src="' + logoWafaSrc + '" style="height:46px; width:auto;">' : '') + '</td>' +
+        '</tr>' +
+      '</table>' +
+      bodyTables +
+      signBlockHtml +
+      '</body></html>';
+
+    var blob = Utilities.newBlob(htmlDoc, 'text/html', 'rekap_jenjang_kelompok.html').getAs('application/pdf');
+    var base64 = Utilities.base64Encode(blob.getBytes());
+    var filename = 'Rekap_Jenjang_Kelompok_' + targetBulan + '_F4.pdf';
+    return { status: 'success', base64: base64, filename: filename };
+  } catch (err) {
+    Logger.log('Error generateJenjangKelompokRecapPDFServer: ' + err.toString());
     return { status: 'error', message: err.toString() };
   }
 }

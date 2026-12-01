@@ -16,6 +16,10 @@
         ganjil: ["Juli", "Agustus", "September", "Oktober", "November", "Desember"],
         genap: ["Januari", "Februari", "Maret", "April", "Mei", "Juni"]
     };
+    var lastDashboardPayload = null;
+    var lastDashboardPayload = null;
+    var lastDashboardBulan = '';
+    var lastDashboardSemester = 'ganjil';
 
     function syncSemesterMonthsDropdown(selSemId, selBulanId, preferredBulan, includeSemuaOpt) {
         var selSem = document.getElementById(selSemId);
@@ -145,6 +149,10 @@
 
     function renderDashboard(data, viewingBulan, viewingSemester) {
         if (!data) return;
+        lastDashboardPayload = data;
+        lastDashboardPayload = data;
+        lastDashboardBulan = viewingBulan || '';
+        lastDashboardSemester = viewingSemester || 'ganjil';
 
         var kpi = data.kpi || {};
         var elGuru = document.getElementById('kpiGuru');
@@ -197,19 +205,32 @@
         if (badgeWDist) badgeWDist.innerText = totalS + ' Siswa';
         if (badgeTDist) badgeTDist.innerText = totalS + ' Siswa';
 
-        renderCapaianDoughnutChart(totalS, wafaReach, tahfidzReach);
-        renderDistribusiCharts(data.distribusiWafa, data.distribusiTahfidz);
-
-        if (data.rekapAdaptive) {
-            renderAdaptiveRekapTables(data.rekapAdaptive);
+        if (typeof ensureChartJsLoaded === 'function') {
+            ensureChartJsLoaded(function () {
+                renderCapaianDoughnutChart(totalS, wafaReach, tahfidzReach);
+                renderDistribusiCharts(data.distribusiWafa, data.distribusiTahfidz);
+                if (data.semesterChart) {
+                    renderSemesterTrendChart(data.semesterChart, viewingSemester);
+                }
+            });
+        } else {
+            renderCapaianDoughnutChart(totalS, wafaReach, tahfidzReach);
+            renderDistribusiCharts(data.distribusiWafa, data.distribusiTahfidz);
+            if (data.semesterChart) {
+                renderSemesterTrendChart(data.semesterChart, viewingSemester);
+            }
         }
 
-        if (data.semesterChart) {
-            renderSemesterTrendChart(data.semesterChart, viewingSemester);
-        }
+        renderDashboardRekapBySelectedMode(data);
     }
 
     function renderCapaianDoughnutChart(totalSiswa, wafaReach, tahfidzReach) {
+        if (typeof Chart === 'undefined') {
+            if (typeof ensureChartJsLoaded === 'function') {
+                ensureChartJsLoaded(function () { renderCapaianDoughnutChart(totalSiswa, wafaReach, tahfidzReach); });
+            }
+            return;
+        }
         var canvas = document.getElementById('capaianChart');
         if (!canvas) return;
         var ctx = canvas.getContext('2d');
@@ -258,6 +279,12 @@
     }
 
     function renderDistribusiCharts(wafaDist, tahfidzDist) {
+        if (typeof Chart === 'undefined') {
+            if (typeof ensureChartJsLoaded === 'function') {
+                ensureChartJsLoaded(function () { renderDistribusiCharts(wafaDist, tahfidzDist); });
+            }
+            return;
+        }
         var permanentDataLabelsPlugin = {
             id: 'permanentBarDataLabels',
             afterDatasetsDraw: function (chart) {
@@ -324,6 +351,9 @@
             if (chartTahfidzDistribusi) chartTahfidzDistribusi.destroy();
             var labelsT = tahfidzDist.map(function (d) { return d.label; });
             var dataT = tahfidzDist.map(function (d) { return d.count; });
+            if (cT.parentElement) {
+                cT.parentElement.style.height = Math.max(190, labelsT.length * 34) + 'px';
+            }
 
             var maxValT = 10;
             dataT.forEach(function (v) { if (v > maxValT) maxValT = v; });
@@ -357,6 +387,12 @@
     }
 
     function renderSemesterTrendChart(semPayload, currentSemVal) {
+        if (typeof Chart === 'undefined') {
+            if (typeof ensureChartJsLoaded === 'function') {
+                ensureChartJsLoaded(function () { renderSemesterTrendChart(semPayload, currentSemVal); });
+            }
+            return;
+        }
         var canvas = document.getElementById('semesterBarChart');
         if (!canvas || !semPayload || !semPayload.data) return;
 
@@ -461,6 +497,179 @@
         return '<span class="font-medium text-gray-700">' + targetStr + '</span>';
     }
 
+    function onDashModeRekapChange() {
+        if (lastDashboardPayload) {
+            renderDashboardRekapBySelectedMode(lastDashboardPayload);
+        }
+    }
+
+    function renderDashboardRekapBySelectedMode(data) {
+        if (!data) return;
+        var selMode = document.getElementById('dashFilterModeRekap');
+        var modeRekap = selMode ? selMode.value : 'standar';
+        if (modeRekap === 'jenjang_kelompok' && data.rekapJenjangKelompok) {
+            renderJenjangKelompokRekapTables(data);
+        } else {
+            ['wrapTableRekapWafa', 'wrapTableRekapTahfidz'].forEach(function (wrapId, idx) {
+                var wrap = document.getElementById(wrapId);
+                if (!wrap) return;
+                var tbl = wrap.querySelector('table');
+                if (tbl) {
+                    tbl.classList.remove('hidden');
+                    tbl.classList.add('block');
+                }
+                var mob = document.getElementById(idx === 0 ? 'mobileRekapJenjangWafa' : 'mobileRekapJenjangTahfidz');
+                if (mob) mob.classList.add('hidden');
+            });
+            if (data.rekapAdaptive) {
+                renderAdaptiveRekapTables(data.rekapAdaptive);
+            }
+        }
+    }
+
+    function renderSingleJenjangKelompokBlock(progData, cfg) {
+        var wrap = document.getElementById(cfg.wrapId);
+        var tbl = wrap ? wrap.querySelector('table') : null;
+        var thead = document.getElementById(cfg.theadId);
+        var tbody = document.getElementById(cfg.tbodyId);
+        var mobWrap = document.getElementById(cfg.mobId);
+
+        if (tbl) {
+            tbl.classList.remove('block');
+            tbl.classList.add('hidden');
+        }
+        if (mobWrap) {
+            mobWrap.classList.remove('hidden');
+        }
+
+        var isTahfidz = Boolean(cfg.isTahfidz);
+        if (thead) {
+            thead.className = isTahfidz
+                ? 'hidden sm:table-header-group bg-blue-50/90 border-b border-blue-200 text-blue-950 font-extrabold uppercase text-[10px]'
+                : 'hidden sm:table-header-group bg-emerald-50/90 border-b border-emerald-200 text-emerald-950 font-extrabold uppercase text-[10px]';
+            thead.innerHTML = '<tr>' +
+                '<th class="p-3 text-left">Kelas / Kelompok Guru</th>' +
+                '<th class="p-3 text-center w-44">Jumlah Siswa per Kelompok</th>' +
+                '<th class="p-3 text-center w-52">Jumlah Siswa Mencapai Target (Orang)</th>' +
+                '<th class="p-3 text-center w-28">Persentase</th>' +
+                '</tr>';
+        }
+
+        var list = (progData && Array.isArray(progData.jenjangList)) ? progData.jenjangList : [];
+        var gt = (progData && progData.grandTotal) ? progData.grandTotal : { jumlahSiswa: 0, jumlahMencapai: 0, persentase: '0%' };
+
+        if (list.length === 0) {
+            if (tbody) tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-400 font-medium">Belum ada data rekapitulasi jenjang &amp; kelompok yang sesuai filter.</td></tr>';
+            if (mobWrap) mobWrap.innerHTML = '<div class="p-5 text-center text-xs text-gray-400 bg-white rounded-2xl border border-gray-100">Belum ada data rekapitulasi jenjang &amp; kelompok yang sesuai filter.</div>';
+            return;
+        }
+
+        var subBgCls = isTahfidz ? 'bg-blue-50/80 text-blue-950 border-blue-200/80' : 'bg-emerald-50/80 text-emerald-950 border-emerald-200/80';
+        var pctTextCls = isTahfidz ? 'text-robbaniBlue' : 'text-robbaniGreenDark';
+        var cardBorderCls = isTahfidz ? 'border-blue-200' : 'border-emerald-200';
+        var cardPillCls = isTahfidz ? 'bg-blue-50 text-robbaniBlue border-blue-200' : 'bg-emerald-50 text-robbaniGreenDark border-emerald-200';
+
+        var desktopHtml = '';
+        var mobHtml = '';
+
+        list.forEach(function (jItem) {
+            var targetTxt = jItem.targetBulanan || '-';
+            desktopHtml += '<tr class="' + subBgCls + ' border-y">' +
+                '<td colspan="4" class="px-3.5 py-2 text-xs font-extrabold">' +
+                '<i class="fa-solid fa-bullseye mr-1.5 opacity-80"></i>Target Bulanan Kelas ' + jItem.roman + ' : ' + targetTxt +
+                '</td>' +
+                '</tr>';
+            desktopHtml += '<tr class="bg-slate-50/90 border-b border-gray-200 font-extrabold text-gray-900 text-xs">' +
+                '<td class="px-3.5 py-2.5">' + jItem.ringkasanLabel + '</td>' +
+                '<td class="px-3.5 py-2.5 text-center tabular-nums">' + (jItem.rentangKelompokText || '-') + '</td>' +
+                '<td class="px-3.5 py-2.5 text-center tabular-nums">' + (jItem.jumlahMencapai || 0) + '</td>' +
+                '<td class="px-3.5 py-2.5 text-center tabular-nums ' + pctTextCls + '">' + (jItem.persentase || '0%') + '</td>' +
+                '</tr>';
+
+            var grpMobHtml = '';
+            (jItem.groups || []).forEach(function (g) {
+                desktopHtml += '<tr class="hover:bg-slate-50/70 border-b border-gray-100 text-xs text-gray-700">' +
+                    '<td class="pl-7 pr-3.5 py-2 font-semibold">' + g.label + '</td>' +
+                    '<td class="px-3.5 py-2 text-center tabular-nums font-medium">' + (g.jumlahSiswa || 0) + '</td>' +
+                    '<td class="px-3.5 py-2 text-center tabular-nums font-bold text-gray-900">' + (g.jumlahMencapai || 0) + '</td>' +
+                    '<td class="px-3.5 py-2 text-center tabular-nums font-extrabold ' + pctTextCls + '">' + (g.persentase || '0%') + '</td>' +
+                    '</tr>';
+
+                grpMobHtml += '<div class="flex items-center justify-between gap-2 py-1.5 border-t border-gray-100 text-xs">' +
+                    '<span class="font-semibold text-gray-700 truncate">' + g.label + '</span>' +
+                    '<div class="flex items-center gap-2 shrink-0 tabular-nums">' +
+                    '<span class="text-[11px] font-bold text-gray-800">' + (g.jumlahMencapai || 0) + '/' + (g.jumlahSiswa || 0) + '</span>' +
+                    '<span class="font-extrabold text-[11px] px-2 py-0.5 rounded-full border ' + cardPillCls + '">' + (g.persentase || '0%') + '</span>' +
+                    '</div>' +
+                    '</div>';
+            });
+
+            mobHtml += '<div class="bg-white rounded-2xl border ' + cardBorderCls + ' card-shadow p-3.5 space-y-2">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                '<span class="font-black text-xs text-gray-900">' + jItem.ringkasanLabel + '</span>' +
+                '<span class="font-black text-xs px-2.5 py-0.5 rounded-full border tabular-nums ' + cardPillCls + '">' + (jItem.persentase || '0%') + '</span>' +
+                '</div>' +
+                '<div class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl border ' + subBgCls + '">' +
+                'Target Kelas ' + jItem.roman + ': ' + targetTxt +
+                '</div>' +
+                '<div class="flex items-center justify-between text-[11px] text-gray-600 font-semibold px-0.5">' +
+                '<span>' + (jItem.rentangKelompokText || '-') + '</span>' +
+                '<span class="font-extrabold text-gray-900 tabular-nums">Tercapai: ' + (jItem.jumlahMencapai || 0) + '/' + (jItem.jumlahSiswa || 0) + '</span>' +
+                '</div>' +
+                '<div class="pt-0.5">' + grpMobHtml + '</div>' +
+                '</div>';
+        });
+
+        desktopHtml += '<tr class="' + subBgCls + ' border-t-2 font-black text-xs">' +
+            '<td class="px-3.5 py-3">Total Keseluruhan</td>' +
+            '<td class="px-3.5 py-3 text-center tabular-nums">' + (gt.jumlahSiswa || 0) + ' Siswa</td>' +
+            '<td class="px-3.5 py-3 text-center tabular-nums">' + (gt.jumlahMencapai || 0) + '</td>' +
+            '<td class="px-3.5 py-3 text-center tabular-nums ' + pctTextCls + '">' + (gt.persentase || '0%') + '</td>' +
+            '</tr>';
+
+        mobHtml += '<div class="rounded-2xl border p-3.5 flex items-center justify-between gap-2 ' + subBgCls + '">' +
+            '<div>' +
+            '<div class="font-black text-xs">Total Keseluruhan</div>' +
+            '<div class="text-[11px] font-bold tabular-nums">Tercapai: ' + (gt.jumlahMencapai || 0) + ' / ' + (gt.jumlahSiswa || 0) + ' Siswa</div>' +
+            '</div>' +
+            '<span class="font-black text-sm px-3 py-1 rounded-full bg-white border ' + cardBorderCls + ' ' + pctTextCls + ' tabular-nums">' + (gt.persentase || '0%') + '</span>' +
+            '</div>';
+
+        if (tbody) tbody.innerHTML = desktopHtml;
+        if (mobWrap) mobWrap.innerHTML = mobHtml;
+    }
+
+    function renderJenjangKelompokRekapTables(data) {
+        var jkData = (data && data.rekapJenjangKelompok) ? data.rekapJenjangKelompok : null;
+        if (!jkData) return;
+
+        var indicator = (data.rekapAdaptive && data.rekapAdaptive.indicator) ? data.rekapAdaptive.indicator : 'Semua Data';
+        var badgeFilter = document.getElementById('rekapFilterIndicatorBadge');
+        if (badgeFilter) badgeFilter.innerText = indicator + ' • Jenjang & Kelompok';
+
+        var headingEl = document.getElementById('rekapTableHeading');
+        var titleW = document.getElementById('titleRekapWafa');
+        var titleT = document.getElementById('titleRekapTahfidz');
+        if (headingEl) headingEl.innerText = 'Rekapitulasi Capaian Per Jenjang & Kelompok Guru';
+        if (titleW) titleW.innerText = 'Rekapitulasi Per Jenjang & Kelompok — Al-Qur\'an (Wafa)';
+        if (titleT) titleT.innerText = 'Rekapitulasi Per Jenjang & Kelompok — Tahfidz';
+
+        renderSingleJenjangKelompokBlock(jkData.wafa, {
+            wrapId: 'wrapTableRekapWafa',
+            theadId: 'theadRekapWafa',
+            tbodyId: 'tbodyRekapWafa',
+            mobId: 'mobileRekapJenjangWafa',
+            isTahfidz: false
+        });
+        renderSingleJenjangKelompokBlock(jkData.tahfidz, {
+            wrapId: 'wrapTableRekapTahfidz',
+            theadId: 'theadRekapTahfidz',
+            tbodyId: 'tbodyRekapTahfidz',
+            mobId: 'mobileRekapJenjangTahfidz',
+            isTahfidz: true
+        });
+    }
+
     function renderAdaptiveRekapTables(rekapAdaptive) {
         if (!rekapAdaptive) return;
 
@@ -498,6 +707,7 @@
     function renderAdaptiveHeader(theadId, mode) {
         var thead = document.getElementById(theadId);
         if (!thead) return;
+        thead.className = 'hidden sm:table-header-group bg-gray-50 border-b text-gray-500 font-bold uppercase tracking-wider text-[10px]';
 
         var col1Title = (mode === 'jenjang') ? 'Tingkat Jenjang' : ((mode === 'pengajar') ? 'Nama Pengajar' : 'Kelas / Rombel');
         var col2Title = (mode === 'pengajar') ? 'Kelas Binaan' : 'Guru Pengajar';
@@ -553,12 +763,15 @@
                 teacherFormattedHtml +
                 '</td>' +
                 '<td class="p-2.5 sm:p-3 text-left sm:text-center block sm:table-cell text-xs align-top">' +
+                '<span class="sm:hidden text-gray-500 font-semibold mr-1">Siswa:</span>' +
                 '<span class="font-bold text-gray-800 tabular-nums">' + (r.jumlahSiswa || 0) + '</span>' +
                 '</td>' +
                 '<td class="p-2.5 sm:p-3 text-gray-600 block sm:table-cell text-xs align-top">' +
+                '<span class="sm:hidden text-gray-500 font-semibold mr-1">Target:</span>' +
                 targetFormattedHtml +
                 '</td>' +
                 '<td class="p-2.5 sm:p-3 text-left sm:text-center block sm:table-cell text-xs align-top">' +
+                '<span class="sm:hidden text-gray-500 font-semibold mr-1">Tercapai:</span>' +
                 '<span class="font-extrabold text-emerald-800 bg-emerald-50 sm:bg-transparent px-2 sm:px-0 py-0.5 rounded tabular-nums">' + (r.jumlahMencapai || 0) + '</span>' +
                 '</td>' +
                 '<td class="p-2.5 sm:p-3 text-center font-black text-robbaniBlue hidden sm:table-cell align-top tabular-nums">' +
@@ -580,16 +793,8 @@
             selB.value = (typeof getDefaultMonthName === 'function') ? getDefaultMonthName() : 'Oktober';
         }
 
-        var inpTglTarik = document.getElementById('inputTanggalTarikHarian');
-        if (inpTglTarik && !inpTglTarik.value) {
-            var now = new Date();
-            var y = now.getFullYear();
-            var m = String(now.getMonth() + 1).padStart(2, '0');
-            var d = String(now.getDate()).padStart(2, '0');
-            inpTglTarik.value = y + '-' + m + '-' + d;
-        }
-
         try {
+            if (typeof syncQuickWafaModeUI === 'function') syncQuickWafaModeUI();
             onQuickBulananTahfidzJuzChange();
         } catch (e) {
             console.warn('Notice onQuickBulananTahfidzJuzChange:', e);
@@ -698,42 +903,30 @@
     }
 
     function getSurahOptionsHtml(juz, selectedSurah) {
-        var defaultMap = {
+        var mapRef = (typeof MASTER_QURAN_30_JUZ_MAP !== 'undefined') ? MASTER_QURAN_30_JUZ_MAP : {
             'Juz 30': [
-                'An-Naba\'', 'An-Nazi\'at', '\'Abasa', 'At-Takwir', 'Al-Infithar',
-                'Al-Muthaffifin', 'Al-Insyiqaq', 'Al-Buruj', 'At-Tariq', 'Al-A\'la',
-                'Al-Ghasyiyah', 'Al-Fajr', 'Al-Balad', 'Asy-Syams', 'Al-Lail',
-                'Ad-Duha', 'Asy-Syarh', 'At-Tin', 'Al-\'Alaq', 'Al-Qadr',
-                'Al-Bayyinah', 'Az-Zalzalah', 'Al-\'Adiyat', 'Al-Qari\'ah',
-                'At-Takatsur', 'Al-\'Asr', 'Al-Humazah', 'Al-Fil', 'Quraisy',
-                'Al-Ma\'un', 'Al-Kautsar', 'Al-Kafirun', 'An-Nasr', 'Al-Lahab',
-                'Al-Ikhlas', 'Al-Falaq', 'An-Nas', 'Al-Fatihah'
-            ],
-            'Juz 29': [
-                'Al-Mulk', 'Al-Qalam', 'Al-Haqqah', 'Al-Ma\'arij', 'Nuh',
-                'Al-Jinn', 'Al-Muzzammil', 'Al-Muddassir', 'Al-Qiyamah', 'Al-Insan', 'Al-Mursalat'
-            ],
-            'Juz 28': [
-                'Al-Mujadilah', 'Al-Hasyr', 'Al-Mumtahanah', 'Asy-Saff', 'Al-Jumu\'ah',
-                'Al-Munafiqun', 'At-Taghabun', 'At-Talaq', 'At-Tahrim'
-            ],
-            'Juz 27': [
-                'Adz-Dzariyat (31-60)', 'Ath-Thur', 'An-Najm', 'Al-Qamar', 'Ar-Rahman', 'Al-Waqi\'ah', 'Al-Hadid'
-            ],
-            'Juz 26': [
-                'Al-Ahqaf', 'Muhammad', 'Al-Fath', 'Al-Hujurat', 'Qaf', 'Adz-Dzariyat (1-30)'
+                'Al-Fatihah', 'An-Naas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Lahab', 'An-Nashr',
+                'Al-Kafirun', 'Al-Kautsar', 'Al-Ma\'un', 'Quraisy', 'Al-Fil', 'Al-Humazah',
+                'Al-\'Ashr', 'At-Takatsur', 'Al-Qari\'ah', 'Al-\'Adiyat', 'Az-Zalzalah',
+                'Al-Bayyinah', 'Al-Qadr', 'Al-\'Alaq', 'At-Tin', 'Al-Insyirah', 'Adh-Dhuha',
+                'Al-Lail', 'Asy-Syams', 'Al-Balad', 'Al-Fajr', 'Al-Ghasyiyah', 'Al-A\'la',
+                'Ath-Thariq', 'Al-Buruj', 'Al-Insyiqaq', 'Al-Muthaffifin', 'Al-Infithar',
+                'At-Takwir', '\'Abasa', 'An-Nazi\'at', 'An-Naba\''
             ]
         };
 
         var targetJuzKey = juz || 'Juz 30';
-        var list = defaultMap[targetJuzKey] || defaultMap['Juz 30'] || [];
-        var cleanTarget = selectedSurah ? String(selectedSurah).trim().toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+        var list = mapRef[targetJuzKey] || mapRef['Juz 30'] || [];
+        var normFn = (typeof normalizeSurahKeyClient === 'function')
+            ? normalizeSurahKeyClient
+            : function (x) { return String(x || '').trim().toLowerCase().replace(/[^a-z0-9]/g, ''); };
+        var cleanTarget = selectedSurah ? normFn(selectedSurah) : '';
 
         var opts = '';
         var hasMatched = false;
 
         list.forEach(function (s) {
-            var cleanS = String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+            var cleanS = normFn(s);
             var isSel = (cleanTarget && cleanS === cleanTarget) ? 'selected' : '';
             if (isSel) hasMatched = true;
             opts += '<option value="' + s + '" ' + isSel + '>' + s + '</option>';
@@ -753,7 +946,7 @@
 
         var juz = selJuz.value || 'Juz 30';
         selSurah.innerHTML = getSurahOptionsHtml(juz, '');
-        onQuickTahfidzSurahChange();
+        onQuickBulananTahfidzSurahChange();
     }
 
     function onRowTahfidzJuzChange(selJuz) {
@@ -769,41 +962,15 @@
     }
 
     function getSurahTotalVersesMapMonthly() {
-        return {
-            'alfatihah': 7,
-            // Juz 30
-            'annaba': 40, 'annaziat': 46, 'abasa': 42, 'attakwir': 29,
-            'alinfithar': 19, 'alinfitar': 19, 'almuthaffifin': 36, 'almutaffifin': 36,
-            'alinsyiqaq': 25, 'alburuj': 22, 'attariq': 17, 'atthariq': 17,
-            'alala': 19, 'alghasyiyah': 26, 'alghasyiah': 26, 'alghasiyah': 26,
-            'alfajr': 30, 'albalad': 20, 'asysyams': 15, 'allail': 21,
-            'adduha': 11, 'addhuha': 11, 'asysyarh': 8, 'alinsyirah': 8,
-            'attin': 8, 'alalaq': 19, 'alqadr': 5, 'albayyinah': 8,
-            'azzalzalah': 8, 'alzalzalah': 8, 'aladiyat': 11, 'alqariah': 11,
-            'attakatsur': 8, 'attakasur': 8, 'alasr': 3, 'alashr': 3,
-            'alhumazah': 9, 'alfil': 5, 'quraisy': 4, 'almaun': 7,
-            'alkautsar': 3, 'alkausar': 3, 'alkafirun': 6, 'annasr': 3,
-            'almasad': 5, 'allahab': 5, 'alikhlas': 4, 'alfalaq': 5, 'annas': 6,
-            // Juz 29
-            'almulk': 30, 'alqalam': 52, 'alhaqqah': 52, 'almaarij': 44,
-            'nuh': 28, 'aljinn': 28, 'aljin': 28, 'almuzzammil': 20, 'almuzammil': 20,
-            'almuddassir': 56, 'almuddatstsir': 56, 'almuddaththir': 56,
-            'alqiyamah': 40, 'alinsan': 31, 'addahr': 31, 'almursalat': 50,
-            // Juz 28
-            'almujadilah': 22, 'almujadalah': 22, 'alhasyr': 24, 'almumtahanah': 13,
-            'asysaff': 14, 'assaff': 14, 'ashshaff': 14, 'aljumuah': 11,
-            'almunafiqun': 11, 'attaghabun': 18, 'attalaq': 12, 'atthalaq': 12, 'attahrim': 12,
-            // Juz 27
-            'adzdzariyat3160': 60, 'adzdzariyat': 60, 'aththur': 49, 'attur': 49,
-            'annajm': 62, 'alqamar': 55, 'arrahman': 78, 'alwaqiah': 96, 'alhadid': 29,
-            // Juz 26
-            'alahqaf': 35, 'muhammad': 38, 'alfath': 29, 'alhujurat': 18, 'qaf': 45,
-            'adzdzariyat130': 30
-        };
+        return (typeof MASTER_SURAH_MAX_AYAT !== 'undefined') ? MASTER_SURAH_MAX_AYAT : { 'alfatihah': 7 };
     }
 
     function getSurahTotalVersesMonthly(surahName) {
         if (!surahName) return 0;
+        if (typeof getSurahMaxAyatMaster === 'function') {
+            var res = getSurahMaxAyatMaster(surahName);
+            if (res > 0) return res;
+        }
         var map = getSurahTotalVersesMapMonthly();
         var clean = String(surahName).replace(/^q\.s\.?\s*/i, '').toLowerCase().replace(/[^a-z0-9]/g, '');
         if (map[clean]) return map[clean];
@@ -875,7 +1042,7 @@
         syncQuickTahfidzSelesaiButtonState();
     }
 
-    function onQuickTahfidzSurahChange() {
+    function onQuickBulananTahfidzSurahChange() {
         onQuickTahfidzAyatChange();
     }
 
@@ -996,6 +1163,130 @@
         if (row) syncRowWafaDrillButtonState(row);
     }
 
+    function syncRowWafaModeUI(rowEl, rawValOverride) {
+        if (!rowEl) return;
+        var selJ = rowEl.querySelector('.input-wafa-jilid');
+        var jilid = selJ ? selJ.value : 'Wafa 1';
+        var mode = (typeof getWafaInputModeClient === 'function') ? getWafaInputModeClient(jilid) : 'halaman';
+        var wrapText = rowEl.querySelector('.wrap-row-wafa-text');
+        var wrapAq = rowEl.querySelector('.wrap-row-wafa-alquran');
+        var inHal = rowEl.querySelector('.input-wafa-hal');
+        var btnDrill = rowEl.querySelector('.btn-row-wafa-drill');
+        var selS = rowEl.querySelector('.input-wafa-surah');
+        var inpA = rowEl.querySelector('.input-wafa-ayat');
+        var currentVal = (rawValOverride !== undefined) ? String(rawValOverride || '') : (inHal ? inHal.value : '');
+
+        if (mode === 'ayat') {
+            if (wrapText) wrapText.classList.add('hidden');
+            if (wrapAq) wrapAq.classList.remove('hidden');
+            var parsed = (typeof parseAlQuranAyatValue === 'function') ? parseAlQuranAyatValue(currentVal) : { surah: '', ayat: '' };
+            if (selS) {
+                if (selS.options.length <= 1 && typeof getCachedAll114SurahOptionsHtml === 'function') {
+                    selS.innerHTML = getCachedAll114SurahOptionsHtml(parsed.surah || '');
+                }
+                if (parsed.surah) selS.value = parsed.surah;
+            }
+            if (inpA) inpA.value = parsed.ayat || '';
+            if (inHal) inHal.value = (typeof composeAlQuranAyatValue === 'function') ? composeAlQuranAyatValue(parsed.surah, parsed.ayat) : currentVal;
+        } else {
+            if (wrapText) wrapText.classList.remove('hidden');
+            if (wrapAq) wrapAq.classList.add('hidden');
+            if (inHal) {
+                if (mode === 'materi') {
+                    inHal.placeholder = 'Materi (mis: BAB 1)';
+                    inHal.setAttribute('inputmode', 'text');
+                    inHal.classList.remove('tabular-nums');
+                    var listId = /gh[ao]rib/i.test(jilid) ? 'datalistMateriGharib' : 'datalistMateriTajwid';
+                    inHal.setAttribute('list', listId);
+                    if (btnDrill) btnDrill.classList.add('hidden');
+                } else {
+                    inHal.placeholder = 'Hal...';
+                    inHal.setAttribute('inputmode', 'numeric');
+                    inHal.classList.add('tabular-nums');
+                    inHal.removeAttribute('list');
+                    if (btnDrill) btnDrill.classList.remove('hidden');
+                }
+                if (rawValOverride !== undefined) inHal.value = currentVal;
+            }
+            syncRowWafaDrillButtonState(rowEl);
+        }
+    }
+
+    function onRowWafaJilidChange(selEl) {
+        var row = selEl ? selEl.closest('tr') : null;
+        if (row) syncRowWafaModeUI(row);
+    }
+
+    function syncRowWafaAlQuranToHidden(el) {
+        var row = el ? el.closest('tr') : null;
+        if (!row) return;
+        var selS = row.querySelector('.input-wafa-surah');
+        var inpA = row.querySelector('.input-wafa-ayat');
+        var inHal = row.querySelector('.input-wafa-hal');
+        if (!inHal) return;
+        var surah = selS ? selS.value.trim() : '';
+        var ayat = inpA ? inpA.value.trim() : '';
+        inHal.value = (typeof composeAlQuranAyatValue === 'function') ? composeAlQuranAyatValue(surah, ayat) : (surah + (ayat ? ' Ayat: ' + ayat : ''));
+    }
+
+    function syncQuickWafaModeUI(rawValOverride) {
+        var selJ = document.getElementById('quickWafaJilid');
+        var jilid = selJ ? selJ.value : 'Wafa 1';
+        var mode = (typeof getWafaInputModeClient === 'function') ? getWafaInputModeClient(jilid) : 'halaman';
+        var inp = document.getElementById('quickWafaHal');
+        var btnDrill = document.getElementById('btnQuickWafaDrill');
+        var wrapAq = document.getElementById('wrapQuickWafaAlQuran');
+        var selS = document.getElementById('quickWafaSurah');
+        var inpA = document.getElementById('quickWafaAyat');
+        var currentVal = (rawValOverride !== undefined) ? String(rawValOverride || '') : (inp ? inp.value : '');
+
+        if (mode === 'ayat') {
+            if (inp) inp.classList.add('hidden');
+            if (btnDrill) btnDrill.classList.add('hidden');
+            if (wrapAq) wrapAq.classList.remove('hidden');
+            var parsed = (typeof parseAlQuranAyatValue === 'function') ? parseAlQuranAyatValue(currentVal) : { surah: '', ayat: '' };
+            if (selS) {
+                if (selS.options.length <= 1 && typeof getCachedAll114SurahOptionsHtml === 'function') {
+                    selS.innerHTML = getCachedAll114SurahOptionsHtml(parsed.surah || '');
+                }
+                if (parsed.surah) selS.value = parsed.surah;
+            }
+            if (inpA) inpA.value = parsed.ayat || '';
+            if (inp) inp.value = (typeof composeAlQuranAyatValue === 'function') ? composeAlQuranAyatValue(parsed.surah, parsed.ayat) : currentVal;
+        } else {
+            if (inp) inp.classList.remove('hidden');
+            if (wrapAq) wrapAq.classList.add('hidden');
+            if (inp) {
+                if (mode === 'materi') {
+                    if (btnDrill) btnDrill.classList.add('hidden');
+                    inp.placeholder = 'Contoh: BAB 1 Ghunnah';
+                    inp.setAttribute('inputmode', 'text');
+                    inp.classList.remove('tabular-nums');
+                    var listId = /gh[ao]rib/i.test(jilid) ? 'datalistMateriGharib' : 'datalistMateriTajwid';
+                    inp.setAttribute('list', listId);
+                } else {
+                    if (btnDrill) btnDrill.classList.remove('hidden');
+                    inp.placeholder = 'Halaman...';
+                    inp.setAttribute('inputmode', 'numeric');
+                    inp.classList.add('tabular-nums');
+                    inp.removeAttribute('list');
+                }
+                if (rawValOverride !== undefined) inp.value = currentVal;
+            }
+            syncQuickDrillButtonState();
+        }
+    }
+
+    function syncQuickWafaAlQuranToHidden() {
+        var selS = document.getElementById('quickWafaSurah');
+        var inpA = document.getElementById('quickWafaAyat');
+        var inp = document.getElementById('quickWafaHal');
+        if (!inp) return;
+        var surah = selS ? selS.value.trim() : '';
+        var ayat = inpA ? inpA.value.trim() : '';
+        inp.value = (typeof composeAlQuranAyatValue === 'function') ? composeAlQuranAyatValue(surah, ayat) : (surah + (ayat ? ' Ayat: ' + ayat : ''));
+    }
+
     var activeInputRenderToken = 0;
 
     function renderStudentInputTable(students) {
@@ -1040,6 +1331,19 @@
                 : '';
 
             var wJilidNorm = normalizeWafaJilidValue(wJilid || 'Wafa 1');
+            var wMode = (typeof getWafaInputModeClient === 'function') ? getWafaInputModeClient(wJilidNorm) : 'halaman';
+            var isAyatMode = (wMode === 'ayat');
+            var isMateriMode = (wMode === 'materi');
+            var parsedAq = (isAyatMode && typeof parseAlQuranAyatValue === 'function') ? parseAlQuranAyatValue(wHal) : { surah: '', ayat: '' };
+            var lazySurahOpts = (isAyatMode && typeof getCachedAll114SurahOptionsHtml === 'function')
+                ? getCachedAll114SurahOptionsHtml(parsedAq.surah || '')
+                : '<option value="">-- Surah --</option>';
+            var juzOptsRowHtml = (typeof getCachedJuzOptionsHtml === 'function')
+                ? getCachedJuzOptionsHtml(tJuz || 'Juz 30')
+                : ('<option value="' + tJuz + '" selected>' + tJuz + '</option>');
+            var escHal = escapeHtmlAttrMaster ? escapeHtmlAttrMaster(wHal) : String(wHal || '').replace(/"/g, '&quot;');
+            var escAqAyat = escapeHtmlAttrMaster ? escapeHtmlAttrMaster(parsedAq.ayat || '') : String(parsedAq.ayat || '').replace(/"/g, '&quot;');
+            var listAttr = isMateriMode ? (' list="' + (/gh[ao]rib/i.test(wJilidNorm) ? 'datalistMateriGharib' : 'datalistMateriTajwid') + '"') : '';
 
             return '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row p-3.5 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b" data-siswa-id="' + s.idSiswa + '" data-siswa-nama="' + s.namaSiswa + '" data-siswa-kelas="' + sKelasAttr + '">' +
                 '<td class="p-2.5 sm:p-3 text-left sm:text-center block sm:table-cell">' +
@@ -1052,8 +1356,8 @@
                 '<span>' + s.namaSiswa + '</span>' + kelasPillHtml +
                 '</td>' +
                 '<td class="p-2.5 sm:p-3 bg-green-50/40 sm:border-x border-gray-100 block sm:table-cell space-y-1.5 rounded-xl sm:rounded-none my-2 sm:my-0 p-3">' +
-                '<div class="grid grid-cols-2 gap-2">' +
-                '<select class="input-wafa-jilid border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">' +
+                '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">' +
+                '<select onchange="onRowWafaJilidChange(this)" class="input-wafa-jilid border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">' +
                 '<option value="Wafa 1" ' + (wJilidNorm === 'Wafa 1' ? 'selected' : '') + '>Wafa 1</option>' +
                 '<option value="Wafa 2" ' + (wJilidNorm === 'Wafa 2' ? 'selected' : '') + '>Wafa 2</option>' +
                 '<option value="Wafa 3" ' + (wJilidNorm === 'Wafa 3' ? 'selected' : '') + '>Wafa 3</option>' +
@@ -1063,9 +1367,15 @@
                 '<option value="Al-Qur\'an/Tajwid" ' + (wJilidNorm === 'Al-Qur\'an/Tajwid' ? 'selected' : '') + '>Al-Qur\'an/Tajwid</option>' +
                 '<option value="Al-Qur\'an/Gharib" ' + (wJilidNorm === 'Al-Qur\'an/Gharib' ? 'selected' : '') + '>Al-Qur\'an/Gharib</option>' +
                 '</select>' +
-                '<div class="flex items-center gap-1">' +
-                '<input type="text" inputmode="numeric" oninput="onRowWafaHalInput(this)" class="input-wafa-hal w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium tabular-nums" value="' + wHal + '" placeholder="Hal...">' +
-                '<button type="button" onclick="toggleRowWafaDrill(this)" class="' + rowDrillBtnClass + '" title="Tambah atau hapus kata Drill pada halaman Wafa">+ Drill</button>' +
+                '<div class="wrap-row-wafa-text ' + (isAyatMode ? 'hidden ' : '') + 'flex items-center gap-1">' +
+                '<input type="text" inputmode="' + (isMateriMode ? 'text' : 'numeric') + '"' + listAttr + ' oninput="onRowWafaHalInput(this)" class="input-wafa-hal w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium ' + (isMateriMode ? '' : 'tabular-nums') + '" value="' + escHal + '" placeholder="' + (isMateriMode ? 'Materi (mis: BAB 1)' : 'Hal...') + '">' +
+                '<button type="button" onclick="toggleRowWafaDrill(this)" class="' + rowDrillBtnClass + (isMateriMode ? ' hidden' : '') + '" title="Tambah atau hapus kata Drill pada halaman Wafa">+ Drill</button>' +
+                '</div>' +
+                '<div class="wrap-row-wafa-alquran ' + (isAyatMode ? '' : 'hidden ') + 'sm:col-span-2 grid grid-cols-[minmax(0,1fr)_64px] gap-1">' +
+                '<select onchange="syncRowWafaAlQuranToHidden(this)" class="input-wafa-surah w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">' +
+                lazySurahOpts +
+                '</select>' +
+                '<input type="text" inputmode="numeric" oninput="syncRowWafaAlQuranToHidden(this)" class="input-wafa-ayat w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium text-center tabular-nums" value="' + escAqAyat + '" placeholder="Ayat">' +
                 '</div>' +
                 '</div>' +
                 buildBulananStatusSelectHtml('input-wafa-stat', wStat) +
@@ -1073,11 +1383,7 @@
                 '<td class="p-2.5 sm:p-3 bg-blue-50/30 block sm:table-cell space-y-1.5 rounded-xl sm:rounded-none my-2 sm:my-0 p-3">' +
                 '<div class="grid grid-cols-2 sm:grid-cols-[76px_minmax(90px,1fr)_minmax(118px,1.15fr)] gap-1.5">' +
                 '<select onchange="onRowTahfidzJuzChange(this)" class="input-tahfidz-juz border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">' +
-                '<option value="Juz 30" ' + (tJuz === 'Juz 30' ? 'selected' : '') + '>Juz 30</option>' +
-                '<option value="Juz 29" ' + (tJuz === 'Juz 29' ? 'selected' : '') + '>Juz 29</option>' +
-                '<option value="Juz 28" ' + (tJuz === 'Juz 28' ? 'selected' : '') + '>Juz 28</option>' +
-                '<option value="Juz 27" ' + (tJuz === 'Juz 27' ? 'selected' : '') + '>Juz 27</option>' +
-                '<option value="Juz 26" ' + (tJuz === 'Juz 26' ? 'selected' : '') + '>Juz 26</option>' +
+                juzOptsRowHtml +
                 '</select>' +
                 '<select onchange="onRowTahfidzSurahChange(this)" class="input-tahfidz-surah border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">' +
                 surahOptionsHtml +
@@ -1158,8 +1464,123 @@
         updateSelectedStudentBadge();
     }
 
+    function applyTargetToQuickWafa() {
+        var elText = document.getElementById('textTargetWafa');
+        var raw = elText ? String(elText.innerText || '').trim() : '';
+        if (!raw || raw === '-') {
+            showToast('Belum ada target kurikulum Wafa untuk bulan ini.', 'warning');
+            return;
+        }
+        var selJilid = document.getElementById('quickWafaJilid');
+        var inHal = document.getElementById('quickWafaHal');
+        var selSurah = document.getElementById('quickWafaSurah');
+        var inAyat = document.getElementById('quickWafaAyat');
+
+        var matchedJilid = '';
+        var remainder = raw;
+        var jilidCandidates = ['Al-Qur\'an/Tajwid', 'Al-Qur\'an/Gharib', 'Al-Qur\'an', 'Wafa 5', 'Wafa 4', 'Wafa 3', 'Wafa 2', 'Wafa 1'];
+        for (var i = 0; i < jilidCandidates.length; i++) {
+            var cand = jilidCandidates[i];
+            if (raw.toLowerCase().indexOf(cand.toLowerCase()) !== -1) {
+                matchedJilid = cand;
+                remainder = raw.replace(new RegExp(cand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '').trim();
+                break;
+            }
+        }
+        if (!matchedJilid) {
+            var mJ = raw.match(/Jilid\s*([1-5])/i);
+            if (mJ) {
+                matchedJilid = 'Wafa ' + mJ[1];
+                remainder = raw.replace(mJ[0], '').trim();
+            } else if (/tajwid/i.test(raw)) {
+                matchedJilid = 'Al-Qur\'an/Tajwid';
+            } else if (/gharib/i.test(raw)) {
+                matchedJilid = 'Al-Qur\'an/Gharib';
+            } else if (/al[-\s]?qur'?an/i.test(raw)) {
+                matchedJilid = 'Al-Qur\'an';
+            }
+        }
+        remainder = remainder.replace(/^[:\-\s]+/, '').replace(/^(?:Hal(?:aman)?\.?\s*)/i, '').trim();
+
+        if (selJilid && matchedJilid) selJilid.value = matchedJilid;
+        if (typeof getWafaInputModeClient === 'function' && selJilid && getWafaInputModeClient(selJilid.value) === 'ayat') {
+            var mAyat = remainder.match(/^(.*?)\s+(?:Ayat\s*)?(\d+(?:\s*-\s*\d+)?|Selesai)$/i);
+            var surahVal = mAyat ? mAyat[1].replace(/[:\-]+$/, '').trim() : remainder;
+            var ayatVal = mAyat ? mAyat[2].trim() : '';
+            if (inHal) inHal.value = remainder;
+            if (typeof syncQuickWafaModeUI === 'function') syncQuickWafaModeUI();
+            if (selSurah && surahVal) {
+                for (var sIdx = 0; sIdx < selSurah.options.length; sIdx++) {
+                    if (selSurah.options[sIdx].value.toLowerCase() === surahVal.toLowerCase()) {
+                        selSurah.value = selSurah.options[sIdx].value;
+                        break;
+                    }
+                }
+            }
+            if (inAyat) inAyat.value = ayatVal;
+            if (typeof syncQuickWafaAlQuranToHidden === 'function') syncQuickWafaAlQuranToHidden();
+        } else {
+            if (inHal) inHal.value = remainder;
+            if (typeof syncQuickWafaModeUI === 'function') syncQuickWafaModeUI();
+        }
+        showToast('Target Wafa disalin ke form Isi Cepat.', 'info');
+    }
+
+    function applyTargetToQuickTahfidz() {
+        var elText = document.getElementById('textTargetTahfidz');
+        var raw = elText ? String(elText.innerText || '').trim() : '';
+        if (!raw || raw === '-') {
+            showToast('Belum ada target kurikulum Tahfidz untuk bulan ini.', 'warning');
+            return;
+        }
+        var selJuz = document.getElementById('quickTahfidzJuz');
+        var selSurah = document.getElementById('quickTahfidzSurah');
+        var inAyat = document.getElementById('quickTahfidzAyat');
+
+        var parsedJuz = '';
+        var mJuz = raw.match(/Juz\s*(\d+)/i);
+        if (mJuz) parsedJuz = 'Juz ' + mJuz[1];
+
+        var clean = raw.replace(/Juz\s*\d+\s*[:\-]?\s*/i, '').trim();
+        var parsedSurah = clean;
+        var parsedAyat = '';
+
+        var mParen = clean.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+        if (mParen) {
+            parsedSurah = mParen[1].trim();
+            parsedAyat = mParen[2].trim();
+        } else {
+            var mTail = clean.match(/^(.*?)\s+(?:Ayat\s*)?(\d+(?:\s*-\s*\d+)?|Selesai)$/i);
+            if (mTail) {
+                parsedSurah = mTail[1].replace(/[:\-]+$/, '').trim();
+                parsedAyat = mTail[2].trim();
+            }
+        }
+        if ((!parsedJuz) && parsedSurah && typeof findJuzForSurahMaster === 'function') {
+            parsedJuz = findJuzForSurahMaster(parsedSurah) || 'Juz 30';
+        }
+        if (selJuz && parsedJuz) selJuz.value = parsedJuz;
+        if (selSurah) {
+            selSurah.innerHTML = getSurahOptionsHtml(selJuz ? selJuz.value : 'Juz 30', parsedSurah);
+            for (var i = 0; i < selSurah.options.length; i++) {
+                if (selSurah.options[i].value.toLowerCase() === parsedSurah.toLowerCase()) {
+                    selSurah.value = selSurah.options[i].value;
+                    break;
+                }
+            }
+        }
+        if (inAyat) {
+            inAyat.value = normalizeTahfidzAyatForMonthly(selSurah ? selSurah.value : parsedSurah, parsedAyat);
+            syncQuickTahfidzSelesaiButtonState();
+        }
+        showToast('Target Tahfidz disalin ke form Isi Cepat.', 'info');
+    }
+
     function applyQuickWafa(target) {
         var jilid = document.getElementById('quickWafaJilid').value;
+        if (typeof getWafaInputModeClient === 'function' && getWafaInputModeClient(jilid) === 'ayat') {
+            syncQuickWafaAlQuranToHidden();
+        }
         var hal = document.getElementById('quickWafaHal').value;
         var stat = document.getElementById('quickWafaStatus').value;
 
@@ -1171,13 +1592,9 @@
 
             if (isTarget) {
                 var inJ = r.querySelector('.input-wafa-jilid');
-                var inH = r.querySelector('.input-wafa-hal');
                 var inS = r.querySelector('.input-wafa-stat');
                 if (inJ) inJ.value = jilid;
-                if (inH) {
-                    inH.value = hal;
-                    syncRowWafaDrillButtonState(r);
-                }
+                syncRowWafaModeUI(r, hal);
                 if (inS) {
                     inS.value = stat;
                     syncBulananStatusSelectStyle(inS);
@@ -1226,14 +1643,6 @@
     }
 
     function tarikCapaianWafa() {
-        var inTgl = document.getElementById('inputTanggalTarikHarian');
-        var tanggal = inTgl ? inTgl.value.trim() : '';
-
-        if (!tanggal) {
-            showToast('Pilih tanggal setoran capaian terlebih dahulu.', 'error');
-            return;
-        }
-
         var gSel = document.getElementById('inputGuru');
         var kSel = document.getElementById('inputKelas');
         var idGuru = gSel ? gSel.value : '';
@@ -1247,16 +1656,16 @@
                 .withSuccessHandler(function (res) {
                     if (btn) btn.disabled = false;
                     if (res && res.status === 'success') {
-                        applyWafaCapaianToRows(res.data || {}, tanggal);
+                        applyWafaCapaianToRows(res.data || {});
                     } else {
-                        showToast('Gagal menarik capaian Wafa: ' + (res ? res.message : ''), 'error');
+                        showToast('Gagal menarik capaian Wafa terakhir: ' + (res ? res.message : ''), 'error');
                     }
                 })
                 .withFailureHandler(function (err) {
                     if (btn) btn.disabled = false;
                     showToast('Kesalahan server: ' + err.toString(), 'error');
                 })
-                .getDailyCapaianByDate(tanggal, idGuru, idKelas, getAuthToken());
+                .getLatestDailyCapaianForMonthly(idGuru, idKelas, getAuthToken());
         }
     }
 
@@ -1273,8 +1682,11 @@
         return s;
     }
 
-    function extractFinalNumberForMonthly(rawVal, appendDrillFromNote) {
+    function extractFinalNumberForMonthly(rawVal, appendDrillFromNote, wafaJilid) {
         var str = String(rawVal || '').trim();
+        if (typeof isFreeTextWafaCapaianClient === 'function' && isFreeTextWafaCapaianClient(wafaJilid, str)) {
+            return str;
+        }
         var hasDrillWord = Boolean(appendDrillFromNote) || /\bdrill\b/i.test(str);
         if (!str || str === '-') return hasDrillWord ? 'Drill' : '';
 
@@ -1289,27 +1701,24 @@
         return baseVal;
     }
 
-    function applyWafaCapaianToRows(capaianMap, tanggal) {
+    function applyWafaCapaianToRows(capaianMap) {
         var rows = document.querySelectorAll('#tbodyInputSiswa tr[data-siswa-id]');
         var countFilled = 0;
 
         rows.forEach(function (r) {
             var sId = r.getAttribute('data-siswa-id');
             var inJilid = r.querySelector('.input-wafa-jilid');
-            var inHal = r.querySelector('.input-wafa-hal');
             var inStat = r.querySelector('.input-wafa-stat');
 
             var cap = capaianMap[sId];
             if (cap && (cap.wafaJilid || cap.wafaHalaman)) {
+                var normJ = inJilid ? (normalizeWafaJilidValue(cap.wafaJilid) || inJilid.value) : normalizeWafaJilidValue(cap.wafaJilid);
                 if (inJilid && cap.wafaJilid) {
-                    var normJ = normalizeWafaJilidValue(cap.wafaJilid);
                     inJilid.value = normJ;
                 }
-                if (inHal) {
-                    var hasDrillNote = /\bdrill\b/i.test(String(cap.wafaCatatan || cap.catatan || ''));
-                    inHal.value = extractFinalNumberForMonthly(cap.wafaHalaman, hasDrillNote);
-                    syncRowWafaDrillButtonState(r);
-                }
+                var hasDrillNote = /\bdrill\b/i.test(String(cap.wafaCatatan || cap.catatan || ''));
+                var extractedVal = extractFinalNumberForMonthly(cap.wafaHalaman, hasDrillNote, normJ);
+                syncRowWafaModeUI(r, extractedVal);
                 if (inStat && cap.nilaiWafa) {
                     var n = String(cap.nilaiWafa).toUpperCase();
                     inStat.value = (n === 'A' || n === 'B') ? 'Mencapai Target' : 'Belum Mencapai Target';
@@ -1319,18 +1728,10 @@
             }
         });
 
-        showToast('Capaian WAFA tanggal ' + tanggal + ' diterapkan: ' + countFilled + ' siswa terisi.', 'success');
+        showToast('Capaian WAFA terakhir diterapkan: ' + countFilled + ' siswa terisi.', 'success');
     }
 
     function tarikCapaianTahfidz() {
-        var inTgl = document.getElementById('inputTanggalTarikHarian');
-        var tanggal = inTgl ? inTgl.value.trim() : '';
-
-        if (!tanggal) {
-            showToast('Pilih tanggal setoran capaian terlebih dahulu.', 'error');
-            return;
-        }
-
         var gSel = document.getElementById('inputGuru');
         var kSel = document.getElementById('inputKelas');
         var idGuru = gSel ? gSel.value : '';
@@ -1344,20 +1745,20 @@
                 .withSuccessHandler(function (res) {
                     if (btn) btn.disabled = false;
                     if (res && res.status === 'success') {
-                        applyTahfidzCapaianToRows(res.data || {}, tanggal);
+                        applyTahfidzCapaianToRows(res.data || {});
                     } else {
-                        showToast('Gagal menarik capaian Tahfidz.', 'error');
+                        showToast('Gagal menarik capaian Tahfidz terakhir.', 'error');
                     }
                 })
                 .withFailureHandler(function (err) {
                     if (btn) btn.disabled = false;
                     showToast('Kesalahan server: ' + err.toString(), 'error');
                 })
-                .getDailyCapaianByDate(tanggal, idGuru, idKelas, getAuthToken());
+                .getLatestDailyCapaianForMonthly(idGuru, idKelas, getAuthToken());
         }
     }
 
-    function applyTahfidzCapaianToRows(capaianMap, tanggal) {
+    function applyTahfidzCapaianToRows(capaianMap) {
         var rows = document.querySelectorAll('#tbodyInputSiswa tr[data-siswa-id]');
         var countFilled = 0;
 
@@ -1370,13 +1771,22 @@
 
             var cap = capaianMap[sId];
             if (cap && (cap.tahfidzSurah || cap.tahfidzAyat)) {
-                if (inJuz && cap.tahfidzJuz) inJuz.value = cap.tahfidzJuz;
+                var targetJuz = String(cap.tahfidzJuz || '').trim();
+                var mapRef = (typeof MASTER_QURAN_30_JUZ_MAP !== 'undefined') ? MASTER_QURAN_30_JUZ_MAP : {};
+                var normFn = (typeof normalizeSurahKeyClient === 'function') ? normalizeSurahKeyClient : function (x) { return String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+                var sKey = normFn(cap.tahfidzSurah);
+                var juzListCheck = targetJuz && mapRef[targetJuz] ? mapRef[targetJuz] : [];
+                var foundInJuz = juzListCheck.some(function (sn) { return normFn(sn) === sKey; });
+                if ((!targetJuz || !foundInJuz) && cap.tahfidzSurah && typeof findJuzForSurahMaster === 'function') {
+                    targetJuz = findJuzForSurahMaster(cap.tahfidzSurah);
+                }
+                if (inJuz && targetJuz) inJuz.value = targetJuz;
                 var activeJuz = (inJuz && inJuz.value) ? inJuz.value : 'Juz 30';
                 if (inSurah) {
                     inSurah.innerHTML = getSurahOptionsHtml(activeJuz, cap.tahfidzSurah || '');
                 }
                 if (inAyat) {
-                    var extractedAyat = extractFinalNumberForMonthly(cap.tahfidzAyat, false);
+                    var extractedAyat = extractFinalNumberForMonthly(cap.tahfidzAyat, false, '');
                     var activeSurahName = inSurah ? inSurah.value : (cap.tahfidzSurah || '');
                     inAyat.value = normalizeTahfidzAyatForMonthly(activeSurahName, extractedAyat);
                     syncRowTahfidzSelesaiButtonState(r);
@@ -1390,7 +1800,7 @@
             }
         });
 
-        showToast('Capaian TAHFIDZ tanggal ' + tanggal + ' diterapkan: ' + countFilled + ' siswa terisi.', 'success');
+        showToast('Capaian TAHFIDZ terakhir diterapkan: ' + countFilled + ' siswa terisi.', 'success');
     }
 
     function submitMonitoringData() {
