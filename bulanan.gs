@@ -557,7 +557,7 @@ function getDashboardData(bulan, guru, jenjangRombel, semester) {
     var countMencapaiWafa = 0;
     var countMencapaiTahfidz = 0;
 
-    var distWafaMap = { 'Jilid 1': 0, 'Jilid 2': 0, 'Jilid 3': 0, 'Jilid 4': 0, 'Jilid 5': 0, 'Tajwid': 0, 'Ghorib': 0 };
+    var distWafaMap = { 'Wafa 1': 0, 'Wafa 2': 0, 'Wafa 3': 0, 'Wafa 4': 0, 'Wafa 5': 0, "Al-Qur'an": 0, "Al-Qur'an/Tajwid": 0, "Al-Qur'an/Gharib": 0 };
     var distTahfidzMap = { 'Juz 30': 0, 'Juz 29': 0, 'Juz 28': 0 };
 
     var kelasAgg = {};
@@ -577,13 +577,14 @@ function getDashboardData(bulan, guru, jenjangRombel, semester) {
       if (isTReached) countMencapaiTahfidz++;
 
       var wJ = String(log.wafaJilid || '').toLowerCase();
-      if (wJ.indexOf('1') !== -1) distWafaMap['Jilid 1']++;
-      else if (wJ.indexOf('2') !== -1) distWafaMap['Jilid 2']++;
-      else if (wJ.indexOf('3') !== -1) distWafaMap['Jilid 3']++;
-      else if (wJ.indexOf('4') !== -1) distWafaMap['Jilid 4']++;
-      else if (wJ.indexOf('5') !== -1) distWafaMap['Jilid 5']++;
-      else if (wJ.indexOf('tajwid') !== -1) distWafaMap['Tajwid']++;
-      else if (wJ.indexOf('ghorib') !== -1) distWafaMap['Ghorib']++;
+      if (wJ.indexOf('1') !== -1) distWafaMap['Wafa 1']++;
+      else if (wJ.indexOf('2') !== -1) distWafaMap['Wafa 2']++;
+      else if (wJ.indexOf('3') !== -1) distWafaMap['Wafa 3']++;
+      else if (wJ.indexOf('4') !== -1) distWafaMap['Wafa 4']++;
+      else if (wJ.indexOf('5') !== -1) distWafaMap['Wafa 5']++;
+      else if (wJ.indexOf('tajwid') !== -1) distWafaMap["Al-Qur'an/Tajwid"]++;
+      else if (wJ.indexOf('ghorib') !== -1 || wJ.indexOf('gharib') !== -1) distWafaMap["Al-Qur'an/Gharib"]++;
+      else if (wJ.indexOf('qur') !== -1) distWafaMap["Al-Qur'an"]++;
 
       var tJ = String(log.tahfidzJuz || '').toLowerCase();
       if (tJ.indexOf('28') !== -1) distTahfidzMap['Juz 28']++;

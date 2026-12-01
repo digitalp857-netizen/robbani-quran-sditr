@@ -273,12 +273,20 @@
     function applyDefaultJilidAndSurahFromLast(item) {
         if (!item) return;
         if (currentCapaianMode !== 'tahfidz' && item.wafaJilid) {
-            document.getElementById('capaianWafaJilid').value = item.wafaJilid;
+            if (typeof setWafaJilidSelectValueFlexible === 'function') {
+                setWafaJilidSelectValueFlexible(document.getElementById('capaianWafaJilid'), item.wafaJilid);
+            } else {
+                document.getElementById('capaianWafaJilid').value = item.wafaJilid;
+            }
         }
         if (currentCapaianMode !== 'wafa' && item.tahfidzSurah && item.tahfidzSurah !== '-') {
             document.getElementById('capaianTahfidzJuz').value = item.tahfidzJuz || 'Juz 30';
-            populateJurnalTahfidzSurahDropdown();
-            setSurahSelectValueFlexible(document.getElementById('capaianTahfidzSurah'), item.tahfidzSurah);
+            if (typeof onCapaianTahfidzJuzChange === 'function') {
+                onCapaianTahfidzJuzChange(item.tahfidzSurah);
+            } else {
+                populateJurnalTahfidzSurahDropdown();
+                setSurahSelectValueFlexible(document.getElementById('capaianTahfidzSurah'), item.tahfidzSurah);
+            }
         }
     }
 
@@ -371,14 +379,22 @@
     function applyLanjutanCapaianAuto(item) {
         if (!item) return;
         if (item.wafaJilid && item.wafaJilid !== '-') {
-            document.getElementById('capaianWafaJilid').value = item.wafaJilid;
+            if (typeof setWafaJilidSelectValueFlexible === 'function') {
+                setWafaJilidSelectValueFlexible(document.getElementById('capaianWafaJilid'), item.wafaJilid);
+            } else {
+                document.getElementById('capaianWafaJilid').value = item.wafaJilid;
+            }
             document.getElementById('capaianWafaHalaman').value = calculateNextWafaPage(item.wafaHalaman);
             document.getElementById('capaianNilaiWafa').value = item.nilaiWafa || 'B';
         }
         if (item.tahfidzSurah && item.tahfidzSurah !== '-') {
             document.getElementById('capaianTahfidzJuz').value = item.tahfidzJuz || 'Juz 30';
-            populateJurnalTahfidzSurahDropdown();
-            setSurahSelectValueFlexible(document.getElementById('capaianTahfidzSurah'), item.tahfidzSurah);
+            if (typeof onCapaianTahfidzJuzChange === 'function') {
+                onCapaianTahfidzJuzChange(item.tahfidzSurah);
+            } else {
+                populateJurnalTahfidzSurahDropdown();
+                setSurahSelectValueFlexible(document.getElementById('capaianTahfidzSurah'), item.tahfidzSurah);
+            }
             document.getElementById('capaianNilaiTahfidz').value = item.nilaiTahfidz || 'B';
         }
         showToast('Setoran lanjutan diterapkan!', 'info');
@@ -872,7 +888,11 @@
         }
 
         if (hasWafa) {
-            document.getElementById('capaianWafaJilid').value = row.wafaJilid;
+            if (typeof setWafaJilidSelectValueFlexible === 'function') {
+                setWafaJilidSelectValueFlexible(document.getElementById('capaianWafaJilid'), row.wafaJilid);
+            } else {
+                document.getElementById('capaianWafaJilid').value = row.wafaJilid;
+            }
             document.getElementById('capaianWafaHalaman').value = row.wafaHalaman || '';
             document.getElementById('capaianNilaiWafa').value = (row.nilaiWafa && row.nilaiWafa !== '-') ? row.nilaiWafa : 'B';
         } else {
@@ -881,8 +901,12 @@
 
         if (hasTahfidz) {
             document.getElementById('capaianTahfidzJuz').value = row.tahfidzJuz || 'Juz 30';
-            populateJurnalTahfidzSurahDropdown();
-            setSurahSelectValueFlexible(document.getElementById('capaianTahfidzSurah'), row.tahfidzSurah);
+            if (typeof onCapaianTahfidzJuzChange === 'function') {
+                onCapaianTahfidzJuzChange(row.tahfidzSurah || '');
+            } else {
+                populateJurnalTahfidzSurahDropdown();
+                setSurahSelectValueFlexible(document.getElementById('capaianTahfidzSurah'), row.tahfidzSurah);
+            }
             document.getElementById('capaianTahfidzAyat').value = row.tahfidzAyat || '';
             document.getElementById('capaianNilaiTahfidz').value = (row.nilaiTahfidz && row.nilaiTahfidz !== '-') ? row.nilaiTahfidz : 'B';
         } else {
@@ -902,8 +926,78 @@
     /* 6. MASTER JADWAL & EKSPOR LAPORAN HARIAN                                  */
     /* ========================================================================== */
 
+    function initJadwalTimeSelectors() {
+        var hourSelectIds = ['jadwalJamMulaiJam', 'jadwalJamSelesaiJam'];
+        var minSelectIds = ['jadwalJamMulaiMenit', 'jadwalJamSelesaiMenit'];
+
+        hourSelectIds.forEach(function (id, idx) {
+            var el = document.getElementById(id);
+            if (!el || el.options.length > 0) return;
+            var html = '';
+            for (var h = 0; h < 24; h++) {
+                var hh = (h < 10 ? '0' : '') + h;
+                html += '<option value="' + hh + '">' + hh + '</option>';
+            }
+            el.innerHTML = html;
+            el.value = (idx === 0) ? '07' : '08';
+        });
+
+        minSelectIds.forEach(function (id) {
+            var el = document.getElementById(id);
+            if (!el || el.options.length > 0) return;
+            var html = '';
+            for (var m = 0; m < 60; m++) {
+                var mm = (m < 10 ? '0' : '') + m;
+                html += '<option value="' + mm + '">' + mm + '</option>';
+            }
+            el.innerHTML = html;
+            el.value = '00';
+        });
+
+        syncJadwalTimeHiddenInputs();
+    }
+
+    function syncJadwalTimeHiddenInputs() {
+        var mJam = (document.getElementById('jadwalJamMulaiJam') || {}).value || '07';
+        var mMenit = (document.getElementById('jadwalJamMulaiMenit') || {}).value || '00';
+        var sJam = (document.getElementById('jadwalJamSelesaiJam') || {}).value || '08';
+        var sMenit = (document.getElementById('jadwalJamSelesaiMenit') || {}).value || '00';
+
+        var inMulai = document.getElementById('jadwalJamMulai');
+        var inSelesai = document.getElementById('jadwalJamSelesai');
+        if (inMulai) inMulai.value = mJam + ':' + mMenit;
+        if (inSelesai) inSelesai.value = sJam + ':' + sMenit;
+    }
+
+    function setJadwalTimeSelectors(startStr, endStr) {
+        initJadwalTimeSelectors();
+        var parseParts = function (str, defH, defM) {
+            var m = String(str || '').trim().match(/^(\d{1,2}):(\d{1,2})/);
+            if (!m) return { h: defH, m: defM };
+            var hh = Math.min(23, Math.max(0, parseInt(m[1], 10)));
+            var mm = Math.min(59, Math.max(0, parseInt(m[2], 10)));
+            return {
+                h: (hh < 10 ? '0' : '') + hh,
+                m: (mm < 10 ? '0' : '') + mm
+            };
+        };
+        var p1 = parseParts(startStr, '07', '00');
+        var p2 = parseParts(endStr, '08', '00');
+
+        var elMJam = document.getElementById('jadwalJamMulaiJam');
+        var elMMenit = document.getElementById('jadwalJamMulaiMenit');
+        var elSJam = document.getElementById('jadwalJamSelesaiJam');
+        var elSMenit = document.getElementById('jadwalJamSelesaiMenit');
+        if (elMJam) elMJam.value = p1.h;
+        if (elMMenit) elMMenit.value = p1.m;
+        if (elSJam) elSJam.value = p2.h;
+        if (elSMenit) elSMenit.value = p2.m;
+        syncJadwalTimeHiddenInputs();
+    }
+
     function openModalJadwal() {
         document.getElementById('modalJadwal').classList.remove('hidden');
+        initJadwalTimeSelectors();
         if (typeof syncJenjangSelectForTeacher === 'function') {
             syncJenjangSelectForTeacher('jadwalKelasInput', getOperationalDailyGuruId(), 'pilih');
         }
@@ -946,13 +1040,32 @@
     }
 
     function submitJadwal() {
+        syncJadwalTimeHiddenInputs();
         var editId = document.getElementById('jadwalEditId').value;
+        var kelasVal = document.getElementById('jadwalKelasInput').value;
+        var hariVal = document.getElementById('jadwalHariInput').value;
+        var jamMulai = document.getElementById('jadwalJamMulai').value;
+        var jamSelesai = document.getElementById('jadwalJamSelesai').value;
+
+        if (!kelasVal) {
+            showToast('Silakan pilih Jenjang terlebih dahulu.', 'error');
+            return;
+        }
+        if (!/^\d{2}:\d{2}$/.test(jamMulai) || !/^\d{2}:\d{2}$/.test(jamSelesai)) {
+            showToast('Format Jam Mulai dan Jam Selesai harus 24-jam (HH:MM).', 'error');
+            return;
+        }
+        if (jamSelesai <= jamMulai) {
+            showToast('Jam Selesai harus lebih besar daripada Jam Mulai.', 'error');
+            return;
+        }
+
         var payload = {
             id: editId,
-            kelas: document.getElementById('jadwalKelasInput').value,
-            hari: document.getElementById('jadwalHariInput').value,
-            jamMulai: document.getElementById('jadwalJamMulai').value,
-            jamSelesai: document.getElementById('jadwalJamSelesai').value,
+            kelas: kelasVal,
+            hari: hariVal,
+            jamMulai: jamMulai,
+            jamSelesai: jamSelesai,
             idGuru: getOperationalDailyGuruId()
         };
 
@@ -974,8 +1087,7 @@
 
     function cancelEditJadwal() {
         document.getElementById('jadwalEditId').value = '';
-        document.getElementById('jadwalJamMulai').value = '';
-        document.getElementById('jadwalJamSelesai').value = '';
+        setJadwalTimeSelectors('07:00', '08:00');
         var btnCancel = document.getElementById('btnCancelEditJadwal');
         if (btnCancel) btnCancel.classList.add('hidden');
     }

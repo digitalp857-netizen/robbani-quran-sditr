@@ -28,8 +28,10 @@
     var currentRekapSubProgram = 'wafa'; // 'wafa', 'tahfidz'
     var hasAdminDefaultApplied = false;
     var selectedRaportActiveKelas = '';
+    var DEFAULT_RAPORT_WATERMARK_URL_CLIENT = 'https://lh3.googleusercontent.com/d/1QsdW3esSeOzxUl4fLzPv7HBCWzBb0Zj9';
     var cachedFadedWatermarkDataUri = '';
     var cachedFadedWatermarkAlpha = null;
+    var cachedFadedWatermarkUrl = '';
     var watermarkFadeCallbacks = null;
 
     function flushWatermarkCallbacks(resultUri) {
@@ -135,15 +137,40 @@
         }
     }
 
+    function getActiveRaportWatermarkUrlClient(rs) {
+        var initRs = (typeof initialData !== 'undefined' && initialData.raportSettings) ? initialData.raportSettings : {};
+        var src = rs || currentRaportSettings || initRs || {};
+        var hasExplicit = (src.watermarkImageUrl !== undefined);
+        if (!hasExplicit && currentRaportSettings && currentRaportSettings.watermarkImageUrl !== undefined) {
+            src = currentRaportSettings;
+            hasExplicit = true;
+        }
+        if (!hasExplicit && initRs.watermarkImageUrl !== undefined) {
+            src = initRs;
+            hasExplicit = true;
+        }
+        var raw = hasExplicit ? String(src.watermarkImageUrl || '').trim() : DEFAULT_RAPORT_WATERMARK_URL_CLIENT;
+        if (!raw) return '';
+        return (typeof normalizeGoogleDriveImageUrl === 'function') ? normalizeGoogleDriveImageUrl(raw) : raw;
+    }
+
     function prepareFadedRaportWatermarkDataUri(callback, targetAlpha) {
+        var activeWmUrl = getActiveRaportWatermarkUrlClient();
+        if (!activeWmUrl) {
+            cachedFadedWatermarkDataUri = '';
+            cachedFadedWatermarkUrl = '';
+            if (typeof callback === 'function') callback('');
+            return;
+        }
+
         var resolvedAlpha = (typeof targetAlpha === 'number' && !isNaN(targetAlpha))
             ? Math.min(0.35, Math.max(0.04, Math.round(targetAlpha * 100) / 100))
             : 0.12;
-        if (cachedFadedWatermarkDataUri && cachedFadedWatermarkAlpha === resolvedAlpha) {
+        if (cachedFadedWatermarkDataUri && cachedFadedWatermarkAlpha === resolvedAlpha && cachedFadedWatermarkUrl === activeWmUrl) {
             if (typeof callback === 'function') callback(cachedFadedWatermarkDataUri);
             return;
         }
-        if (cachedFadedWatermarkAlpha !== resolvedAlpha) {
+        if (cachedFadedWatermarkAlpha !== resolvedAlpha || cachedFadedWatermarkUrl !== activeWmUrl) {
             cachedFadedWatermarkDataUri = '';
         }
         if (watermarkFadeCallbacks !== null) {
@@ -161,6 +188,7 @@
             if (uri) {
                 cachedFadedWatermarkDataUri = uri;
                 cachedFadedWatermarkAlpha = resolvedAlpha;
+                cachedFadedWatermarkUrl = activeWmUrl;
             }
             flushWatermarkCallbacks(cachedFadedWatermarkDataUri);
         };
@@ -182,7 +210,7 @@
                 .withFailureHandler(function () {
                     finish('');
                 })
-                .getRaportWatermarkRawDataUri(getAuthToken());
+                .getRaportWatermarkRawDataUri(getAuthToken(), activeWmUrl);
         } else {
             finish('');
         }
@@ -199,26 +227,45 @@
     }
 
     /**
-     * Mendapatkan ID guru Azmal dari master data
+     * Mendapatkan identitas guru milik user yang sedang login (berdasarkan idGuru atau pencocokan nama)
      */
-    function getAzmalGuruId() {
-        var guruList = (typeof initialData !== 'undefined' && initialData.guru) ? initialData.guru : [];
-        for (var i = 0; i < guruList.length; i++) {
-            var g = guruList[i];
-            var norm = String(g.nama || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-            if (norm.indexOf('azmal') !== -1 || g.id === 'G-001') {
-                return g.id;
+    function getLoggedInUserGuruIdentity(guruList) {
+        var list = guruList || ((typeof initialData !== 'undefined' && initialData.guru) ? initialData.guru : []);
+        var cur = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : {};
+        var curId = String(cur.idGuru || '').trim();
+        var curNama = String(cur.nama || '').trim();
+        var stripNama = function (str) {
+            return String(str || '').split(',')[0].toLowerCase().replace(/[^a-z0-9]/g, '');
+        };
+        var curNormFull = curNama.toLowerCase().replace(/[^a-z0-9]/g, '');
+        var curNormBase = stripNama(curNama);
+
+        for (var i = 0; i < list.length; i++) {
+            var g = list[i];
+            if (curId && g.id === curId) {
+                return { id: g.id, nama: g.nama || curNama };
             }
         }
-        return 'G-001';
+        for (var j = 0; j < list.length; j++) {
+            var g2 = list[j];
+            var gFull = String(g2.nama || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            var gBase = stripNama(g2.nama);
+            if ((curNormFull && gFull === curNormFull) || (curNormBase && gBase && gBase === curNormBase)) {
+                return { id: g2.id, nama: g2.nama || curNama };
+            }
+        }
+        return {
+            id: curId || curNama || '',
+            nama: curNama || 'Pengajar'
+        };
     }
 
     /**
      * Mengisi pilihan dropdown Kelas & Guru pada Menu Raport
      * Sesuai aturan:
-     * - Tab Input: Admin dikunci ke Azmal & default Kelas 3.
-     * - Tab Rekap & Cetak: Admin bisa membuka guru/kelas lain, dengan default awal Azmal & Kelas 3.
-     * - Guru: Selalu dikunci ke dirinya sendiri.
+     * - Tab Input: Admin & Guru dikunci ke akun diri sendiri.
+     * - Tab Rekap: Admin bisa membuka guru/jenjang lain (default diri sendiri); Guru dikunci ke diri sendiri.
+     * - Tab Cetak F4: Terbuka untuk semua kelas bagi semua Guru & Admin (read-only cetak 1 kelas penuh atau kelompok).
      */
     function populateRaportDropdowns() {
         var selK = document.getElementById('raportFilterKelas');
@@ -250,31 +297,30 @@
         var guruList = (typeof initialData !== 'undefined' && initialData.guru && initialData.guru.length > 0)
             ? initialData.guru
             : [
-                { id: 'G-001', nama: 'Muhammad Azmal Mushaffa, S.Pd., M.M.' },
-                { id: 'G-002', nama: 'Harist Setiyadi, S.Th.I.' },
-                { id: 'G-003', nama: 'Shufa Fauziah, S.Pd, CPSM' },
-                { id: 'G-004', nama: 'Duratul Hijaziah, S.Sos' }
+                { id: 'G-001', nama: 'Muhammad Luthfi, S.Pd' }
             ];
 
         var isAdmin = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin');
         var isGuru = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'guru');
 
-        var azmalId = getAzmalGuruId();
+        var ownIdentity = getLoggedInUserGuruIdentity(guruList);
+        var ownId = ownIdentity.id;
+        var ownNama = ownIdentity.nama;
 
         // 1. Dropdown Guru ditentukan lebih dulu agar Dropdown Kelas / Jenjang bisa mengikuti guru aktif
         if (selG) {
             var prevGVal = selG.value;
             if (currentRaportSubTab === 'preview') {
                 // DI TAB CETAK RAPOR F4:
-                // Default per rombel = 'Semua' (Semua Pengajar -> 1 kelas lengkap),
-                // tetapi Guru & Admin juga bisa memilih 'Kelompok Binaan (Semua Jenjang)' pada filter Kelas/Kelompok!
+                // Default per rombel = 'Semua' (Semua Pengajar -> 1 kelas lengkap terbuka untuk Admin & semua Guru),
+                // dan juga mendukung 'Kelompok Saya / Guru Binaan'.
                 var gHtml = '<option value="Semua">-- Semua Pengajar (Semua Murid) --</option>';
                 guruList.forEach(function (g) {
                     gHtml += '<option value="' + g.id + '">' + g.nama + '</option>';
                 });
                 selG.innerHTML = gHtml;
                 if (isGuru) {
-                    var myIdP = currentUser.idGuru || '';
+                    var myIdP = ownId || currentUser.idGuru || '';
                     var curKPreview = selK ? selK.value : selectedRaportActiveKelas;
                     if (curKPreview === 'kelompok_semua_jenjang' && myIdP && selG.querySelector('option[value="' + myIdP + '"]')) {
                         selG.value = myIdP;
@@ -299,34 +345,40 @@
                     }
                 }
             } else if (isGuru) {
-                var myName = currentUser.nama || 'Guru Pengajar';
-                var myId = currentUser.idGuru || myName;
+                var myName = ownNama || currentUser.nama || 'Guru Pengajar';
+                var myId = ownId || currentUser.idGuru || myName;
                 selG.innerHTML = '<option value="' + myId + '" selected>' + myName + '</option>';
                 selG.disabled = true;
-                if (hintRole) hintRole.classList.remove('hidden');
+                if (hintRole) {
+                    hintRole.innerText = 'Akun Terkunci';
+                    hintRole.classList.remove('hidden');
+                }
             } else if (isAdmin) {
                 if (currentRaportSubTab === 'input') {
-                    // Tab Input: Admin dikunci ke Azmal
-                    var azmalNama = 'Muhammad Azmal Mushaffa, S.Pd., M.M.';
-                    guruList.forEach(function (g) {
-                        if (g.id === azmalId) azmalNama = g.nama;
-                    });
-                    selG.innerHTML = '<option value="' + azmalId + '" selected>' + azmalNama + '</option>';
+                    // Tab Input: Admin dikunci ke akun dirinya sendiri (bukan hardcoded G-001)
+                    var adminOptId = ownId || 'Semua';
+                    var adminOptNama = ownNama || (currentUser && currentUser.nama) || 'Administrator';
+                    selG.innerHTML = '<option value="' + adminOptId + '" selected>' + adminOptNama + '</option>';
                     selG.disabled = true;
-                    if (hintRole) hintRole.classList.remove('hidden');
+                    if (hintRole) {
+                        hintRole.innerText = 'Akun Terkunci';
+                        hintRole.classList.remove('hidden');
+                    }
                 } else {
-                    // Tab Rekapan: Bebas pilih guru lain, default Azmal
-                    var gHtml = '<option value="Semua">-- Semua Pengajar --</option>';
+                    // Tab Rekapan: Admin bebas pilih guru lain, default akun sendiri
+                    var gHtmlR = '<option value="Semua">-- Semua Pengajar --</option>';
                     guruList.forEach(function (g) {
-                        var isSel = (prevGVal ? (g.id === prevGVal) : (g.id === azmalId)) ? 'selected' : '';
-                        gHtml += '<option value="' + g.id + '" ' + isSel + '>' + g.nama + '</option>';
+                        var isSel = (prevGVal ? (g.id === prevGVal) : (g.id === ownId)) ? 'selected' : '';
+                        gHtmlR += '<option value="' + g.id + '" ' + isSel + '>' + g.nama + '</option>';
                     });
-                    selG.innerHTML = gHtml;
+                    selG.innerHTML = gHtmlR;
                     selG.disabled = false;
                     if (prevGVal && selG.querySelector('option[value="' + prevGVal + '"]')) {
                         selG.value = prevGVal;
+                    } else if (ownId && selG.querySelector('option[value="' + ownId + '"]')) {
+                        selG.value = ownId;
                     } else {
-                        selG.value = azmalId;
+                        selG.value = 'Semua';
                     }
                     if (hintRole) hintRole.classList.add('hidden');
                 }
@@ -453,7 +505,7 @@
         if (currentRaportSubTab === 'preview') {
             if (curK === 'kelompok_semua_jenjang') {
                 if (isGuru && selG) {
-                    var myIdG = currentUser.idGuru || '';
+                    var myIdG = getLoggedInUserGuruIdentity().id || currentUser.idGuru || '';
                     if (myIdG && selG.querySelector('option[value="' + myIdG + '"]')) {
                         selG.value = myIdG;
                     }
@@ -463,7 +515,7 @@
                         hintRole.classList.remove('hidden');
                     }
                 } else if (selG && curG === 'Semua') {
-                    var defG = (typeof getAzmalGuruId === 'function') ? getAzmalGuruId() : '';
+                    var defG = getLoggedInUserGuruIdentity().id || '';
                     if (defG && selG.querySelector('option[value="' + defG + '"]')) {
                         selG.value = defG;
                     } else if (selG.options.length > 1) {
@@ -474,8 +526,8 @@
                         hintRole.classList.remove('hidden');
                     }
                 }
-            } else if (selectedRaportActiveKelas === 'kelompok_semua_jenjang' && curK !== 'kelompok_semua_jenjang') {
-                // Kembali dari mode kelompok ke rombel tertentu -> kembalikan ke Semua Pengajar (1 rombel lengkap)
+            } else if (isGuru || selectedRaportActiveKelas === 'kelompok_semua_jenjang') {
+                // Mode rombel di Tab Cetak F4 -> pastikan guru selalu memuat 1 rombel penuh (Semua Pengajar)
                 if (selG) {
                     selG.value = 'Semua';
                     selG.disabled = isGuru;
@@ -670,7 +722,8 @@
         var selTp = document.getElementById('raportFilterTahunAjaran');
 
         var idKelas = selK ? selK.value : '';
-        var idGuru = selG ? selG.value : 'G-001';
+        var ownG = getLoggedInUserGuruIdentity();
+        var idGuru = selG ? selG.value : (ownG.id || 'Semua');
 
         // Jika di Tab Input belum memilih jenjang (masih di pilihan '-- Pilih Jenjang --'):
         if (currentRaportSubTab === 'input' && (!idKelas || idKelas === '')) {
@@ -682,12 +735,13 @@
 
         // Di Tab Cetak Rapor F4:
         // Jika memilih mode 'kelompok_semua_jenjang', kirim 'Semua' sebagai kelas namun spesifik guru pengampu!
+        var isPreviewMode = (currentRaportSubTab === 'preview');
         var serverIdKelas = idKelas;
-        if (currentRaportSubTab === 'preview') {
+        if (isPreviewMode) {
             if (idKelas === 'kelompok_semua_jenjang') {
                 serverIdKelas = 'Semua';
-                if ((!idGuru || idGuru === 'Semua') && typeof currentUser !== 'undefined' && currentUser && currentUser.idGuru) {
-                    idGuru = currentUser.idGuru;
+                if (!idGuru || idGuru === 'Semua') {
+                    idGuru = ownG.id || ((typeof currentUser !== 'undefined' && currentUser) ? currentUser.idGuru : '') || 'Semua';
                 }
             } else if (!idGuru || idGuru === '') {
                 idGuru = 'Semua';
@@ -698,7 +752,7 @@
         var sem = selSem ? selSem.value : (rs.semester || 'Genap');
         var tp = selTp ? selTp.value : (rs.tahunPelajaran || '2025/2026');
 
-        var cacheKey = idGuru + '_' + serverIdKelas + '_' + sem + '_' + tp;
+        var cacheKey = (isPreviewMode ? 'P_' : 'E_') + idGuru + '_' + serverIdKelas + '_' + sem + '_' + tp;
 
         function applyRaportDataResult(res) {
             currentRaportStudents = (res.students || []).map(function (st) {
@@ -764,7 +818,7 @@
                     renderEmptyRaportView('Kesalahan koneksi: ' + err.toString());
                     showToast('Gagal memuat rapor: ' + err.toString(), 'error');
                 })
-                .getRaportStudentsData(idGuru, serverIdKelas, sem, tp, getAuthToken());
+                .getRaportStudentsData(idGuru, serverIdKelas, sem, tp, getAuthToken(), isPreviewMode);
         } else {
             // Mode Preview / Local Sandbox
             setTimeout(function () {
@@ -962,6 +1016,8 @@
         var inWT = document.getElementById('perSiswaWafaTajwid');
         var inWK = document.getElementById('perSiswaWafaKelancaran');
         var inWI = document.getElementById('perSiswaWafaIrama');
+        var inWTeoriT = document.getElementById('perSiswaWafaTeoriTajwid');
+        var inWTeoriG = document.getElementById('perSiswaWafaTeoriGharib');
         var lblNW = document.getElementById('perSiswaNilaiRaporWafa');
 
         var inTAyat = document.getElementById('perSiswaTahfidzAyat');
@@ -975,7 +1031,12 @@
         if (inWT) inWT.value = '';
         if (inWK) inWK.value = '';
         if (inWI) inWI.value = '';
+        if (inWTeoriT) inWTeoriT.value = '';
+        if (inWTeoriG) inWTeoriG.value = '';
         if (lblNW) lblNW.innerText = '-';
+        if (typeof applyPerSiswaWafaTeoriVisibility === 'function') {
+            applyPerSiswaWafaTeoriVisibility(getActiveRaportJenjang());
+        }
 
         if (inTAyat) inTAyat.value = '';
         if (inTHarian) inTHarian.value = '';
@@ -1111,7 +1172,13 @@
 
         renderDynamicTahfidzTableHeaders(jenjang);
 
-        // Update Dropdown Pilihan Quick Fill Wafa (Tambahkan Teori Tajwid & Teori Ghorib khusus jenjang 3-6 + Tulis Sendiri)
+        var hasTeoriQuick = (typeof isJenjangWithWafaTeori === 'function') ? isJenjangWithWafaTeori(jenjang) : (parseInt(jenjang, 10) >= 3 && parseInt(jenjang, 10) <= 6);
+        var wrapQuickTeori = document.getElementById('wrapQuickRaportWafaTeori');
+        if (wrapQuickTeori) {
+            wrapQuickTeori.classList.toggle('hidden', !hasTeoriQuick);
+        }
+
+        // Update Dropdown Pilihan Quick Fill Wafa (Tambahkan Teori Tajwid & Teori Gharib khusus jenjang 3-6 + Tulis Sendiri)
         var selQWBaik = document.getElementById('quickRaportWafaBaik');
         var selQWBimb = document.getElementById('quickRaportWafaBimbingan');
         if (selQWBaik) {
@@ -1768,9 +1835,9 @@
         if (matchNum) {
             return 'Wafa ' + matchNum[1];
         }
-        if (/tajwid/i.test(s)) return 'Tajwid';
-        if (/ghorib/i.test(s)) return 'Ghorib';
-        if (/al-?qur'?an/i.test(s)) return 'Al-Qur\'an';
+        if (/tajwid/i.test(s)) return "Al-Qur'an/Tajwid";
+        if (/gh[ao]rib/i.test(s)) return "Al-Qur'an/Gharib";
+        if (/al[\s-]*qur'?an/i.test(s)) return "Al-Qur'an";
         return s;
     }
 
@@ -1877,23 +1944,51 @@
         }
     }
 
-    /**
-     * Pilihan Dropdown Aspek Wafa (Teori Tajwid & Teori Ghorib aktif khusus Jenjang 3-6 + Tulis Sendiri)
-     */
-    function getWafaAspectOptionsHtml(selectedVal, jenjang, forceCustom) {
+    function isJenjangWithWafaTeori(jenjang) {
         var jRaw = (jenjang !== undefined && jenjang !== null && jenjang !== '') ? jenjang : getActiveRaportJenjang();
         var jNum = parseInt(String(jRaw || '').replace(/\D/g, ''), 10) || 1;
+        return (jNum >= 3 && jNum <= 6);
+    }
+
+    function applyPerSiswaWafaTeoriVisibility(jenjang) {
+        var show = isJenjangWithWafaTeori(jenjang);
+        var wrapTT = document.getElementById('wrapPerSiswaWafaTeoriTajwid');
+        var wrapTG = document.getElementById('wrapPerSiswaWafaTeoriGharib');
+        var lblTitle = document.getElementById('lblPerSiswaWafaAspekTitle');
+        var grid = document.getElementById('gridPerSiswaWafaAspek');
+        if (wrapTT) wrapTT.classList.toggle('hidden', !show);
+        if (wrapTG) wrapTG.classList.toggle('hidden', !show);
+        if (lblTitle) {
+            lblTitle.innerText = show
+                ? 'Nilai Aspek Ulangan Wafa (4 Wajib + 2 Teori Opsional):'
+                : 'Nilai 4 Aspek Ulangan Wafa:';
+        }
+        if (grid) {
+            grid.className = show
+                ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 lg:gap-2'
+                : 'grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-2';
+        }
+    }
+
+    /**
+     * Pilihan Dropdown Aspek Wafa (Teori Tajwid & Teori Gharib aktif khusus Jenjang 3-6 + Tulis Sendiri)
+     */
+    function getWafaAspectOptionsHtml(selectedVal, jenjang, forceCustom) {
+        var showTeori = isJenjangWithWafaTeori(jenjang);
         var list = [
             'Fashahah',
             'Tajwid',
             'Kelancaran',
             'Irama'
         ];
-        if (jNum >= 3 && jNum <= 6) {
-            list.push('Teori Tajwid', 'Teori Ghorib');
+        if (showTeori) {
+            list.push('Teori Tajwid', 'Teori Gharib');
         }
 
-        var normalizedVal = (selectedVal === 'Kelancaran Membaca') ? 'Kelancaran' : String(selectedVal || '');
+        var normalizedVal = String(selectedVal || '');
+        if (normalizedVal === 'Kelancaran Membaca') normalizedVal = 'Kelancaran';
+        else if (/^teori\s+ghorib$/i.test(normalizedVal.trim())) normalizedVal = 'Teori Gharib';
+
         var matched = false;
         var html = '';
         list.forEach(function (asp) {
@@ -1910,18 +2005,27 @@
 
     /**
      * FORMULA MATEMATIS CLIENT-SIDE RESMI
+     * Teori Tajwid & Teori Gharib opsional: jika kosong tidak ikut pembagi rata-rata.
      */
-    function hitungWafaClient(harian, fashahah, tajwid, kelancaran, irama) {
-        var hasAny = (harian !== '' || fashahah !== '' || tajwid !== '' || kelancaran !== '' || irama !== '');
-        if (!hasAny) return '-';
+    function hitungWafaClient(harian, fashahah, tajwid, kelancaran, irama, teoriTajwid, teoriGharib) {
+        var hRaw = String(harian === undefined || harian === null ? '' : harian).trim();
+        var rawAspects = [fashahah, tajwid, kelancaran, irama, teoriTajwid, teoriGharib];
+        var filledAspects = [];
+        for (var idx = 0; idx < rawAspects.length; idx++) {
+            var rs = String(rawAspects[idx] === undefined || rawAspects[idx] === null ? '' : rawAspects[idx]).trim();
+            if (rs !== '') {
+                var num = parseFloat(rs);
+                if (!isNaN(num)) filledAspects.push(num);
+            }
+        }
+        if (hRaw === '' && filledAspects.length === 0) return '-';
 
-        var h = parseFloat(harian) || 0;
-        var f = parseFloat(fashahah) || 0;
-        var t = parseFloat(tajwid) || 0;
-        var k = parseFloat(kelancaran) || 0;
-        var i = parseFloat(irama) || 0;
-
-        var rataUlangan = (f + t + k + i) / 4;
+        var h = parseFloat(hRaw) || 0;
+        var sumA = 0;
+        for (var j = 0; j < filledAspects.length; j++) {
+            sumA += filledAspects[j];
+        }
+        var rataUlangan = filledAspects.length > 0 ? (sumA / filledAspects.length) : 0;
         return Math.round((h + (2 * rataUlangan)) / 3);
     }
 
@@ -2096,6 +2200,8 @@
         var inWT = document.getElementById('perSiswaWafaTajwid');
         var inWK = document.getElementById('perSiswaWafaKelancaran');
         var inWI = document.getElementById('perSiswaWafaIrama');
+        var inWTeoriT = document.getElementById('perSiswaWafaTeoriTajwid');
+        var inWTeoriG = document.getElementById('perSiswaWafaTeoriGharib');
         var selWBaik = document.getElementById('perSiswaWafaBaik');
         var selWBimb = document.getElementById('perSiswaWafaBimbingan');
 
@@ -2106,8 +2212,11 @@
         if (inWT) inWT.value = st.wafaTajwid || '';
         if (inWK) inWK.value = st.wafaKelancaran || '';
         if (inWI) inWI.value = st.wafaIrama || '';
+        if (inWTeoriT) inWTeoriT.value = st.wafaTeoriTajwid || '';
+        if (inWTeoriG) inWTeoriG.value = st.wafaTeoriGharib || '';
 
         var studentJenjang = st.jenjang || ((String(st.kelas || st.kelasFormal || '').match(/[1-6]/) || [getActiveRaportJenjang()])[0]);
+        applyPerSiswaWafaTeoriVisibility(studentJenjang);
         syncDeskripsiDropdownWithCustomInput(
             'perSiswaWafaBaik', 'perSiswaWafaBaikCustom',
             st.wafaDeskripsiBaik || 'Fashahah', Boolean(st.wafaBaikCustom),
@@ -2225,13 +2334,17 @@
         var inWT = (document.getElementById('perSiswaWafaTajwid') || {}).value || '';
         var inWK = (document.getElementById('perSiswaWafaKelancaran') || {}).value || '';
         var inWI = (document.getElementById('perSiswaWafaIrama') || {}).value || '';
+        var inWTeoriT = (document.getElementById('perSiswaWafaTeoriTajwid') || {}).value || '';
+        var inWTeoriG = (document.getElementById('perSiswaWafaTeoriGharib') || {}).value || '';
 
-        var nW = hitungWafaClient(inWHarian, inWF, inWT, inWK, inWI);
+        var nW = hitungWafaClient(inWHarian, inWF, inWT, inWK, inWI, inWTeoriT, inWTeoriG);
         st.wafaHarian = inWHarian;
         st.wafaFashahah = inWF;
         st.wafaTajwid = inWT;
         st.wafaKelancaran = inWK;
         st.wafaIrama = inWI;
+        st.wafaTeoriTajwid = inWTeoriT;
+        st.wafaTeoriGharib = inWTeoriG;
         st.nilaiRaporWafa = (nW !== '-') ? nW : '';
 
         var boxW = document.getElementById('perSiswaNilaiRaporWafa');
@@ -2673,6 +2786,8 @@
         var hal = document.getElementById('quickRaportWafaHal') ? document.getElementById('quickRaportWafaHal').value.trim() : '44';
         var harian = document.getElementById('quickRaportWafaHarian') ? document.getElementById('quickRaportWafaHarian').value.trim() : '87';
         var ulangan = document.getElementById('quickRaportWafaUlangan') ? document.getElementById('quickRaportWafaUlangan').value.trim() : '85';
+        var qTeoriT = document.getElementById('quickRaportWafaTeoriTajwid') ? document.getElementById('quickRaportWafaTeoriTajwid').value.trim() : '';
+        var qTeoriG = document.getElementById('quickRaportWafaTeoriGharib') ? document.getElementById('quickRaportWafaTeoriGharib').value.trim() : '';
         var baikState = resolveDeskripsiFieldState('quickRaportWafaBaik', 'quickRaportWafaBaikCustom');
         var bimbState = resolveDeskripsiFieldState('quickRaportWafaBimbingan', 'quickRaportWafaBimbinganCustom');
         if (baikState.isCustom && !baikState.value) {
@@ -2702,11 +2817,13 @@
                 st.wafaTajwid = ulangan;
                 st.wafaKelancaran = ulangan;
                 st.wafaIrama = ulangan;
+                if (qTeoriT !== '') st.wafaTeoriTajwid = qTeoriT;
+                if (qTeoriG !== '') st.wafaTeoriGharib = qTeoriG;
                 st.wafaDeskripsiBaik = baik;
                 st.wafaBaikCustom = baikState.isCustom;
                 st.wafaDeskripsiBimbingan = bimbingan;
                 st.wafaBimbinganCustom = bimbState.isCustom;
-                st.nilaiRaporWafa = hitungWafaClient(harian, ulangan, ulangan, ulangan, ulangan);
+                st.nilaiRaporWafa = hitungWafaClient(harian, ulangan, ulangan, ulangan, ulangan, st.wafaTeoriTajwid, st.wafaTeoriGharib);
 
                 if (!isKeepNote && !st.catatanGuru) {
                     st.catatanGuru = buildDefaultCatatanMotivasiClient(st.namaSiswa);
@@ -2830,9 +2947,14 @@
     function renderQuickWafaTable() {
         var tbody = document.getElementById('tbodyQuickWafa');
         var mobWrap = document.getElementById('quickCardsWafaMobile');
+        var showTeori = isJenjangWithWafaTeori(getActiveRaportJenjang());
+
+        document.querySelectorAll('.th-wafa-teori').forEach(function (th) {
+            th.classList.toggle('hidden', !showTeori);
+        });
 
         if (!currentRaportStudents || currentRaportStudents.length === 0) {
-            if (tbody) tbody.innerHTML = '<tr><td colspan="11" class="p-6 text-center text-gray-400">Tidak ada siswa.</td></tr>';
+            if (tbody) tbody.innerHTML = '<tr><td colspan="' + (showTeori ? 13 : 11) + '" class="p-6 text-center text-gray-400">Tidak ada siswa.</td></tr>';
             if (mobWrap) mobWrap.innerHTML = '<div class="p-6 text-center text-xs text-gray-400 bg-white rounded-xl border border-gray-100">Tidak ada siswa.</div>';
             return;
         }
@@ -2840,8 +2962,17 @@
         var html = '';
         var mobHtml = '';
         currentRaportStudents.forEach(function (s, idx) {
-            var nW = s.nilaiRaporWafa || hitungWafaClient(s.wafaHarian, s.wafaFashahah, s.wafaTajwid, s.wafaKelancaran, s.wafaIrama);
+            var nW = s.nilaiRaporWafa || hitungWafaClient(s.wafaHarian, s.wafaFashahah, s.wafaTajwid, s.wafaKelancaran, s.wafaIrama, s.wafaTeoriTajwid, s.wafaTeoriGharib);
             var hasNote = Boolean(s.catatanGuru && s.catatanGuru.trim());
+
+            var teoriCellsHtml = showTeori
+                ? ('<td class="p-1 text-center">' +
+                    '<input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" oninput="recalcQuickRowLive(' + idx + ', \'wafa\')" value="' + escapeHtmlRaportOpt(s.wafaTeoriTajwid || '') + '" placeholder="-" class="in-qw-tt w-14 h-9 text-sm lg:w-11 lg:h-auto lg:text-xs border border-emerald-200 bg-emerald-50/30 rounded p-1 text-center tabular-nums">' +
+                    '</td>' +
+                    '<td class="p-1 text-center border-r border-gray-100">' +
+                    '<input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" oninput="recalcQuickRowLive(' + idx + ', \'wafa\')" value="' + escapeHtmlRaportOpt(s.wafaTeoriGharib || '') + '" placeholder="-" class="in-qw-tg w-14 h-9 text-sm lg:w-11 lg:h-auto lg:text-xs border border-emerald-200 bg-emerald-50/30 rounded p-1 text-center tabular-nums">' +
+                    '</td>')
+                : '';
 
             html += '<tr class="hover:bg-emerald-50/20 transition border-b border-gray-100" data-idx="' + idx + '">' +
                 '<td class="p-2 text-center border-r border-gray-100">' +
@@ -2871,6 +3002,7 @@
                 '<td class="p-1 text-center border-r border-gray-100">' +
                 '<input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" oninput="recalcQuickRowLive(' + idx + ', \'wafa\')" value="' + escapeHtmlRaportOpt(s.wafaIrama || '') + '" class="in-qw-i w-14 h-9 text-sm lg:w-11 lg:h-auto lg:text-xs border border-gray-200 rounded p-1 text-center tabular-nums">' +
                 '</td>' +
+                teoriCellsHtml +
                 '<td class="p-1 text-center bg-robbaniBlue text-white border-r border-blue-900 font-black text-sm cell-qw-raport">' +
                 nW +
                 '</td>' +
@@ -2887,6 +3019,17 @@
                 '</button>' +
                 '</td>' +
                 '</tr>';
+
+            var mobileTeoriHtml = showTeori
+                ? ('<div>' +
+                    '<span class="block text-[10px] font-bold text-emerald-800 mb-0.5">Teori Tajwid (Ops)</span>' +
+                    '<input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" data-field="wafaTeoriTajwid" oninput="onQuickMobileInput(' + idx + ', \'wafa\', \'wafaTeoriTajwid\', this.value)" value="' + escapeHtmlRaportOpt(s.wafaTeoriTajwid || '') + '" placeholder="-" class="in-qmw-tt w-full border border-emerald-200 bg-emerald-50/30 rounded-xl p-2 text-base font-bold text-center min-h-[42px] tabular-nums">' +
+                    '</div>' +
+                    '<div>' +
+                    '<span class="block text-[10px] font-bold text-emerald-800 mb-0.5">Teori Gharib (Ops)</span>' +
+                    '<input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" data-field="wafaTeoriGharib" oninput="onQuickMobileInput(' + idx + ', \'wafa\', \'wafaTeoriGharib\', this.value)" value="' + escapeHtmlRaportOpt(s.wafaTeoriGharib || '') + '" placeholder="-" class="in-qmw-tg w-full border border-emerald-200 bg-emerald-50/30 rounded-xl p-2 text-base font-bold text-center min-h-[42px] tabular-nums">' +
+                    '</div>')
+                : '';
 
             // Kartu Mobile HP (< 768px)
             mobHtml += '<div class="bg-white rounded-2xl border border-emerald-200/80 p-3 space-y-2.5 shadow-2xs" data-mobile-wafa-idx="' + idx + '">' +
@@ -2920,10 +3063,11 @@
                 '<span class="block text-[10px] font-bold text-gray-600 mb-0.5">Kelancaran</span>' +
                 '<input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" data-field="wafaKelancaran" oninput="onQuickMobileInput(' + idx + ', \'wafa\', \'wafaKelancaran\', this.value)" value="' + escapeHtmlRaportOpt(s.wafaKelancaran || '') + '" class="in-qmw-k w-full border border-gray-200 rounded-xl p-2 text-base font-bold text-center min-h-[42px] tabular-nums">' +
                 '</div>' +
-                '<div class="col-span-2">' +
+                '<div class="' + (showTeori ? '' : 'col-span-2') + '">' +
                 '<span class="block text-[10px] font-bold text-gray-600 mb-0.5">Irama</span>' +
                 '<input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" data-field="wafaIrama" oninput="onQuickMobileInput(' + idx + ', \'wafa\', \'wafaIrama\', this.value)" value="' + escapeHtmlRaportOpt(s.wafaIrama || '') + '" class="in-qmw-i w-full border border-gray-200 rounded-xl p-2 text-base font-bold text-center min-h-[42px] tabular-nums">' +
                 '</div>' +
+                mobileTeoriHtml +
                 '</div>' +
                 '<div class="flex items-center justify-between gap-2 pt-1.5 border-t border-gray-100 text-[10.5px]">' +
                 '<div class="text-gray-600 truncate">Baik: <strong>' + escapeHtmlRaportOpt(s.wafaDeskripsiBaik || 'Fashahah') + '</strong> &bull; Bimb: <strong class="text-rose-600">' + escapeHtmlRaportOpt(s.wafaDeskripsiBimbingan || 'Tajwid') + '</strong></div>' +
@@ -3100,7 +3244,7 @@
 
         if (type === 'wafa') {
             st[fieldOrPartIdx] = v;
-            var nW = hitungWafaClient(st.wafaHarian, st.wafaFashahah, st.wafaTajwid, st.wafaKelancaran, st.wafaIrama);
+            var nW = hitungWafaClient(st.wafaHarian, st.wafaFashahah, st.wafaTajwid, st.wafaKelancaran, st.wafaIrama, st.wafaTeoriTajwid, st.wafaTeoriGharib);
             st.nilaiRaporWafa = (nW !== '-') ? nW : '';
 
             var cardW = document.querySelector('[data-mobile-wafa-idx="' + index + '"]');
@@ -3110,7 +3254,7 @@
             }
             var rowW = document.querySelector('#tbodyQuickWafa tr[data-idx="' + index + '"]');
             if (rowW) {
-                var fieldMap = { wafaHarian: '.in-qw-har', wafaFashahah: '.in-qw-f', wafaTajwid: '.in-qw-t', wafaKelancaran: '.in-qw-k', wafaIrama: '.in-qw-i' };
+                var fieldMap = { wafaHarian: '.in-qw-har', wafaFashahah: '.in-qw-f', wafaTajwid: '.in-qw-t', wafaKelancaran: '.in-qw-k', wafaIrama: '.in-qw-i', wafaTeoriTajwid: '.in-qw-tt', wafaTeoriGharib: '.in-qw-tg' };
                 var inpW = fieldMap[fieldOrPartIdx] ? rowW.querySelector(fieldMap[fieldOrPartIdx]) : null;
                 if (inpW) inpW.value = v;
                 var cellW = rowW.querySelector('.cell-qw-raport');
@@ -3169,14 +3313,20 @@
                 var t = (rowW.querySelector('.in-qw-t') || {}).value || '';
                 var k = (rowW.querySelector('.in-qw-k') || {}).value || '';
                 var i = (rowW.querySelector('.in-qw-i') || {}).value || '';
+                var elTT = rowW.querySelector('.in-qw-tt');
+                var elTG = rowW.querySelector('.in-qw-tg');
+                var tt = elTT ? (elTT.value || '') : (st.wafaTeoriTajwid || '');
+                var tg = elTG ? (elTG.value || '') : (st.wafaTeoriGharib || '');
 
                 st.wafaHarian = h;
                 st.wafaFashahah = f;
                 st.wafaTajwid = t;
                 st.wafaKelancaran = k;
                 st.wafaIrama = i;
+                st.wafaTeoriTajwid = tt;
+                st.wafaTeoriGharib = tg;
 
-                var nW = hitungWafaClient(h, f, t, k, i);
+                var nW = hitungWafaClient(h, f, t, k, i, tt, tg);
                 st.nilaiRaporWafa = (nW !== '-') ? nW : '';
 
                 var cellW = rowW.querySelector('.cell-qw-raport');
@@ -3184,7 +3334,7 @@
 
                 var cardW = document.querySelector('[data-mobile-wafa-idx="' + index + '"]');
                 if (cardW) {
-                    var mapW = { '.in-qmw-har': h, '.in-qmw-f': f, '.in-qmw-t': t, '.in-qmw-k': k, '.in-qmw-i': i };
+                    var mapW = { '.in-qmw-har': h, '.in-qmw-f': f, '.in-qmw-t': t, '.in-qmw-k': k, '.in-qmw-i': i, '.in-qmw-tt': tt, '.in-qmw-tg': tg };
                     Object.keys(mapW).forEach(function (sel) {
                         var elM = cardW.querySelector(sel);
                         if (elM) elM.value = mapW[sel];
@@ -3287,9 +3437,14 @@
     function renderRekapWafaBody() {
         var tbody = document.getElementById('tbodyRaportRekapWafa');
         if (!tbody) return;
+        var showTeori = isJenjangWithWafaTeori(getActiveRaportJenjang());
+
+        document.querySelectorAll('.th-rekap-wafa-teori').forEach(function (th) {
+            th.classList.toggle('hidden', !showTeori);
+        });
 
         if (!currentRaportStudents || currentRaportStudents.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="11" class="p-6 text-center text-gray-400">Tidak ada data siswa.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="' + (showTeori ? 13 : 11) + '" class="p-6 text-center text-gray-400">Tidak ada data siswa.</td></tr>';
             return;
         }
 
@@ -3300,7 +3455,11 @@
                 ? '<span class="bg-emerald-100 text-emerald-900 border border-emerald-300 font-extrabold text-[10px] px-2 py-0.5 rounded-full">Lengkap</span>'
                 : '<span class="bg-rose-100 text-rose-800 border border-rose-300 font-black text-[10px] px-2 py-0.5 rounded-full">Belum Diisi</span>';
 
-            var nW = s.nilaiRaporWafa || hitungWafaClient(s.wafaHarian, s.wafaFashahah, s.wafaTajwid, s.wafaKelancaran, s.wafaIrama);
+            var nW = s.nilaiRaporWafa || hitungWafaClient(s.wafaHarian, s.wafaFashahah, s.wafaTajwid, s.wafaKelancaran, s.wafaIrama, s.wafaTeoriTajwid, s.wafaTeoriGharib);
+            var teoriTdHtml = showTeori
+                ? ('<td class="p-2.5 text-center text-emerald-800 font-semibold">' + (s.wafaTeoriTajwid || '<span class="text-slate-300">-</span>') + '</td>' +
+                    '<td class="p-2.5 text-center text-emerald-800 font-semibold">' + (s.wafaTeoriGharib || '<span class="text-slate-300">-</span>') + '</td>')
+                : '';
 
             html += '<tr class="hover:bg-slate-50 transition border-b border-gray-100">' +
                 '<td class="p-2.5 text-center font-bold text-gray-500">' + (idx + 1) + '</td>' +
@@ -3314,6 +3473,7 @@
                 '<td class="p-2.5 text-center">' + (s.wafaTajwid || '<span class="text-rose-400">-</span>') + '</td>' +
                 '<td class="p-2.5 text-center">' + (s.wafaKelancaran || '<span class="text-rose-400">-</span>') + '</td>' +
                 '<td class="p-2.5 text-center">' + (s.wafaIrama || '<span class="text-rose-400">-</span>') + '</td>' +
+                teoriTdHtml +
                 '<td class="p-2.5 text-center bg-robbaniBlue text-white font-black text-xs">' + nW + '</td>' +
                 '<td class="p-2.5 text-center">' + badgeStatus + '</td>' +
                 '<td class="p-2.5 text-center">' +
@@ -3415,7 +3575,7 @@
 
         // Rekalkulasi final rumus rapor untuk seluruh siswa
         currentRaportStudents.forEach(function (st) {
-            st.nilaiRaporWafa = hitungWafaClient(st.wafaHarian, st.wafaFashahah, st.wafaTajwid, st.wafaKelancaran, st.wafaIrama);
+            st.nilaiRaporWafa = hitungWafaClient(st.wafaHarian, st.wafaFashahah, st.wafaTajwid, st.wafaKelancaran, st.wafaIrama, st.wafaTeoriTajwid, st.wafaTeoriGharib);
             var uArr = getStudentTahfidzUlanganList(st);
             st.tahfidzUlanganList = uArr;
             st.tahfidzUlangan1 = uArr[0] || '';
@@ -3553,6 +3713,7 @@
         return {
             kopHeightPx: 84,
             kopMarginBottomPx: 14,
+            bodyFontSizePt: 12,
             logoSekolah: { leftPct: 0, topPx: 4, heightPx: 74 },
             judul: { leftPct: 26, topPx: 26, fontSizePt: 13 },
             logoWafa: { rightPct: 0, topPx: 12, heightPx: 54 },
@@ -3579,6 +3740,7 @@
         return {
             kopHeightPx: clampRaportLayoutClient(src.kopHeightPx, 55, 180, d.kopHeightPx, 0),
             kopMarginBottomPx: clampRaportLayoutClient(src.kopMarginBottomPx, 0, 40, d.kopMarginBottomPx, 0),
+            bodyFontSizePt: clampRaportLayoutClient(src.bodyFontSizePt, 8.5, 14, d.bodyFontSizePt, 1),
             logoSekolah: {
                 leftPct: clampRaportLayoutClient(sSek.leftPct, -5, 85, d.logoSekolah.leftPct, 1),
                 topPx: clampRaportLayoutClient(sSek.topPx, -20, 120, d.logoSekolah.topPx, 0),
@@ -3619,6 +3781,9 @@
     function applyRaportLayoutToDom(rootEl, layout) {
         if (!rootEl) return;
         var l = normalizeRaportLayoutClient(layout);
+
+        rootEl.style.setProperty('--raport-body-font-pt', l.bodyFontSizePt + 'pt');
+        rootEl.style.fontSize = l.bodyFontSizePt + 'pt';
 
         var kopCanvas = rootEl.querySelector('.raport-kop-canvas') || rootEl.querySelector('#raportKopCanvas');
         if (kopCanvas) {
@@ -3732,9 +3897,11 @@
         var inOp = document.getElementById('layoutInputOpacity');
         var inKopH = document.getElementById('layoutInputKopH');
         var inKopGap = document.getElementById('layoutInputKopGap');
+        var inBodyFont = document.getElementById('layoutInputBodyFontPt');
 
         if (inKopH) inKopH.value = l.kopHeightPx;
         if (inKopGap) inKopGap.value = l.kopMarginBottomPx;
+        if (inBodyFont) inBodyFont.value = l.bodyFontSizePt;
         if (wrapOp) wrapOp.classList.toggle('hidden', selectedRaportLayoutKey !== 'watermark');
 
         if (selectedRaportLayoutKey === 'logoSekolah') {
@@ -3784,9 +3951,11 @@
         var inOp = document.getElementById('layoutInputOpacity');
         var inKopH = document.getElementById('layoutInputKopH');
         var inKopGap = document.getElementById('layoutInputKopGap');
+        var inBodyFont = document.getElementById('layoutInputBodyFontPt');
 
         if (inKopH) draftRaportLayout.kopHeightPx = inKopH.value;
         if (inKopGap) draftRaportLayout.kopMarginBottomPx = inKopGap.value;
+        if (inBodyFont) draftRaportLayout.bodyFontSizePt = inBodyFont.value;
 
         if (selectedRaportLayoutKey === 'logoSekolah') {
             if (inX) draftRaportLayout.logoSekolah.leftPct = inX.value;
@@ -3812,6 +3981,11 @@
     function nudgeRaportLayout(field, delta) {
         if (!raportLayoutEditMode || !draftRaportLayout) return;
         var l = draftRaportLayout;
+        if (field === 'bodyFont') {
+            l.bodyFontSizePt = Number(l.bodyFontSizePt || 12) + delta;
+            applyDraftRaportLayoutNow();
+            return;
+        }
         if (selectedRaportLayoutKey === 'logoSekolah') {
             if (field === 'x') l.logoSekolah.leftPct = Number(l.logoSekolah.leftPct) + delta;
             if (field === 'y') l.logoSekolah.topPx = Number(l.logoSekolah.topPx) + delta;
@@ -3938,7 +4112,12 @@
             }
 
             cachedFadedWatermarkDataUri = '';
+            cachedFadedWatermarkUrl = '';
             cachedFadedWatermarkAlpha = null;
+            var inAdminBodyFont = document.getElementById('settingRaportBodyFontPt');
+            if (inAdminBodyFont && nextSet.raportLayout && nextSet.raportLayout.bodyFontSizePt !== undefined) {
+                inAdminBodyFont.value = nextSet.raportLayout.bodyFontSizePt;
+            }
             toggleRaportLayoutEditMode(false);
             renderCurrentStudentPreview();
             showToast('Tata letak kop & watermark rapor berhasil disimpan permanen!', 'success');
@@ -4104,18 +4283,63 @@
             : normalizeRaportLayoutClient(s.raportLayout, s.logoSekolahHeight, s.logoWafaHeight);
         applyRaportLayoutToDom(rootEl, layout);
 
+        // Footer
         var rawFooter = String(s.footerImageUrl || '').trim();
         var footerUrl = (typeof normalizeGoogleDriveImageUrl === 'function' && rawFooter)
             ? normalizeGoogleDriveImageUrl(rawFooter)
             : rawFooter;
-        var imgFooter = rootEl.querySelector('.raport-f4-footer-img') || rootEl.querySelector('#raportFooterImg') || rootEl.querySelector('.raport-f4-footer img');
-        if (imgFooter) {
-            if (footerUrl) {
+        var footerWrap = rootEl.querySelector('.raport-f4-footer') || rootEl.querySelector('#previewRaportFooter');
+        var imgFooter = rootEl.querySelector('.raport-f4-footer-img') || rootEl.querySelector('#raportFooterImg') || (footerWrap ? footerWrap.querySelector('img') : null);
+        if (footerUrl) {
+            if (footerWrap) {
+                footerWrap.classList.remove('raport-footer-empty');
+                footerWrap.style.display = 'block';
+            }
+            if (imgFooter) {
+                imgFooter.alt = '';
+                imgFooter.onerror = function () {
+                    this.style.display = 'none';
+                    this.removeAttribute('src');
+                    if (footerWrap) {
+                        footerWrap.classList.add('raport-footer-empty');
+                        footerWrap.style.display = 'none';
+                    }
+                };
                 imgFooter.src = footerUrl;
                 imgFooter.style.display = 'block';
-            } else {
+            }
+        } else {
+            if (imgFooter) {
+                imgFooter.onerror = null;
                 imgFooter.removeAttribute('src');
+                imgFooter.alt = '';
                 imgFooter.style.display = 'none';
+            }
+            if (footerWrap) {
+                footerWrap.classList.add('raport-footer-empty');
+                footerWrap.style.display = 'none';
+            }
+        }
+
+        // Watermark
+        var wmUrl = getActiveRaportWatermarkUrlClient(s);
+        var wmCanvas = rootEl.querySelector('.raport-wm-canvas');
+        var wmBox = rootEl.querySelector('.raport-wm-box');
+        var wmImg = rootEl.querySelector('.raport-wm-img');
+        if (wmUrl) {
+            if (wmCanvas) wmCanvas.style.display = '';
+            if (wmBox) wmBox.style.display = '';
+            if (wmImg) {
+                wmImg.src = wmUrl;
+                wmImg.style.display = 'block';
+                wmImg.style.opacity = String(layout.watermark.opacity);
+            }
+        } else {
+            if (wmCanvas) wmCanvas.style.display = 'none';
+            if (wmBox) wmBox.style.display = 'none';
+            if (wmImg) {
+                wmImg.removeAttribute('src');
+                wmImg.style.display = 'none';
             }
         }
     }
@@ -4183,7 +4407,7 @@
         var elWBaik = findEl('previewWafaDeskripsiBaik');
         var elWBimbingan = findEl('previewWafaDeskripsiBimbingan');
 
-        var nWafa = st.nilaiRaporWafa || hitungWafaClient(st.wafaHarian, st.wafaFashahah, st.wafaTajwid, st.wafaKelancaran, st.wafaIrama);
+        var nWafa = st.nilaiRaporWafa || hitungWafaClient(st.wafaHarian, st.wafaFashahah, st.wafaTajwid, st.wafaKelancaran, st.wafaIrama, st.wafaTeoriTajwid, st.wafaTeoriGharib);
 
         if (elWJilid) elWJilid.innerText = st.wafaJilid || 'Wafa 2';
         if (elWHal) elWHal.innerText = st.wafaHalaman || '44';
@@ -4253,19 +4477,24 @@
         var strWaka = resolvedPejabat.namaWaka;
         var strPengajar = String(st.namaGuru || strWaka || 'Muhammad Azmal Mushaffa, S.Pd., M.M.').trim();
 
+        var activeLayoutSignee = (rootEl.id === 'raportPaperPreview' && raportLayoutEditMode && draftRaportLayout)
+            ? draftRaportLayout
+            : normalizeRaportLayoutClient(s.raportLayout, s.logoSekolahHeight, s.logoWafaHeight);
+        var bodyFs = (activeLayoutSignee && activeLayoutSignee.bodyFontSizePt) ? Number(activeLayoutSignee.bodyFontSizePt) : 12;
         var maxSigneeLen = Math.max(strKepsek.length, strWaka.length, strPengajar.length);
-        var uniformFs = '12pt';
+        var uniformFsNum = bodyFs;
         var uniformLs = 'normal';
         if (maxSigneeLen > 35) {
-            uniformFs = '9.5pt';
+            uniformFsNum = Math.min(bodyFs, 9.5);
             uniformLs = '-0.5px';
         } else if (maxSigneeLen > 30) {
-            uniformFs = '10pt';
+            uniformFsNum = Math.min(bodyFs, 10);
             uniformLs = '-0.3px';
         } else if (maxSigneeLen > 25) {
-            uniformFs = '11pt';
+            uniformFsNum = Math.min(bodyFs, 11);
             uniformLs = '-0.2px';
         }
+        var uniformFs = uniformFsNum + 'pt';
 
         function applySigneeNamePreview(el, name) {
             if (!el) return;
@@ -4468,8 +4697,11 @@
         if (payloadSet.footerImageUrl === undefined && initRs.footerImageUrl !== undefined) {
             payloadSet.footerImageUrl = initRs.footerImageUrl;
         }
-        if (wmDataUri) {
+        payloadSet.watermarkImageUrl = getActiveRaportWatermarkUrlClient(payloadSet);
+        if (payloadSet.watermarkImageUrl && wmDataUri) {
             payloadSet.watermarkDataUri = wmDataUri;
+        } else {
+            delete payloadSet.watermarkDataUri;
         }
         return payloadSet;
     }

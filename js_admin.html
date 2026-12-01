@@ -227,7 +227,7 @@
         var defaultLogoSidebar = 'https://lh3.googleusercontent.com/d/1tBfEmEKCQAHQCDUzjU1xdueGnqHXLpeQ'; // Api Biru-Hijau Al-Qur'an (Sidebar)
 
         var cachedPreloader = '';
-        try { cachedPreloader = localStorage.getItem('robbani_custom_logo_preloader') || ''; } catch(e) {}
+        try { cachedPreloader = localStorage.getItem('robbani_custom_logo_preloader') || ''; } catch (e) { }
 
         if (inLogoDokumen) inLogoDokumen.value = b.logoDokumenUrl || b.logoSekolahUrl || defaultLogoDokumen;
         if (inLogoWafa) inLogoWafa.value = (b.logoWafaUrl && b.logoWafaUrl.indexOf('1484P7') === -1) ? b.logoWafaUrl : defaultLogoWafa;
@@ -598,7 +598,7 @@
                 localStorage.removeItem('robbani_custom_watermark_url');
                 localStorage.removeItem('robbani_custom_watermark_crop');
             }
-        } catch (ePre) {}
+        } catch (ePre) { }
 
         if (typeof google !== 'undefined' && google.script && google.script.run) {
             google.script.run
@@ -675,7 +675,7 @@
         };
 
         if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(passText).then(notifyCopied).catch(function () {});
+            navigator.clipboard.writeText(passText).then(notifyCopied).catch(function () { });
         } else {
             var tmpInput = document.createElement('input');
             tmpInput.value = passText;
@@ -684,7 +684,7 @@
             try {
                 document.execCommand('copy');
                 notifyCopied();
-            } catch (e) {}
+            } catch (e) { }
             document.body.removeChild(tmpInput);
         }
     }
@@ -706,7 +706,7 @@
                 })
                 .getAdminGuruList(getAuthToken());
         } else {
-            var sampleGuru = (initialData && initialData.guru) ? initialData.guru.map(function(g, idx) {
+            var sampleGuru = (initialData && initialData.guru) ? initialData.guru.map(function (g, idx) {
                 return {
                     idGuru: g.id,
                     namaGuru: g.nama,
@@ -946,7 +946,7 @@
                 })
                 .getAdminKelasList(getAuthToken());
         } else {
-            var sampleClasses = (initialData && (initialData.classes || initialData.kelas)) ? (initialData.classes || initialData.kelas).map(function(k) {
+            var sampleClasses = (initialData && (initialData.classes || initialData.kelas)) ? (initialData.classes || initialData.kelas).map(function (k) {
                 return { idKelas: k.id || k, namaKelas: k.nama || ('Kelas ' + (k.id || k)), jumlahSiswa: 10 };
             }) : [];
             renderMasterKelasRows(sortKelasListClient(sampleClasses));
@@ -1230,7 +1230,7 @@
                 { idSiswa: 'S-4', nama: 'Aisyah Aqila Azzahra', nis: '21220104', nisn: '0142345681', kelas: '3', idGuru: 'G-001' }
             ];
             var fK = String(filterKelas || '').toLowerCase();
-            var filteredDummy = dummy.filter(function(d) {
+            var filteredDummy = dummy.filter(function (d) {
                 if (fK && fK !== 'semua') {
                     var cK = d.kelas.toLowerCase().replace(/[^a-z0-9]/g, '');
                     var cfK = fK.replace(/[^a-z0-9]/g, '');
@@ -3438,6 +3438,8 @@
     /* 7. PENGATURAN TITIMANGSA, TANGGAL & TARGET KURIKULUM RAPOR F4              */
     /* ========================================================================== */
 
+    var DEFAULT_RAPORT_WATERMARK_URL_CLIENT = 'https://lh3.googleusercontent.com/d/1QsdW3esSeOzxUl4fLzPv7HBCWzBb0Zj9';
+
     function loadRaportAdminSettings() {
         var rs = (typeof initialData !== 'undefined' && initialData.raportSettings) ? initialData.raportSettings : {};
         var rt = (typeof initialData !== 'undefined' && initialData.raportTargets) ? initialData.raportTargets : {};
@@ -3449,6 +3451,8 @@
         var inNamaSekolah = document.getElementById('settingRaportNamaSekolah');
         var inAlamat = document.getElementById('settingRaportAlamatSekolah');
         var inFooterUrl = document.getElementById('settingRaportFooterUrl');
+        var inWatermarkUrl = document.getElementById('settingRaportWatermarkUrl');
+        var inBodyFontPt = document.getElementById('settingRaportBodyFontPt');
         var inGeminiKey = document.getElementById('settingRaportGeminiApiKey');
         var cbClearGemini = document.getElementById('settingClearGeminiApiKey');
         var badgeGemini = document.getElementById('badgeGeminiApiKeyStatus');
@@ -3460,6 +3464,18 @@
         if (inNamaSekolah) inNamaSekolah.value = rs.namaSekolah || 'SDIT Robbani';
         if (inAlamat) inAlamat.value = rs.alamatSekolah || 'Jl. Bumi Berkat 5, RT. 10 Sungai Ulin';
         if (inFooterUrl) inFooterUrl.value = rs.footerImageUrl || '';
+        if (inWatermarkUrl) {
+            var wmVal = (rs.watermarkImageUrl !== undefined)
+                ? String(rs.watermarkImageUrl || '').trim()
+                : DEFAULT_RAPORT_WATERMARK_URL_CLIENT;
+            inWatermarkUrl.value = wmVal;
+        }
+        if (inBodyFontPt) {
+            var bfVal = (rs.raportLayout && rs.raportLayout.bodyFontSizePt !== undefined)
+                ? rs.raportLayout.bodyFontSizePt
+                : 12;
+            inBodyFontPt.value = bfVal;
+        }
         if (inGeminiKey) inGeminiKey.value = '';
         if (cbClearGemini) cbClearGemini.checked = false;
         if (badgeGemini) {
@@ -3715,8 +3731,22 @@
         var footerUrl = (typeof normalizeGoogleDriveImageUrl === 'function' && rawFooter)
             ? normalizeGoogleDriveImageUrl(rawFooter)
             : rawFooter;
+
+        var inWm = document.getElementById('settingRaportWatermarkUrl');
+        var rawWm = inWm ? inWm.value.trim() : '';
+        var wmUrl = (typeof normalizeGoogleDriveImageUrl === 'function' && rawWm)
+            ? normalizeGoogleDriveImageUrl(rawWm)
+            : rawWm;
+
+        var inBodyFont = document.getElementById('settingRaportBodyFontPt');
+        var parsedFont = inBodyFont ? parseFloat(inBodyFont.value) : 12;
+        if (isNaN(parsedFont) || !isFinite(parsedFont)) parsedFont = 12;
+        var bodyFontPt = Math.round(Math.min(14, Math.max(8.5, parsedFont)) * 10) / 10;
+
         return {
-            footerImageUrl: footerUrl
+            footerImageUrl: footerUrl,
+            watermarkImageUrl: wmUrl,
+            bodyFontSizePt: bodyFontPt
         };
     }
 
@@ -3735,6 +3765,20 @@
                 if (prevFooterEmpty) prevFooterEmpty.classList.remove('hidden');
             }
         }
+
+        var prevWmImg = document.getElementById('previewRaportWatermarkImg');
+        var prevWmEmpty = document.getElementById('previewRaportWatermarkEmpty');
+        if (prevWmImg) {
+            if (vals.watermarkImageUrl) {
+                prevWmImg.src = vals.watermarkImageUrl;
+                prevWmImg.style.display = 'block';
+                if (prevWmEmpty) prevWmEmpty.classList.add('hidden');
+            } else {
+                prevWmImg.removeAttribute('src');
+                prevWmImg.style.display = 'none';
+                if (prevWmEmpty) prevWmEmpty.classList.remove('hidden');
+            }
+        }
     }
 
     function handleRaportFooterUrlInput(el) {
@@ -3750,6 +3794,46 @@
         } else if (!normalized && statusEl) {
             statusEl.classList.add('hidden');
         }
+        updateRaportVisualSettingPreviews();
+    }
+
+    function clearRaportFooterSetting() {
+        var inFooter = document.getElementById('settingRaportFooterUrl');
+        var statusEl = document.getElementById('raportFooterConvertStatus');
+        if (inFooter) inFooter.value = '';
+        if (statusEl) statusEl.classList.add('hidden');
+        updateRaportVisualSettingPreviews();
+    }
+
+    function handleRaportWatermarkUrlInput(el) {
+        if (!el) return;
+        var original = el.value.trim();
+        var normalized = (typeof normalizeGoogleDriveImageUrl === 'function')
+            ? normalizeGoogleDriveImageUrl(original)
+            : original;
+        var statusEl = document.getElementById('raportWatermarkConvertStatus');
+        if (normalized !== original) {
+            el.value = normalized;
+            if (statusEl) statusEl.classList.remove('hidden');
+        } else if (!normalized && statusEl) {
+            statusEl.classList.add('hidden');
+        }
+        updateRaportVisualSettingPreviews();
+    }
+
+    function clearRaportWatermarkSetting() {
+        var inWm = document.getElementById('settingRaportWatermarkUrl');
+        var statusEl = document.getElementById('raportWatermarkConvertStatus');
+        if (inWm) inWm.value = '';
+        if (statusEl) statusEl.classList.add('hidden');
+        updateRaportVisualSettingPreviews();
+    }
+
+    function restoreDefaultRaportWatermarkSetting() {
+        var inWm = document.getElementById('settingRaportWatermarkUrl');
+        var statusEl = document.getElementById('raportWatermarkConvertStatus');
+        if (inWm) inWm.value = DEFAULT_RAPORT_WATERMARK_URL_CLIENT;
+        if (statusEl) statusEl.classList.add('hidden');
         updateRaportVisualSettingPreviews();
     }
 
@@ -3894,27 +3978,27 @@
                     : '';
                 partsHtml += '<div>' +
                     '<div class="flex items-center justify-between mb-0.5">' +
-                        '<label class="block text-[10px] text-gray-500 font-semibold">Surah Bagian ' + (bIdx + 1) + ':</label>' +
-                        removeBtn +
+                    '<label class="block text-[10px] text-gray-500 font-semibold">Surah Bagian ' + (bIdx + 1) + ':</label>' +
+                    removeBtn +
                     '</div>' +
                     '<input type="text" data-jenjang="' + j + '" id="settingTargetBag_' + j + '_' + bIdx + '" value="' + String(bagVal || '').replace(/"/g, '&quot;') + '" placeholder="' + ph + '" class="input-target-bagian w-full border border-gray-200 rounded-lg p-2 text-xs bg-gray-50/50 font-medium focus:ring-2 focus:ring-amber-400 outline-none">' +
-                '</div>';
+                    '</div>';
             });
 
             html += '<div class="p-3.5 bg-white rounded-xl border border-gray-200 space-y-2.5">' +
                 '<div class="flex flex-wrap items-center justify-between gap-2">' +
-                    '<span class="text-xs font-extrabold text-gray-900 flex items-center gap-1.5">' +
-                        '<span class="w-5 h-5 rounded-md ' + bColor + ' flex items-center justify-center text-[11px] font-bold">' + j + '</span>' +
-                        '<span>Jenjang ' + j + ' (' + kelasText + ')</span>' +
-                    '</span>' +
-                    '<button type="button" onclick="addTargetBagianJenjang(\'' + j + '\')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[10.5px] font-extrabold transition active:scale-95 cursor-pointer">' +
-                        '<i class="fa-solid fa-plus text-[9px]"></i> Tambah Bagian' +
-                    '</button>' +
+                '<span class="text-xs font-extrabold text-gray-900 flex items-center gap-1.5">' +
+                '<span class="w-5 h-5 rounded-md ' + bColor + ' flex items-center justify-center text-[11px] font-bold">' + j + '</span>' +
+                '<span>Jenjang ' + j + ' (' + kelasText + ')</span>' +
+                '</span>' +
+                '<button type="button" onclick="addTargetBagianJenjang(\'' + j + '\')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[10.5px] font-extrabold transition active:scale-95 cursor-pointer">' +
+                '<i class="fa-solid fa-plus text-[9px]"></i> Tambah Bagian' +
+                '</button>' +
                 '</div>' +
                 '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">' +
-                    partsHtml +
+                partsHtml +
                 '</div>' +
-            '</div>';
+                '</div>';
         });
 
         container.innerHTML = html;
@@ -3969,6 +4053,8 @@
             tahunPelajaran: document.getElementById('settingRaportTahunPelajaran') ? document.getElementById('settingRaportTahunPelajaran').value.trim() : '2025/2026',
             alamatSekolah: document.getElementById('settingRaportAlamatSekolah') ? document.getElementById('settingRaportAlamatSekolah').value.trim() : 'Jl. Bumi Berkat 5, RT. 10 Sungai Ulin',
             footerImageUrl: visualVals.footerImageUrl,
+            watermarkImageUrl: visualVals.watermarkImageUrl,
+            bodyFontSizePt: visualVals.bodyFontSizePt,
             noteTemplates: templatesToSave,
             geminiApiKey: rawGeminiKey,
             clearGeminiApiKey: isClearGemini
@@ -4004,11 +4090,21 @@
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
         }
 
-        var syncClientRaportState = function (hasKeyFlag) {
+        var syncClientRaportState = function (hasKeyFlag, serverSavedSettings) {
             var centralApp = (typeof initialData !== 'undefined' && initialData.settings) ? initialData.settings : {};
             var existingRs = (typeof currentRaportSettings !== 'undefined' && currentRaportSettings && currentRaportSettings.raportLayout)
                 ? currentRaportSettings
                 : ((typeof initialData !== 'undefined' && initialData.raportSettings) ? initialData.raportSettings : {});
+            var nextLayout = null;
+            if (serverSavedSettings && serverSavedSettings.raportLayout) {
+                nextLayout = JSON.parse(JSON.stringify(serverSavedSettings.raportLayout));
+            } else {
+                var baseL = existingRs.raportLayout
+                    ? JSON.parse(JSON.stringify(existingRs.raportLayout))
+                    : (typeof getDefaultRaportLayoutClient === 'function' ? getDefaultRaportLayoutClient() : {});
+                baseL.bodyFontSizePt = visualVals.bodyFontSizePt;
+                nextLayout = baseL;
+            }
             var publicRaportSettings = {
                 namaSekolah: settingsPayload.namaSekolah,
                 tempatTitimangsa: settingsPayload.tempatTitimangsa,
@@ -4021,12 +4117,16 @@
                 namaWakaAlquran2: centralApp.namaWakaAlquran2 || centralApp.namaWakaAlquran || 'Harist Setiyadi, S.Th.I.',
                 namaWakaAlquran: centralApp.namaWakaAlquran2 || centralApp.namaWakaAlquran1 || centralApp.namaWakaAlquran || 'Harist Setiyadi, S.Th.I.',
                 footerImageUrl: settingsPayload.footerImageUrl,
-                logoSekolahHeight: existingRs.logoSekolahHeight || 74,
-                logoWafaHeight: existingRs.logoWafaHeight || 54,
-                raportLayout: existingRs.raportLayout || null,
+                watermarkImageUrl: settingsPayload.watermarkImageUrl,
+                logoSekolahHeight: (nextLayout && nextLayout.logoSekolah && nextLayout.logoSekolah.heightPx) || existingRs.logoSekolahHeight || 74,
+                logoWafaHeight: (nextLayout && nextLayout.logoWafa && nextLayout.logoWafa.heightPx) || existingRs.logoWafaHeight || 54,
+                raportLayout: nextLayout,
                 noteTemplates: templatesToSave,
                 hasGeminiApiKey: Boolean(hasKeyFlag)
             };
+            if (typeof cachedFadedWatermarkDataUri !== 'undefined') cachedFadedWatermarkDataUri = '';
+            if (typeof cachedFadedWatermarkUrl !== 'undefined') cachedFadedWatermarkUrl = '';
+            if (typeof cachedFadedWatermarkAlpha !== 'undefined') cachedFadedWatermarkAlpha = null;
             if (typeof initialData !== 'undefined') {
                 initialData.raportSettings = publicRaportSettings;
                 initialData.raportTargets = targetsMap;
@@ -4097,7 +4197,7 @@
                                 btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> <span>Simpan Pengaturan Rapor</span>';
                             }
                             if (handleServerAuthRejection(resTargets)) return;
-                            syncClientRaportState(hasKeyNow);
+                            syncClientRaportState(hasKeyNow, resSettings && resSettings.settings);
                             showToast('Pengaturan rapor, AI & kurikulum surah berhasil disimpan!', 'success');
                         })
                         .withFailureHandler(function (err) {
@@ -4124,7 +4224,7 @@
                     btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> <span>Simpan Pengaturan Rapor</span>';
                 }
                 var prevHasKey = (typeof initialData !== 'undefined' && initialData.raportSettings && initialData.raportSettings.hasGeminiApiKey);
-                syncClientRaportState(!isClearGemini && Boolean(rawGeminiKey || prevHasKey));
+                syncClientRaportState(!isClearGemini && Boolean(rawGeminiKey || prevHasKey), null);
                 showToast('Pengaturan rapor tersimpan (Mode Preview Lokal).', 'success');
             }, 400);
         }
@@ -4447,18 +4547,19 @@
             setTargetWafaMode('halaman');
             var selJ = document.getElementById('targetWafaJilid');
             var inH = document.getElementById('targetWafaHalaman');
-            var jMatch = txt.match(/^(Wafa\s*[1-5]|Tajwid|Ghorib)/i);
+            var jMatch = txt.match(/^(Wafa\s*[1-5]|Al-?Qur'?an\/Tajwid|Al-?Qur'?an\/Gh[ao]rib|Al-?Qur'?an|Tajwid|Gh[ao]rib|Jilid\s*[1-5])/i);
             if (selJ) {
                 var jVal = 'Wafa 1';
                 if (jMatch) {
                     var jm = jMatch[1].replace(/\s+/g, ' ').trim();
-                    if (/wafa\s*(\d)/i.test(jm)) jVal = 'Wafa ' + jm.match(/\d/)[0];
-                    else if (/tajwid/i.test(jm)) jVal = 'Tajwid';
-                    else if (/ghorib/i.test(jm)) jVal = 'Ghorib';
+                    if (/(?:wafa|jilid)\s*(\d)/i.test(jm)) jVal = 'Wafa ' + jm.match(/\d/)[0];
+                    else if (/tajwid/i.test(jm)) jVal = "Al-Qur'an/Tajwid";
+                    else if (/gh[ao]rib/i.test(jm)) jVal = "Al-Qur'an/Gharib";
+                    else if (/qur/i.test(jm)) jVal = "Al-Qur'an";
                 }
                 selJ.value = jVal;
             }
-            var halPart = txt.replace(/^(Wafa\s*[1-5]|Tajwid|Ghorib)/i, '').replace(/^\s*hal(?:aman)?\.?\s*/i, '').trim();
+            var halPart = txt.replace(/^(Wafa\s*[1-5]|Al-?Qur'?an\/Tajwid|Al-?Qur'?an\/Gh[ao]rib|Al-?Qur'?an|Tajwid|Gh[ao]rib|Jilid\s*[1-5])/i, '').replace(/^\s*hal(?:aman)?\.?\s*/i, '').trim();
             if (inH) inH.value = halPart;
         }
         updateTargetWafaPreview();
@@ -4565,23 +4666,23 @@
             var aksiTd = isAdminRole
                 ? ('<td class="p-3 align-top text-center">' +
                     '<div class="inline-flex items-center gap-1">' +
-                        '<button type="button" onclick="editTargetBulananByIdx(' + origIdx + ')" class="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg font-bold text-[11px] cursor-pointer" title="Edit target jenjang ini"><i class="fa-solid fa-pen"></i></button>' +
-                        '<button type="button" onclick="confirmDeleteTargetBulananByIdx(' + origIdx + ')" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg font-bold text-[11px] cursor-pointer" title="Hapus target jenjang ini"><i class="fa-solid fa-trash"></i></button>' +
+                    '<button type="button" onclick="editTargetBulananByIdx(' + origIdx + ')" class="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg font-bold text-[11px] cursor-pointer" title="Edit target jenjang ini"><i class="fa-solid fa-pen"></i></button>' +
+                    '<button type="button" onclick="confirmDeleteTargetBulananByIdx(' + origIdx + ')" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg font-bold text-[11px] cursor-pointer" title="Hapus target jenjang ini"><i class="fa-solid fa-trash"></i></button>' +
                     '</div>' +
-                '</td>')
+                    '</td>')
                 : '';
             html += '<tr class="hover:bg-slate-50/80 transition">' +
                 '<td class="p-3 align-top">' +
-                    '<div class="font-bold text-gray-900">' + item.bulan + ' <span class="text-gray-500 font-medium">(' + (item.tahun || computeCalYearClientAdmin(item.bulan, item.tahunAjaran)) + ')</span></div>' +
-                    '<div class="text-[10px] font-semibold text-robbaniBlue">TP ' + item.tahunAjaran + '</div>' +
+                '<div class="font-bold text-gray-900">' + item.bulan + ' <span class="text-gray-500 font-medium">(' + (item.tahun || computeCalYearClientAdmin(item.bulan, item.tahunAjaran)) + ')</span></div>' +
+                '<div class="text-[10px] font-semibold text-robbaniBlue">TP ' + item.tahunAjaran + '</div>' +
                 '</td>' +
                 '<td class="p-3 align-top">' +
-                    '<span class="inline-flex items-center px-2.5 py-0.5 rounded-md bg-blue-50 text-robbaniBlue border border-blue-200 font-extrabold text-[11px]">Jenjang ' + item.jenjang + '</span>' +
+                '<span class="inline-flex items-center px-2.5 py-0.5 rounded-md bg-blue-50 text-robbaniBlue border border-blue-200 font-extrabold text-[11px]">Jenjang ' + item.jenjang + '</span>' +
                 '</td>' +
                 '<td class="p-3 align-top font-bold text-emerald-800">' + (item.targetWafa || '-') + '</td>' +
                 '<td class="p-3 align-top font-bold text-blue-900">' + (item.targetTahfidz || '-') + '</td>' +
                 aksiTd +
-            '</tr>';
+                '</tr>';
         });
         tbody.innerHTML = html;
     }

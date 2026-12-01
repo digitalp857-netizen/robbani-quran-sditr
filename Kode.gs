@@ -1717,7 +1717,7 @@ function canonicalName(str) {
  */
 function getDaftarSurah() {
   return [
-    'Al-Fatihah', 'An-Nas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Masad', 'An-Nasr',
+    'Al-Fatihah', 'An-Nas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Lahab', 'An-Nasr',
     'Al-Kafirun', 'Al-Kautsar', 'Al-Ma\'un', 'Quraisy', 'Al-Fil', 'Al-Humazah',
     'Al-\'Asr', 'At-Takatsur', 'Al-Qari\'ah', 'Al-\'Adiyat', 'Az-Zalzalah',
     'Al-Bayyinah', 'Al-Qadr', 'Al-\'Alaq', 'At-Tin', 'Asy-Syarh', 'Ad-Duha',
@@ -1741,7 +1741,7 @@ function getSurahJuzMap() {
       'Ad-Duha', 'Asy-Syarh', 'At-Tin', 'Al-\'Alaq', 'Al-Qadr',
       'Al-Bayyinah', 'Az-Zalzalah', 'Al-\'Adiyat', 'Al-Qari\'ah',
       'At-Takatsur', 'Al-\'Asr', 'Al-Humazah', 'Al-Fil', 'Quraisy',
-      'Al-Ma\'un', 'Al-Kautsar', 'Al-Kafirun', 'An-Nasr', 'Al-Masad',
+      'Al-Ma\'un', 'Al-Kautsar', 'Al-Kafirun', 'An-Nasr', 'Al-Lahab',
       'Al-Ikhlas', 'Al-Falaq', 'An-Nas', 'Al-Fatihah'
     ],
     'Juz 29': [

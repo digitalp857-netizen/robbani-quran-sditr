@@ -141,19 +141,55 @@
     var isFilterBelumSetorActive = false;
 
     // 5. EVENT LISTENER AWAL APLIKASI
+    var appBootStartMs = Date.now();
+    var appPreloaderDismissed = false;
+
+    function isTailwindCssReady() {
+        try {
+            if (typeof window.tailwind === 'undefined') return false;
+            var probe = document.createElement('div');
+            probe.className = 'rounded-xl p-3';
+            probe.style.position = 'absolute';
+            probe.style.visibility = 'hidden';
+            probe.style.pointerEvents = 'none';
+            document.body.appendChild(probe);
+            var cs = window.getComputedStyle(probe);
+            var ok = (cs.paddingTop === '12px' && parseFloat(cs.borderTopLeftRadius) > 0);
+            document.body.removeChild(probe);
+            return ok;
+        } catch (e) {
+            return true;
+        }
+    }
+
     window.addEventListener('DOMContentLoaded', function () {
+        appBootStartMs = Date.now();
         initApp();
-        // Fail-safe auto dismiss preloader (maksimal 1.5 detik jika aset CDN lambat)
-        setTimeout(dismissAppPreloader, 1500);
+        // Fail-safe ultimate timeout agar preloader tidak pernah macet selamanya
+        setTimeout(function () {
+            dismissAppPreloader(true);
+        }, 6000);
     });
 
     window.addEventListener('load', function () {
-        setTimeout(dismissAppPreloader, 350);
+        setTimeout(function () {
+            dismissAppPreloader(false);
+        }, 200);
     });
 
-    function dismissAppPreloader() {
+    function dismissAppPreloader(forceNow) {
+        if (appPreloaderDismissed) return;
         var preloader = document.getElementById('appPreloader');
         if (!preloader) return;
+
+        if (!forceNow && !isTailwindCssReady() && (Date.now() - appBootStartMs < 5500)) {
+            setTimeout(function () {
+                dismissAppPreloader(false);
+            }, 120);
+            return;
+        }
+
+        appPreloaderDismissed = true;
         preloader.style.opacity = '0';
         preloader.style.pointerEvents = 'none';
         setTimeout(function () {

@@ -720,30 +720,96 @@
         loadJurnalTable(1);
     }
 
+    function getHarianJuzSurahMap() {
+        return {
+            'Juz 30': [
+                'Al-Fatihah', 'An-Naas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Lahab', 'An-Nashr',
+                'Al-Kafirun', 'Al-Kautsar', 'Al-Ma\'un', 'Quraisy', 'Al-Fil', 'Al-Humazah',
+                'Al-\'Ashr', 'At-Takatsur', 'Al-Qari\'ah', 'Al-\'Adiyat', 'Az-Zalzalah',
+                'Al-Bayyinah', 'Al-Qadr', 'Al-\'Alaq', 'At-Tin', 'Al-Insyirah', 'Adh-Dhuha',
+                'Al-Lail', 'Asy-Syams', 'Al-Balad', 'Al-Fajr', 'Al-Ghasyiyah', 'Al-A\'la',
+                'Ath-Thariq', 'Al-Buruj', 'Al-Insyiqaq', 'Al-Muthaffifin', 'Al-Infithar',
+                'At-Takwir', 'Abasa', 'An-Nazi\'at', 'An-Naba'
+            ],
+            'Juz 29': [
+                'Al-Mursalat', 'Al-Insan', 'Al-Qiyamah', 'Al-Muddatstsir', 'Al-Muzzammil',
+                'Al-Jin', 'Nuh', 'Al-Ma\'arij', 'Al-Haqqah', 'Al-Qalam', 'Al-Mulk'
+            ],
+            'Juz 28': [
+                'At-Tahrim', 'At-Talaq', 'At-Taghabun', 'Al-Munafiqun', 'Al-Jumu\'ah',
+                'Asy-Saff', 'Al-Mumtahanah', 'Al-Hasyr', 'Al-Mujadilah'
+            ],
+            'Juz 27': [
+                'Al-Hadid', 'Al-Waqi\'ah', 'Ar-Rahman', 'Al-Qamar', 'An-Najm', 'Ath-Thur', 'Adz-Dzariyat (31-60)'
+            ],
+            'Juz 26': [
+                'Adz-Dzariyat (1-30)', 'Qaf', 'Al-Hujurat', 'Al-Fath', 'Muhammad', 'Al-Ahqaf'
+            ]
+        };
+    }
+
+    function setWafaJilidSelectValueFlexible(selEl, rawJilid) {
+        if (!selEl || !rawJilid) return;
+        var s = String(rawJilid).trim();
+        var mapped = s;
+        var digit = s.match(/(?:wafa|jilid)\s*([1-5])/i) || s.match(/^([1-5])$/);
+        if (digit) mapped = 'Wafa ' + digit[1];
+        else if (/tajwid/i.test(s)) mapped = "Al-Qur'an/Tajwid";
+        else if (/gh[ao]rib/i.test(s)) mapped = "Al-Qur'an/Gharib";
+        else if (/al[\s-]*qur/i.test(s)) mapped = "Al-Qur'an";
+
+        for (var i = 0; i < selEl.options.length; i++) {
+            if (selEl.options[i].value === mapped || selEl.options[i].value.toLowerCase() === mapped.toLowerCase()) {
+                selEl.selectedIndex = i;
+                return;
+            }
+        }
+        selEl.value = mapped;
+    }
+
+    function populateSurahSelectByJuzHarian(selectId, juzVal, emptyLabel, selectedSurah) {
+        var sel = document.getElementById(selectId);
+        if (!sel) return;
+        var target = selectedSurah !== undefined ? selectedSurah : sel.value;
+        var map = getHarianJuzSurahMap();
+        var html = '<option value="">' + (emptyLabel || '-- Pilih --') + '</option>';
+        if (juzVal && map[juzVal]) {
+            map[juzVal].forEach(function (s) {
+                html += '<option value="' + s.replace(/"/g, '&quot;') + '">' + s + '</option>';
+            });
+        } else if (!juzVal && selectId === 'jurnalTahfidzSurah') {
+            (map['Juz 30'] || []).forEach(function (s) {
+                html += '<option value="' + s.replace(/"/g, '&quot;') + '">' + s + '</option>';
+            });
+        }
+        sel.innerHTML = html;
+        if (target && target !== '-') {
+            setSurahSelectValueFlexible(sel, target);
+        }
+    }
+
+    function onJurnalTahfidzJuzChange(selectedSurah) {
+        var selJuz = document.getElementById('jurnalTahfidzJuz');
+        var jVal = selJuz ? (selJuz.value || 'Juz 30') : 'Juz 30';
+        populateSurahSelectByJuzHarian('jurnalTahfidzSurah', jVal, '-- Pilih --', selectedSurah !== undefined ? selectedSurah : '');
+    }
+
+    function onCapaianTahfidzJuzChange(selectedSurah) {
+        var selJuz = document.getElementById('capaianTahfidzJuz');
+        var jVal = selJuz ? selJuz.value : 'Juz 30';
+        populateSurahSelectByJuzHarian('capaianTahfidzSurah', jVal, '-- Pilih Surah --', selectedSurah !== undefined ? selectedSurah : '');
+    }
+
     function populateJurnalTahfidzSurahDropdown() {
-        var listSurah = [
-            'Al-Fatihah', 'An-Nas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Masad', 'An-Nasr',
-            'Al-Kafirun', 'Al-Kautsar', 'Al-Ma\'un', 'Quraisy', 'Al-Fil', 'Al-Humazah',
-            'Al-\'Asr', 'At-Takatsur', 'Al-Qari\'ah', 'Al-\'Adiyat', 'Az-Zalzalah',
-            'Al-Bayyinah', 'Al-Qadr', 'Al-\'Alaq', 'At-Tin', 'Asy-Syarh', 'Ad-Duha',
-            'Al-Lail', 'Asy-Syams', 'Al-Balad', 'Al-Fajr', 'Al-Ghasyiyah', 'Al-A\'la',
-            'At-Tariq', 'Al-Buruj', 'Al-Insyiqaq', 'Al-Muthaffifin', 'Al-Infithar',
-            'At-Takwir', '\'Abasa', 'An-Nazi\'at', 'An-Naba\''
-        ];
+        var selJJuz = document.getElementById('jurnalTahfidzJuz');
+        var selJSurah = document.getElementById('jurnalTahfidzSurah');
+        var curJS = selJSurah ? selJSurah.value : '';
+        populateSurahSelectByJuzHarian('jurnalTahfidzSurah', selJJuz ? (selJJuz.value || 'Juz 30') : 'Juz 30', '-- Pilih --', curJS);
 
-        var selJ = document.getElementById('jurnalTahfidzSurah');
-        if (selJ && selJ.options.length <= 1) {
-            var html = '<option value="">-- Pilih --</option>';
-            listSurah.forEach(function (s) { html += '<option value="' + s + '">' + s + '</option>'; });
-            selJ.innerHTML = html;
-        }
-
-        var selCap = document.getElementById('capaianTahfidzSurah');
-        if (selCap && selCap.options.length <= 1) {
-            var htmlC = '<option value="">-- Pilih Surah --</option>';
-            listSurah.forEach(function (s) { htmlC += '<option value="' + s + '">' + s + '</option>'; });
-            selCap.innerHTML = htmlC;
-        }
+        var selCJuz = document.getElementById('capaianTahfidzJuz');
+        var selCSurah = document.getElementById('capaianTahfidzSurah');
+        var curCS = selCSurah ? selCSurah.value : '';
+        populateSurahSelectByJuzHarian('capaianTahfidzSurah', selCJuz ? selCJuz.value : 'Juz 30', '-- Pilih Surah --', curCS);
     }
 
     function setSurahSelectValueFlexible(selEl, targetSurah) {
@@ -758,12 +824,35 @@
             }
         }
 
-        var cleanTarget = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
+        var aliasSurahHarian = function (clean) {
+            var aliasMap = {
+                'annas': 'annaas',
+                'almasad': 'allahab',
+                'annasr': 'annashr',
+                'alasr': 'alashr',
+                'asysyarh': 'alinsyirah',
+                'alinsirah': 'alinsyirah',
+                'adduha': 'addhuha',
+                'adduhaa': 'addhuha',
+                'alzalzalah': 'azzalzalah',
+                'attariq': 'atthariq',
+                'alinfitar': 'alinfithar',
+                'almutaffifin': 'almuthaffifin',
+                'alghasyiah': 'alghasyiyah',
+                'aljinn': 'aljin',
+                'almuddassir': 'almuddatstsir',
+                'almuddaththir': 'almuddatstsir',
+                'attur': 'aththur'
+            };
+            return aliasMap[clean] || clean;
+        };
+
+        var cleanTarget = aliasSurahHarian(raw.toLowerCase().replace(/[^a-z0-9]/g, ''));
         if (!cleanTarget) return;
 
         for (var j = 0; j < selEl.options.length; j++) {
             var optVal = selEl.options[j].value;
-            var cleanOpt = String(optVal || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            var cleanOpt = aliasSurahHarian(String(optVal || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
             if (cleanOpt === cleanTarget) {
                 selEl.value = optVal;
                 return;
@@ -844,13 +933,10 @@
 
     function applyLanjutanJurnalAuto(last) {
         if (!last) return;
-        if (last.wafaJilid) document.getElementById('jurnalWafaJilid').value = last.wafaJilid;
+        if (last.wafaJilid) setWafaJilidSelectValueFlexible(document.getElementById('jurnalWafaJilid'), last.wafaJilid);
         if (last.wafaHalaman) document.getElementById('jurnalWafaHalaman').value = calculateNextWafaPage(last.wafaHalaman);
         if (last.tahfidzJuz) document.getElementById('jurnalTahfidzJuz').value = last.tahfidzJuz;
-        if (last.tahfidzSurah) {
-            populateJurnalTahfidzSurahDropdown();
-            setSurahSelectValueFlexible(document.getElementById('jurnalTahfidzSurah'), last.tahfidzSurah);
-        }
+        onJurnalTahfidzJuzChange(last.tahfidzSurah || '');
         if (last.tahfidzAyat) document.getElementById('jurnalTahfidzAyat').value = last.tahfidzAyat;
         showToast('Materi lanjutan jurnal diterapkan!', 'info');
     }
@@ -940,22 +1026,33 @@
     function initSurahSelectionMenu() {
         var container = document.getElementById('multiSelectOptionsList');
         if (!container) return;
-        var daftarSurah = [
-            'Al-Fatihah', 'An-Nas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Masad', 'An-Nasr',
-            'Al-Kafirun', 'Al-Kautsar', 'Al-Ma\'un', 'Quraisy', 'Al-Fil', 'Al-Humazah',
-            'Al-\'Asr', 'At-Takatsur', 'Al-Qari\'ah', 'Al-\'Adiyat', 'Az-Zalzalah',
-            'Al-Bayyinah', 'Al-Qadr', 'Al-\'Alaq', 'At-Tin', 'Asy-Syarh', 'Ad-Duha',
-            'Al-Lail', 'Asy-Syams', 'Al-Balad', 'Al-Fajr', 'Al-Ghasyiyah', 'Al-A\'la',
-            'At-Tariq', 'Al-Buruj', 'Al-Insyiqaq', 'Al-Muthaffifin', 'Al-Infithar',
-            'At-Takwir', '\'Abasa', 'An-Nazi\'at', 'An-Naba\''
-        ];
+        var map = getHarianJuzSurahMap();
+        var filterJuzEl = document.getElementById('murajaahJuzFilter');
+        var selectedJuz = filterJuzEl ? filterJuzEl.value : 'Juz 30';
+        var daftarSurah = [];
+        if (selectedJuz === 'Semua') {
+            ['Juz 30', 'Juz 29', 'Juz 28', 'Juz 27', 'Juz 26'].forEach(function (jk) {
+                (map[jk] || []).forEach(function (s) { daftarSurah.push(s); });
+            });
+        } else {
+            daftarSurah = map[selectedJuz] || map['Juz 30'] || [];
+        }
 
         var html = '';
         daftarSurah.forEach(function (s) {
             var safeS = s.replace(/'/g, "\\'");
-            html += '<button type="button" data-surah="' + s + '" onclick="toggleSurahItem(\'' + safeS + '\')" class="surah-option-btn text-left px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-emerald-50 transition cursor-pointer truncate">' + s + '</button>';
+            var isSelected = (typeof selectedSurahList !== 'undefined' && selectedSurahList.indexOf(s) !== -1);
+            var cls = isSelected
+                ? 'surah-option-btn text-left px-2.5 py-1.5 rounded-lg border border-emerald-500 bg-emerald-100 text-emerald-900 text-xs font-bold transition cursor-pointer truncate'
+                : 'surah-option-btn text-left px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-emerald-50 transition cursor-pointer truncate';
+            html += '<button type="button" data-surah="' + s.replace(/"/g, '&quot;') + '" onclick="toggleSurahItem(\'' + safeS + '\')" class="' + cls + '">' + s + '</button>';
         });
         container.innerHTML = html;
+
+        var searchEl = document.getElementById('searchMurajaahInput');
+        if (searchEl && searchEl.value.trim()) {
+            filterMultiSelectSurah(searchEl.value);
+        }
         populateJurnalTahfidzSurahDropdown();
     }
 
@@ -1157,11 +1254,10 @@
         selectedSurahList = row.murajaah && row.murajaah !== '-' ? row.murajaah.split(',').map(function (s) { return s.trim(); }) : [];
         renderSelectedSurahTags();
 
-        if (row.wafaJilid) document.getElementById('jurnalWafaJilid').value = row.wafaJilid;
+        if (row.wafaJilid) setWafaJilidSelectValueFlexible(document.getElementById('jurnalWafaJilid'), row.wafaJilid);
         document.getElementById('jurnalWafaHalaman').value = row.wafaHalaman || '';
         if (row.tahfidzJuz) document.getElementById('jurnalTahfidzJuz').value = row.tahfidzJuz;
-        populateJurnalTahfidzSurahDropdown();
-        if (row.tahfidzSurah) setSurahSelectValueFlexible(document.getElementById('jurnalTahfidzSurah'), row.tahfidzSurah);
+        onJurnalTahfidzJuzChange(row.tahfidzSurah || '');
         document.getElementById('jurnalTahfidzAyat').value = row.tahfidzAyat || '';
         document.getElementById('jurnalCatatan').value = (row.catatan && row.catatan !== '-') ? row.catatan : '';
 

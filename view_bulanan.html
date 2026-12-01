@@ -311,7 +311,7 @@
                         <h3 class="font-extrabold text-xs sm:text-sm text-gray-800 tracking-tight truncate">Distribusi
                             Tingkatan Wafa</h3>
                         <p class="text-[10px] sm:text-[11px] text-gray-400 font-normal truncate">Sebaran siswa per
-                            tingkat (Jilid 1–5, Tajwid, Ghorib)</p>
+                            tingkat (Wafa 1–5, Al-Qur'an, Tajwid, Gharib)</p>
                     </div>
                 </div>
                 <span id="wafaDistribusiCountBadge"
@@ -609,13 +609,14 @@
                 <div class="grid grid-cols-3 gap-2">
                     <select id="quickWafaJilid"
                         class="border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">
-                        <option value="Jilid 1">Jilid 1</option>
-                        <option value="Jilid 2">Jilid 2</option>
-                        <option value="Jilid 3">Jilid 3</option>
-                        <option value="Jilid 4">Jilid 4</option>
-                        <option value="Jilid 5">Jilid 5</option>
-                        <option value="Tajwid">Tajwid</option>
-                        <option value="Ghorib">Ghorib</option>
+                        <option value="Wafa 1">Wafa 1</option>
+                        <option value="Wafa 2">Wafa 2</option>
+                        <option value="Wafa 3">Wafa 3</option>
+                        <option value="Wafa 4">Wafa 4</option>
+                        <option value="Wafa 5">Wafa 5</option>
+                        <option value="Al-Qur'an">Al-Qur'an</option>
+                        <option value="Al-Qur'an/Tajwid">Al-Qur'an/Tajwid</option>
+                        <option value="Al-Qur'an/Gharib">Al-Qur'an/Gharib</option>
                     </select>
                     <input type="text" id="quickWafaHal" inputmode="numeric" oninput="syncQuickDrillButtonState()"
                         placeholder="Halaman..."
@@ -649,7 +650,7 @@
                         Selesai</button>
                 </span>
                 <div class="grid grid-cols-4 gap-1.5">
-                    <select id="quickTahfidzJuz" onchange="onQuickTahfidzJuzChange()"
+                    <select id="quickTahfidzJuz" onchange="onQuickBulananTahfidzJuzChange()"
                         class="border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">
                         <option value="Juz 30" selected>Juz 30</option>
                         <option value="Juz 29">Juz 29</option>
@@ -692,7 +693,7 @@
                         <option value="Al-Kautsar">Al-Kautsar</option>
                         <option value="Al-Kafirun">Al-Kafirun</option>
                         <option value="An-Nasr">An-Nasr</option>
-                        <option value="Al-Masad">Al-Masad</option>
+                        <option value="Al-Lahab">Al-Lahab</option>
                         <option value="Al-Ikhlas">Al-Ikhlas</option>
                         <option value="Al-Falaq">Al-Falaq</option>
                         <option value="An-Nas">An-Nas</option>
@@ -1172,8 +1173,9 @@
                                 <option value="Wafa 3">Wafa 3</option>
                                 <option value="Wafa 4">Wafa 4</option>
                                 <option value="Wafa 5">Wafa 5</option>
-                                <option value="Tajwid">Tajwid</option>
-                                <option value="Ghorib">Ghorib</option>
+                                <option value="Al-Qur'an">Al-Qur'an</option>
+                                <option value="Al-Qur'an/Tajwid">Al-Qur'an/Tajwid</option>
+                                <option value="Al-Qur'an/Gharib">Al-Qur'an/Gharib</option>
                             </select>
                         </div>
                         <div>
@@ -1207,8 +1209,9 @@
                                 <option value="Lulus tes wafa 3">Lulus tes wafa 3</option>
                                 <option value="Lulus tes wafa 4">Lulus tes wafa 4</option>
                                 <option value="Lulus tes wafa 5">Lulus tes wafa 5</option>
-                                <option value="Lulus Tes Tajwid">Lulus Tes Tajwid</option>
-                                <option value="Lulus Tes Ghorib">Lulus Tes Ghorib</option>
+                                <option value="Lulus Tes Al-Qur'an">Lulus Tes Al-Qur'an</option>
+                                <option value="Lulus Tes Al-Qur'an/Tajwid">Lulus Tes Al-Qur'an/Tajwid</option>
+                                <option value="Lulus Tes Al-Qur'an/Gharib">Lulus Tes Al-Qur'an/Gharib</option>
                             </select>
                         </div>
                         <div>

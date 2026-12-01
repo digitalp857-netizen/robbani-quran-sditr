@@ -590,9 +590,9 @@
         }
 
         try {
-            onQuickTahfidzJuzChange();
+            onQuickBulananTahfidzJuzChange();
         } catch (e) {
-            console.warn('Notice onQuickTahfidzJuzChange:', e);
+            console.warn('Notice onQuickBulananTahfidzJuzChange:', e);
         }
         onFilterInputChange();
     }
@@ -706,7 +706,7 @@
                 'Ad-Duha', 'Asy-Syarh', 'At-Tin', 'Al-\'Alaq', 'Al-Qadr',
                 'Al-Bayyinah', 'Az-Zalzalah', 'Al-\'Adiyat', 'Al-Qari\'ah',
                 'At-Takatsur', 'Al-\'Asr', 'Al-Humazah', 'Al-Fil', 'Quraisy',
-                'Al-Ma\'un', 'Al-Kautsar', 'Al-Kafirun', 'An-Nasr', 'Al-Masad',
+                'Al-Ma\'un', 'Al-Kautsar', 'Al-Kafirun', 'An-Nasr', 'Al-Lahab',
                 'Al-Ikhlas', 'Al-Falaq', 'An-Nas', 'Al-Fatihah'
             ],
             'Juz 29': [
@@ -746,7 +746,7 @@
         return opts;
     }
 
-    function onQuickTahfidzJuzChange() {
+    function onQuickBulananTahfidzJuzChange() {
         var selJuz = document.getElementById('quickTahfidzJuz');
         var selSurah = document.getElementById('quickTahfidzSurah');
         if (!selJuz || !selSurah) return;
@@ -1039,6 +1039,8 @@
                 ? '<span class="ml-1.5 inline-block bg-slate-100 text-slate-600 border border-slate-200 text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md align-middle">' + sKelasBadgeTxt + '</span>'
                 : '';
 
+            var wJilidNorm = normalizeWafaJilidValue(wJilid || 'Wafa 1');
+
             return '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row p-3.5 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b" data-siswa-id="' + s.idSiswa + '" data-siswa-nama="' + s.namaSiswa + '" data-siswa-kelas="' + sKelasAttr + '">' +
                 '<td class="p-2.5 sm:p-3 text-left sm:text-center block sm:table-cell">' +
                 '<div class="flex items-center gap-2.5">' +
@@ -1052,13 +1054,14 @@
                 '<td class="p-2.5 sm:p-3 bg-green-50/40 sm:border-x border-gray-100 block sm:table-cell space-y-1.5 rounded-xl sm:rounded-none my-2 sm:my-0 p-3">' +
                 '<div class="grid grid-cols-2 gap-2">' +
                 '<select class="input-wafa-jilid border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">' +
-                '<option value="Jilid 1" ' + (wJilid.indexOf('1') !== -1 ? 'selected' : '') + '>Jilid 1</option>' +
-                '<option value="Jilid 2" ' + (wJilid.indexOf('2') !== -1 ? 'selected' : '') + '>Jilid 2</option>' +
-                '<option value="Jilid 3" ' + (wJilid.indexOf('3') !== -1 ? 'selected' : '') + '>Jilid 3</option>' +
-                '<option value="Jilid 4" ' + (wJilid.indexOf('4') !== -1 ? 'selected' : '') + '>Jilid 4</option>' +
-                '<option value="Jilid 5" ' + (wJilid.indexOf('5') !== -1 ? 'selected' : '') + '>Jilid 5</option>' +
-                '<option value="Tajwid" ' + (wJilid.toLowerCase().indexOf('tajwid') !== -1 ? 'selected' : '') + '>Tajwid</option>' +
-                '<option value="Ghorib" ' + (wJilid.toLowerCase().indexOf('ghorib') !== -1 ? 'selected' : '') + '>Ghorib</option>' +
+                '<option value="Wafa 1" ' + (wJilidNorm === 'Wafa 1' ? 'selected' : '') + '>Wafa 1</option>' +
+                '<option value="Wafa 2" ' + (wJilidNorm === 'Wafa 2' ? 'selected' : '') + '>Wafa 2</option>' +
+                '<option value="Wafa 3" ' + (wJilidNorm === 'Wafa 3' ? 'selected' : '') + '>Wafa 3</option>' +
+                '<option value="Wafa 4" ' + (wJilidNorm === 'Wafa 4' ? 'selected' : '') + '>Wafa 4</option>' +
+                '<option value="Wafa 5" ' + (wJilidNorm === 'Wafa 5' ? 'selected' : '') + '>Wafa 5</option>' +
+                '<option value="Al-Qur\'an" ' + (wJilidNorm === 'Al-Qur\'an' ? 'selected' : '') + '>Al-Qur\'an</option>' +
+                '<option value="Al-Qur\'an/Tajwid" ' + (wJilidNorm === 'Al-Qur\'an/Tajwid' ? 'selected' : '') + '>Al-Qur\'an/Tajwid</option>' +
+                '<option value="Al-Qur\'an/Gharib" ' + (wJilidNorm === 'Al-Qur\'an/Gharib' ? 'selected' : '') + '>Al-Qur\'an/Gharib</option>' +
                 '</select>' +
                 '<div class="flex items-center gap-1">' +
                 '<input type="text" inputmode="numeric" oninput="onRowWafaHalInput(this)" class="input-wafa-hal w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium tabular-nums" value="' + wHal + '" placeholder="Hal...">' +
@@ -1262,10 +1265,11 @@
         var s = String(rawJilid).trim();
         var digit = s.match(/\d/);
         if (digit) {
-            return 'Jilid ' + digit[0];
+            return 'Wafa ' + digit[0];
         }
-        if (/tajwid/i.test(s)) return 'Tajwid';
-        if (/ghorib/i.test(s)) return 'Ghorib';
+        if (/tajwid/i.test(s)) return "Al-Qur'an/Tajwid";
+        if (/gh[ao]rib/i.test(s)) return "Al-Qur'an/Gharib";
+        if (/al[\s-]*qur/i.test(s)) return "Al-Qur'an";
         return s;
     }
 

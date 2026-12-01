@@ -1,4 +1,60 @@
-# DOKUMEN REVISI SISTEM TAHAP 39 (revisi.md)
+# DOKUMEN REVISI SISTEM TAHAP 40 (revisi.md)
+================================================================================
+STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
+Tanggal Penyelesaian: 2026-12-01
+Modul: Revisi 12 Poin Komprehensif (Jadwal 24 Jam, Anti-FOUC Mobile, 8 Level Wafa, Al-Lahab, Jurnal Juz 26–30, Teori Tajwid/Gharib Jenjang 3–6, Fix Kunci Admin, Cetak Rapor Semua Kelas, Font Cetak, Footer Bersih, & Watermark Rapor)
+================================================================================
+
+### 1. Kebutuhan & Hasil Implementasi:
+1. **Master Jadwal Mengajar 24 Jam (2 Bagian `HH:MM`) ([modals.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/modals.html), [js_harian_capaian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_harian_capaian.html)):**
+   - Mengganti input `<input type="time">` (yang memunculkan 3 bagian `--:-- --` AM/PM di laptop ber-locale US/12-jam sehingga gagal disimpan) menjadi pemilih terstruktur 2 bagian 24-jam (`HH` `00–23` & `MM` `00–59`) via `#jadwalJamMulaiJam`/`Menit` dan `#jadwalJamSelesaiJam`/`Menit` yang otomatis menyinkronkan ke `#jadwalJamMulai` & `#jadwalJamSelesai`.
+2. **Proteksi Anti-FOUC Pembukaan Awal di HP ([css.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/css.html), [js_core.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_core.html)):**
+   - Menambahkan CSS fallback statis untuk `#modalLoginUser`, `.sr-only`, dan `#toast` di `css.html` serta pengecekan `isTailwindCssReady()` pada `dismissAppPreloader()` di `js_core.html` (polling tiap 120 ms hingga Tailwind Play CDN selesai mengompilasi CSS, dengan batas fail-safe) sehingga layar login HP tidak pernah tampil berantakan saat pertama kali dibuka.
+3. **Standarisasi 8 Level Wafa di Seluruh Menu ([view_harian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_harian.html), [view_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_bulanan.html), [js_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_bulanan.html), [view_kelompok.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_kelompok.html), [view_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_raport.html), [js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html), [js_admin.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_admin.html), [bulanan.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/bulanan.gs), [harian.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/harian.gs), [raport.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/raport.gs)):**
+   - Menyeragamkan seluruh dropdown/filter dan bobot normalisasi level menjadi tepat 8 opsi kanonikal: `Wafa 1`, `Wafa 2`, `Wafa 3`, `Wafa 4`, `Wafa 5`, `Al-Qur'an`, `Al-Qur'an/Tajwid`, dan `Al-Qur'an/Gharib` sambil tetap menjaga kompatibilitas pembacaan data lama (`Jilid 1..5`, `Tajwid`, `Ghorib`).
+4. **Perubahan Nama Surah `Al-Masad` -> `Al-Lahab` ([Kode.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/Kode.gs), [harian.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/harian.gs), [js_harian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_harian.html), [js_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_bulanan.html), [view_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_bulanan.html), [view_kelompok.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_kelompok.html)):**
+   - Mengganti seluruh tampilan surah `Al-Masad` menjadi `Al-Lahab` dan mempertahankan alias `almasad` pada normalisasi untuk rekaman historis.
+5. **Pilihan Juz 30–26 Lengkap di Jurnal Mengajar & Urutan Bawah-ke-Atas ([view_harian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_harian.html), [js_harian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_harian.html), [js_harian_capaian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_harian_capaian.html)):**
+   - Menambahkan opsi Juz 30, 29, 28, 27, dan 26 beserta daftar lengkap surah yang tersusun dari bawah ke atas (surah terakhir ke surah awal) pada Jurnal Mengajar, Muraja'ah, dan Capaian Harian.
+6. **Sinkronisasi Instan Dropdown Surah saat Juz Berubah ([view_harian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_harian.html), [view_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_bulanan.html), [js_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_bulanan.html), [js_harian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_harian.html), [js_harian_capaian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_harian_capaian.html)):**
+   - Menambahkan handler `onchange` langsung pada selector Juz di Jurnal, Capaian Harian, dan Quick Fill Bulanan, serta mengganti nama fungsi global tabrakan di `js_bulanan.html` menjadi `onQuickBulananTahfidzJuzChange` agar perubahan Juz langsung memperbarui daftar Surah tanpa delay.
+7. **Kolom Nilai `Teori Tajwid` & `Teori Gharib` Jenjang 3–6 ([raport.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/raport.gs), [view_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_raport.html), [js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html)):**
+   - Menambahkan input opsional `Teori Tajwid` dan `Teori Gharib` di Penilaian Wafa (Form Per-Siswa, Quick Fill desktop/HP, dan Rekap Nilai) khusus Jenjang/Kelas 3–6.
+   - Nilai teori otomatis masuk ke rata-rata **Nilai Rapor Wafa** **hanya jika diisi**; jika dikosongkan, rata-rata dihitung dari aspek yang diisi saja tanpa menurunkan nilai siswa. Tanpa penambahan tabel baru pada lembar cetak F4.
+8. **Perbaikan Penguncian Akun Admin pada Modul Raport ([js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html)):**
+   - Mengganti logika hardcoded `getAzmalGuruId()` (yang fallback ke `G-001` / Muhammad Luthfi) dengan `getLoggedInUserGuruIdentity()` sehingga admin yang login (mis. Khairiyah, S.Pd) terkunci ke akun pengajarnya sendiri pada Tab Input Nilai dan terbuka melihat/mencetak seluruh kelas pada Tab Cetak Rapor.
+9. **Pengaturan Ukuran Font Isi Rapor Cetak ([raport.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/raport.gs), [css.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/css.html), [view_pengaturan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_pengaturan.html), [js_admin.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_admin.html), [view_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_raport.html), [js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html)):**
+   - Menambahkan pengaturan `bodyFontSizePt` (`8.5–14 pt`, default `12 pt`) di Pengaturan Rapor maupun Toolbar Editor Tata Letak Tab Cetak, tersinkronisasi penuh ke Pratinjau, Browser Print (`--raport-body-font-pt`), dan Server PDF F4.
+10. **Penghapusan Bersih Footer Rapor ([css.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/css.html), [view_pengaturan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_pengaturan.html), [js_admin.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_admin.html), [view_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_raport.html), [js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html)):**
+    - Menambahkan tombol `Hapus Footer` dan menyingkirkan atribut `alt="Footer Rapor"` serta menambahkan kelas `.raport-footer-empty` agar saat footer dikosongkan, kontainer & `<img>` tersembunyi bersih tanpa meninggalkan ikon rusak atau teks `"Footer Rapor"`.
+11. **Pengelola Watermark Tengah Rapor F4 ([raport.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/raport.gs), [view_pengaturan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_pengaturan.html), [js_admin.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_admin.html), [js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html)):**
+    - Menambahkan input URL Watermark di Pengaturan Rapor lengkap dengan tombol `Hapus Watermark` dan `Pakai Default`, memelihara status kosong `""` secara eksplisit baik pada Pratinjau, Browser Print, maupun Server PDF F4.
+12. **Pembukaan Akses Cetak Rapor Semua Kelas untuk Semua Guru ([raport.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/raport.gs), [js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html)):**
+    - Membuka akses lihat & cetak di Sub-Tab 3 (`Cetak Rapor F4`) untuk seluruh kelas bagi akun Guru (`isPrintPreviewMode`), sementara Sub-Tab 1 (`Input Nilai`) dan Sub-Tab 2 (`Rekapan Nilai`) tetap terkunci ketat pada siswa binaan guru tersebut.
+
+### 2. Berkas yang Diperbarui:
+1. [modals.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/modals.html)
+2. [css.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/css.html)
+3. [js_core.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_core.html)
+4. [view_harian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_harian.html)
+5. [js_harian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_harian.html)
+6. [js_harian_capaian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_harian_capaian.html)
+7. [view_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_bulanan.html)
+8. [js_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_bulanan.html)
+9. [view_kelompok.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_kelompok.html)
+10. [view_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_raport.html)
+11. [js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html)
+12. [view_pengaturan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_pengaturan.html)
+13. [js_admin.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_admin.html)
+14. [Kode.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/Kode.gs)
+15. [harian.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/harian.gs)
+16. [bulanan.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/bulanan.gs)
+17. [raport.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/raport.gs)
+
+================================================================================
+
+# ARSIP REVISI SEBELUMNYA:
+### DOKUMEN REVISI SISTEM TAHAP 39 (revisi.md)
 ================================================================================
 STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
 Tanggal Penyelesaian: 2026-11-30

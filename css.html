@@ -82,6 +82,152 @@
         display: none;
     }
 
+    .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    #toast {
+        position: fixed;
+        bottom: 1.25rem;
+        right: 1.25rem;
+        left: 1.25rem;
+        z-index: 50;
+        pointer-events: none;
+        opacity: 0;
+        transform: translateY(6rem);
+        transition: all 0.3s ease;
+    }
+
+    /* Static Anti-FOUC Fallback untuk Halaman Login Kaca Buram (HP & Desktop) */
+    #modalLoginUser {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        overflow-y: auto;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+
+    #loginPageBgImg {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    #loginPageBgScrim {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    #modalLoginUser > div.relative {
+        position: relative;
+        z-index: 10;
+        min-height: 100%;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem 1rem;
+    }
+
+    #modalLoginUser > div.relative > div {
+        width: 100%;
+        max-width: 440px;
+        border-radius: 28px;
+        padding: 1.75rem 1.5rem;
+        background: rgba(255, 255, 255, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.75);
+        box-shadow: 0 24px 60px -12px rgba(0, 65, 115, 0.25);
+    }
+
+    #loginPageLogoImg {
+        height: 56px;
+        width: auto;
+        max-width: 190px;
+        margin: 0 auto 0.75rem;
+        display: block;
+        object-fit: contain;
+    }
+
+    #formLoginUser {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-top: 0.75rem;
+    }
+
+    #formLoginUser .relative {
+        position: relative;
+    }
+
+    #formLoginUser .relative > span.pointer-events-none {
+        position: absolute;
+        left: 0.875rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #0077C5;
+        pointer-events: none;
+    }
+
+    #formLoginUser select,
+    #formLoginUser input[type="password"],
+    #formLoginUser input[type="text"] {
+        width: 100%;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        padding: 0.75rem 2.25rem 0.75rem 2.5rem;
+        font-size: 0.8rem;
+        background: rgba(255, 255, 255, 0.92);
+        color: #1e293b;
+        font-weight: 600;
+        outline: none;
+    }
+
+    #btnLoginSubmit {
+        width: 100%;
+        background: linear-gradient(90deg, #0063b1, #0077C5, #008be3);
+        color: #ffffff;
+        font-size: 0.85rem;
+        font-weight: 800;
+        padding: 0.75rem 1.25rem;
+        border: none;
+        border-radius: 0.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        cursor: pointer;
+    }
+
+    #btnLoginGuest {
+        width: 100%;
+        background: rgba(255, 255, 255, 0.75);
+        color: #0b3b60;
+        border: 1px solid rgba(255, 255, 255, 0.9);
+        font-size: 0.75rem;
+        font-weight: 800;
+        padding: 0.65rem 1rem;
+        border-radius: 0.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        cursor: pointer;
+    }
+
     /* Pengunci dimensi logo agar proporsional sebelum Tailwind aktif */
     #sidebarAppLogo {
         max-height: 40px !important;
@@ -660,7 +806,7 @@
         .raport-f4-page,
         .print-page-f4 {
             font-family: 'Arial Narrow', Arial, sans-serif !important;
-            font-size: 12pt !important;
+            font-size: var(--raport-body-font-pt, 12pt) !important;
             line-height: 1.35 !important;
             color: #000000 !important;
             width: 100% !important;
@@ -679,7 +825,7 @@
         #raportPaperPreview,
         .raport-f4-sheet {
             font-family: 'Arial Narrow', Arial, sans-serif !important;
-            font-size: 12pt !important;
+            font-size: var(--raport-body-font-pt, 12pt) !important;
             line-height: 1.35 !important;
             color: #000000 !important;
             width: 100% !important;
@@ -777,8 +923,19 @@
             flex-shrink: 0 !important;
         }
 
-        #previewRaportFooter img,
-        .raport-f4-footer img {
+        #previewRaportFooter.raport-footer-empty,
+        .raport-f4-footer.raport-footer-empty,
+        #previewRaportFooter.raport-footer-empty img,
+        .raport-f4-footer.raport-footer-empty img,
+        #previewRaportFooter img:not([src]),
+        #previewRaportFooter img[src=""],
+        .raport-f4-footer img:not([src]),
+        .raport-f4-footer img[src=""] {
+            display: none !important;
+        }
+
+        #previewRaportFooter:not(.raport-footer-empty) img[src]:not([src=""]),
+        .raport-f4-footer:not(.raport-footer-empty) img[src]:not([src=""]) {
             width: 100% !important;
             height: auto !important;
             display: block !important;

@@ -256,8 +256,9 @@
                                 <option value="Wafa 3">Wafa 3</option>
                                 <option value="Wafa 4">Wafa 4</option>
                                 <option value="Wafa 5">Wafa 5</option>
-                                <option value="Tajwid">Tajwid</option>
-                                <option value="Ghorib">Ghorib</option>
+                                <option value="Al-Qur'an">Al-Qur'an</option>
+                                <option value="Al-Qur'an/Tajwid">Al-Qur'an/Tajwid</option>
+                                <option value="Al-Qur'an/Gharib">Al-Qur'an/Gharib</option>
                             </select>
                         </div>
                         <div>
@@ -281,11 +282,11 @@
                         </div>
                     </div>
 
-                    <!-- 4 Nilai Ulangan Wafa (HP: 2x2 lega, Tablet: 2x2 nyaman, Desktop: 4 kolom) -->
+                    <!-- 4-6 Nilai Ulangan Wafa (Jenjang 1-2: 4 Aspek, Jenjang 3-6: +Teori Tajwid & Teori Gharib) -->
                     <div class="space-y-1.5">
-                        <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Nilai 4 Aspek
+                        <span id="lblPerSiswaWafaAspekTitle" class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Nilai 4 Aspek
                             Ulangan Wafa:</span>
-                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-2">
+                        <div id="gridPerSiswaWafaAspek" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-2">
                             <div>
                                 <span
                                     class="block text-[10px] lg:text-[9.5px] text-gray-500 font-semibold mb-0.5 text-center">Fashahah</span>
@@ -313,6 +314,20 @@
                                 <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" id="perSiswaWafaIrama"
                                     oninput="recalcPerSiswaLive()" placeholder="85"
                                     class="w-full border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-white font-bold text-center tabular-nums outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
+                            </div>
+                            <div id="wrapPerSiswaWafaTeoriTajwid" class="hidden">
+                                <span
+                                    class="block text-[10px] lg:text-[9.5px] text-emerald-800 font-semibold mb-0.5 text-center">Teori Tajwid</span>
+                                <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" id="perSiswaWafaTeoriTajwid"
+                                    oninput="recalcPerSiswaLive()" placeholder="Opsional"
+                                    class="w-full border border-emerald-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-emerald-50/30 font-bold text-center tabular-nums outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
+                            </div>
+                            <div id="wrapPerSiswaWafaTeoriGharib" class="hidden">
+                                <span
+                                    class="block text-[10px] lg:text-[9.5px] text-emerald-800 font-semibold mb-0.5 text-center">Teori Gharib</span>
+                                <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" id="perSiswaWafaTeoriGharib"
+                                    oninput="recalcPerSiswaLive()" placeholder="Opsional"
+                                    class="w-full border border-emerald-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-emerald-50/30 font-bold text-center tabular-nums outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
                             </div>
                         </div>
                     </div>
@@ -624,8 +639,9 @@
                                 <option value="Wafa 3">Wafa 3</option>
                                 <option value="Wafa 4">Wafa 4</option>
                                 <option value="Wafa 5">Wafa 5</option>
-                                <option value="Tajwid">Tajwid</option>
-                                <option value="Ghorib">Ghorib</option>
+                                <option value="Al-Qur'an">Al-Qur'an</option>
+                                <option value="Al-Qur'an/Tajwid">Al-Qur'an/Tajwid</option>
+                                <option value="Al-Qur'an/Gharib">Al-Qur'an/Gharib</option>
                             </select>
                         </div>
                         <div>
@@ -651,6 +667,22 @@
                             <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" id="quickRaportWafaUlangan" value="85"
                                 placeholder="85"
                                 class="w-full border border-gray-200 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-bold text-center tabular-nums min-h-[42px] md:min-h-[38px] lg:min-h-0">
+                        </div>
+                    </div>
+
+                    <!-- Opsional: Teori Tajwid & Teori Gharib (Khusus Jenjang 3-6) -->
+                    <div id="wrapQuickRaportWafaTeori" class="hidden grid grid-cols-2 gap-2 text-xs bg-white/80 p-2 rounded-xl border border-emerald-200/80">
+                        <div>
+                            <label class="block text-[10px] font-bold text-emerald-800 uppercase mb-0.5">Teori Tajwid (Opsional)</label>
+                            <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" id="quickRaportWafaTeoriTajwid"
+                                placeholder="Kosongkan jika belum"
+                                class="w-full border border-emerald-200 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-bold text-center tabular-nums min-h-[42px] md:min-h-[38px] lg:min-h-0">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-emerald-800 uppercase mb-0.5">Teori Gharib (Opsional)</label>
+                            <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" id="quickRaportWafaTeoriGharib"
+                                placeholder="Kosongkan jika belum"
+                                class="w-full border border-emerald-200 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-bold text-center tabular-nums min-h-[42px] md:min-h-[38px] lg:min-h-0">
                         </div>
                     </div>
 
@@ -917,6 +949,8 @@
                                 <th class="p-2.5 w-14 text-center">Tajwid</th>
                                 <th class="p-2.5 w-14 text-center">Kelancaran</th>
                                 <th class="p-2.5 w-14 text-center">Irama</th>
+                                <th class="th-wafa-teori hidden p-2.5 w-16 text-center">T. Tajwid</th>
+                                <th class="th-wafa-teori hidden p-2.5 w-16 text-center">T. Gharib</th>
                                 <th class="p-2.5 w-16 text-center bg-robbaniBlue font-black text-white">Rapor Wafa</th>
                                 <th class="p-2.5">Capaian Kompetensi (Baik &amp; Bimbingan)</th>
                                 <th class="p-2.5 w-28 text-center">Catatan Guru</th>
@@ -1067,7 +1101,7 @@
                     <i class="fa-solid fa-book-open"></i>
                     <span>Tabel Monitoring Status Kelengkapan Nilai Wafa Siswa</span>
                 </span>
-                <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-md">Wafa 1 s.d. Ghorib</span>
+                <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-md">Wafa 1 s.d. Al-Qur'an/Gharib</span>
             </div>
 
             <div class="overflow-x-auto">
@@ -1082,6 +1116,8 @@
                             <th class="p-2.5 w-14 text-center">Tajwid</th>
                             <th class="p-2.5 w-14 text-center">Kelancaran</th>
                             <th class="p-2.5 w-14 text-center">Irama</th>
+                            <th class="th-rekap-wafa-teori hidden p-2.5 w-16 text-center">T. Tajwid</th>
+                            <th class="th-rekap-wafa-teori hidden p-2.5 w-16 text-center">T. Gharib</th>
                             <th class="p-2.5 w-16 text-center bg-robbaniBlue font-black text-white">Rapor</th>
                             <th class="p-2.5 w-24 text-center">Status</th>
                             <th class="p-2.5 w-20 text-center">Aksi</th>
@@ -1299,6 +1335,14 @@
                     <input type="number" id="layoutInputKopGap" min="0" max="40" step="1" oninput="onRaportLayoutInputChange()"
                         class="w-12 text-center font-mono font-bold text-indigo-950 outline-none bg-transparent">
                 </div>
+
+                <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-indigo-200/80">
+                    <span class="font-bold text-gray-600">Font Isi (pt):</span>
+                    <button type="button" onclick="nudgeRaportLayout('bodyFont', -0.5)" class="w-5 h-5 rounded bg-gray-100 hover:bg-gray-200 font-bold cursor-pointer">-</button>
+                    <input type="number" id="layoutInputBodyFontPt" min="8.5" max="14" step="0.5" value="12" oninput="onRaportLayoutInputChange()"
+                        class="w-12 text-center font-mono font-bold text-indigo-950 outline-none bg-transparent">
+                    <button type="button" onclick="nudgeRaportLayout('bodyFont', 0.5)" class="w-5 h-5 rounded bg-gray-100 hover:bg-gray-200 font-bold cursor-pointer">+</button>
+                </div>
             </div>
             <p class="text-[10px] text-indigo-800/85 font-medium">
                 Tips: Klik &amp; tarik elemen langsung di kertas untuk menggeser, tarik kotak biru sudut kanan-bawah untuk memperbesar/memperkecil, atau gunakan tombol panah keyboard (tahan Shift untuk geser lebih cepat).
@@ -1312,7 +1356,7 @@
         <div id="raportSinglePreviewWrapper" class="flex justify-center p-0 sm:p-2 print:block print:p-0 print:m-0">
             <div id="raportPaperPreview"
                 class="raport-f4-sheet relative bg-white text-black shadow-lg border border-gray-300 w-full max-w-[215mm] sm:min-h-[330mm] p-0 flex flex-col justify-between overflow-hidden print:shadow-none print:border-none print:p-0 print:m-0 print:w-full print:max-w-none"
-                style="box-sizing: border-box; font-family: 'Arial Narrow', Arial, sans-serif; font-size: 12pt; line-height: 1.35;">
+                style="box-sizing: border-box; font-family: 'Arial Narrow', Arial, sans-serif; font-size: var(--raport-body-font-pt, 12pt); line-height: 1.35;">
 
                 <!-- LAYER WATERMARK TENGAH RAPOR (BEBAS GESER & RESIZE KHUSUS ADMIN) -->
                 <div class="raport-wm-canvas" aria-hidden="true">
@@ -1363,7 +1407,7 @@
                 </div>
 
                 <!-- 2. METADATA IDENTITAS SISWA & SEKOLAH (GRID 2 KOLOM SEJAJAR) -->
-                <table class="w-full border-collapse mb-3.5" style="font-family: 'Arial Narrow', Arial, sans-serif; font-size: 12pt; color: #000;">
+                <table class="w-full border-collapse mb-3.5" style="font-family: 'Arial Narrow', Arial, sans-serif; font-size: inherit; color: #000;">
                     <tr>
                         <td class="py-0.5 align-top" style="width: 150px; white-space: nowrap;">Nama Peserta Didik</td>
                         <td class="py-0.5 align-top" style="width: 12px; white-space: nowrap;">:</td>
@@ -1405,30 +1449,30 @@
                 </table>
 
                 <!-- 3. TABEL 1: AL-QUR'AN & TAHFIDZ (BORDER HITAM SOLID) -->
-                <table class="w-full border-collapse border border-black mb-3" style="font-family: 'Arial Narrow', Arial, sans-serif; font-size: 12pt; color: #000;">
+                <table class="w-full border-collapse border border-black mb-3" style="font-family: 'Arial Narrow', Arial, sans-serif; font-size: inherit; color: #000;">
                     <thead>
                         <tr class="border-b border-black">
-                            <th class="border-r border-black p-1.5 w-10 text-center font-bold" style="font-size: 12pt;">NO.</th>
-                            <th class="border-r border-black p-1.5 text-left font-bold w-64" style="font-size: 12pt;">AL-QUR'AN &amp; TAHFIDZ</th>
-                            <th class="border-r border-black p-1.5 w-16 text-center font-bold" style="font-size: 12pt;">NILAI</th>
-                            <th class="p-1.5 text-center font-bold" style="font-size: 12pt;">CAPAIAN KOMPETENSI</th>
+                            <th class="border-r border-black p-1.5 w-10 text-center font-bold" style="font-size: inherit;">NO.</th>
+                            <th class="border-r border-black p-1.5 text-left font-bold w-64" style="font-size: inherit;">AL-QUR'AN &amp; TAHFIDZ</th>
+                            <th class="border-r border-black p-1.5 w-16 text-center font-bold" style="font-size: inherit;">NILAI</th>
+                            <th class="p-1.5 text-center font-bold" style="font-size: inherit;">CAPAIAN KOMPETENSI</th>
                         </tr>
                     </thead>
                     <tbody>
                         <!-- BARIS 1: AL QURAN / WAFA -->
                         <tr class="border-b border-black">
-                            <td class="border-r border-black p-2 text-center align-top font-bold" style="font-size: 12pt;">1</td>
-                            <td class="border-r border-black p-2 align-top" style="font-size: 12pt;">
+                            <td class="border-r border-black p-2 text-center align-top font-bold" style="font-size: inherit;">1</td>
+                            <td class="border-r border-black p-2 align-top" style="font-size: inherit;">
                                 <span class="font-bold block">Al Quran / Wafa :</span>
                                 <span id="previewWafaJilid" class="block">Wafa 2</span>
                                 <span class="font-bold block mt-1">Capaian halaman:</span>
                                 <span id="previewWafaHalaman" class="block">44</span>
                             </td>
-                            <td class="border-r border-black p-2 text-center align-middle font-bold" style="font-size: 12pt;"
+                            <td class="border-r border-black p-2 text-center align-middle font-bold" style="font-size: inherit;"
                                 id="previewNilaiWafa">
                                 -
                             </td>
-                            <td class="p-0 align-top" style="font-size: 12pt;">
+                            <td class="p-0 align-top" style="font-size: inherit;">
                                 <div class="p-2 border-b border-black leading-relaxed" id="previewWafaDeskripsiBaik">
                                     Ananda menunjukkan penguasaan yang baik dalam Fashahah
                                 </div>
@@ -1440,18 +1484,18 @@
 
                         <!-- BARIS 2: TAHFIDZ -->
                         <tr>
-                            <td class="border-r border-black p-2 text-center align-top font-bold" style="font-size: 12pt;">2</td>
-                            <td class="border-r border-black p-2 align-top" style="font-size: 12pt;">
+                            <td class="border-r border-black p-2 text-center align-top font-bold" style="font-size: inherit;">2</td>
+                            <td class="border-r border-black p-2 align-top" style="font-size: inherit;">
                                 <span class="font-bold block">Tahfidz</span>
                                 <span id="previewTahfidzTarget" class="block">Q.S. Al-Zalzalah s.d. Q.S. Al-Balad</span>
                                 <span class="font-bold block mt-1">Capaian Hafalan</span>
                                 <span id="previewTahfidzCapaian" class="block">Q.S. Al-Balad: Selesai</span>
                             </td>
-                            <td class="border-r border-black p-2 text-center align-middle font-bold" style="font-size: 12pt;"
+                            <td class="border-r border-black p-2 text-center align-middle font-bold" style="font-size: inherit;"
                                 id="previewNilaiTahfidz">
                                 -
                             </td>
-                            <td class="p-0 align-top" style="font-size: 12pt;">
+                            <td class="p-0 align-top" style="font-size: inherit;">
                                 <div class="p-2 border-b border-black leading-relaxed" id="previewTahfidzDeskripsiBaik">
                                     Ananda menunjukkan penguasaan yang baik dalam hafalan Q.S. Al-Zalzalah - Q.S. At-Tin
                                 </div>
@@ -1464,11 +1508,11 @@
                 </table>
 
                 <!-- 4. TABEL 2: CATATAN GURU DAN ORANG TUA / WALI -->
-                <div class="font-bold mb-1" style="font-family: 'Arial Narrow', Arial, sans-serif; font-size: 12pt; color: #000;">CATATAN GURU DAN ORANG TUA / WALI</div>
-                <table class="w-full border-collapse border border-black mb-4" style="font-family: 'Arial Narrow', Arial, sans-serif; font-size: 12pt; color: #000;">
+                <div class="font-bold mb-1" style="font-family: 'Arial Narrow', Arial, sans-serif; font-size: inherit; color: #000;">CATATAN GURU DAN ORANG TUA / WALI</div>
+                <table class="w-full border-collapse border border-black mb-4" style="font-family: 'Arial Narrow', Arial, sans-serif; font-size: inherit; color: #000;">
                     <tr class="border-b border-black">
-                        <td class="border-r border-black p-2 w-10 text-center align-top font-bold" style="font-size: 12pt;">1</td>
-                        <td class="p-2 align-top" style="font-size: 12pt;">
+                        <td class="border-r border-black p-2 w-10 text-center align-top font-bold" style="font-size: inherit;">1</td>
+                        <td class="p-2 align-top" style="font-size: inherit;">
                             <span class="font-bold block">Catatan Guru Pengajar Al Quran</span>
                             <p id="previewCatatanGuru" class="text-justify mt-1 leading-relaxed">
                                 Ananda sudah mandiri dalam membaca Wafa dan menghafal surah...
@@ -1476,8 +1520,8 @@
                         </td>
                     </tr>
                     <tr>
-                        <td class="border-r border-black p-2 w-10 text-center align-top font-bold" style="font-size: 12pt;">2</td>
-                        <td class="p-2 align-top" style="height: 84px; min-height: 84px; font-size: 12pt;">
+                        <td class="border-r border-black p-2 w-10 text-center align-top font-bold" style="font-size: inherit;">2</td>
+                        <td class="p-2 align-top" style="height: 84px; min-height: 84px; font-size: inherit;">
                             <span class="font-bold block">Catatan Orang Tua / Wali Murid *Harap mengisi setelah menerima
                                 raport</span>
                             <!-- Kotak bergaris resmi untuk diisi manual tanda tangan oleh orang tua -->
@@ -1486,9 +1530,9 @@
                 </table>
 
                 <!-- 5. TITIMANGSA & 3 TANDA TANGAN PEJABAT RESMI -->
-                <div class="w-full page-break-inside-avoid" style="font-family: 'Arial Narrow', Arial, sans-serif; font-size: 12pt; color: #000;">
+                <div class="w-full page-break-inside-avoid" style="font-family: 'Arial Narrow', Arial, sans-serif; font-size: inherit; color: #000;">
                     <!-- Titimangsa Tanggal Cetak (Tabel Rata Kanan di Atas Tanda Tangan Pengajar) -->
-                    <table style="margin-left: auto; margin-right: 15px; border-collapse: collapse; margin-bottom: 8px; font-size: 12pt; font-family: 'Arial Narrow', Arial, sans-serif;">
+                    <table style="margin-left: auto; margin-right: 15px; border-collapse: collapse; margin-bottom: 8px; font-size: inherit; font-family: 'Arial Narrow', Arial, sans-serif;">
                         <tr>
                             <td style="border: none; padding: 1px 4px 1px 0; text-align: left; width: 85px;">Diberikan di</td>
                             <td style="border: none; padding: 1px 4px; text-align: center; width: 10px;">:</td>
@@ -1502,7 +1546,7 @@
                     </table>
 
                     <!-- 3 Blok Tanda Tangan Resmi -->
-                    <table class="w-full border-collapse text-center" style="font-size: 12pt; font-family: 'Arial Narrow', Arial, sans-serif;">
+                    <table class="w-full border-collapse text-center" style="font-size: inherit; font-family: 'Arial Narrow', Arial, sans-serif;">
                         <tr>
                             <td class="w-1/3 align-top p-1" style="border: none;">
                                 <span id="previewJabatanKepsek">Kepala SDIT Robbani</span>
@@ -1525,11 +1569,11 @@
                 </div><!-- /#raportPaperInner -->
 
                 <!-- 6. FOOTER RESMI RAPOR (FULL SISI BAWAH, KIRI & KANAN) -->
-                <div id="previewRaportFooter" class="raport-footer raport-f4-footer relative z-[1] w-full mt-auto p-0 m-0" style="width: 100%; margin: 0; padding: 0; page-break-inside: avoid; flex-shrink: 0;">
+                <div id="previewRaportFooter" class="raport-footer raport-f4-footer raport-footer-empty relative z-[1] w-full mt-auto p-0 m-0" style="display: none; width: 100%; margin: 0; padding: 0; page-break-inside: avoid; flex-shrink: 0;">
                     <img id="raportFooterImg" class="raport-f4-footer-img" src=""
                         referrerpolicy="no-referrer"
                         style="width: 100%; height: auto; display: none; margin: 0;"
-                        alt="Footer Rapor">
+                        alt="">
                 </div>
 
             </div>

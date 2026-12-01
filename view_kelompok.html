@@ -53,7 +53,7 @@
                 </div>
             </div>
 
-            <!-- 3. Filter Capaian Wafa (Jilid Baku 1-5, Tajwid, Ghorib) -->
+            <!-- 3. Filter Capaian Wafa (Wafa 1-5, Al-Qur'an, Al-Qur'an/Tajwid, Al-Qur'an/Gharib) -->
             <div class="flex items-center gap-1.5">
                 <select id="kelompokFilterWafa" onchange="applyKelompokClientFilters()"
                     class="border border-indigo-200 rounded-xl px-3 py-1.5 text-xs focus:ring-2 focus:ring-indigo-500 outline-none bg-indigo-50/50 font-semibold text-indigo-900 cursor-pointer">
@@ -63,8 +63,9 @@
                     <option value="Wafa 3">Wafa 3</option>
                     <option value="Wafa 4">Wafa 4</option>
                     <option value="Wafa 5">Wafa 5</option>
-                    <option value="Tajwid">Tajwid</option>
-                    <option value="Ghorib">Ghorib</option>
+                    <option value="Al-Qur'an">Al-Qur'an</option>
+                    <option value="Al-Qur'an/Tajwid">Al-Qur'an/Tajwid</option>
+                    <option value="Al-Qur'an/Gharib">Al-Qur'an/Gharib</option>
                 </select>
             </div>
 
@@ -295,7 +296,7 @@
                     <input type="radio" name="autoGroupCriterion" value="wafa" checked class="mt-0.5 text-teal-600 focus:ring-teal-500">
                     <div>
                         <span class="font-bold text-slate-900 block text-xs">Kedekatan Jilid Wafa</span>
-                        <span class="text-[11px] text-slate-500 leading-tight block mt-0.5">Urutkan dari Wafa 1 &rarr; 5 &rarr; Tajwid &rarr; Ghorib beserta halamannya.</span>
+                        <span class="text-[11px] text-slate-500 leading-tight block mt-0.5">Urutkan dari Wafa 1 &rarr; 5 &rarr; Al-Qur'an &rarr; Al-Qur'an/Tajwid &rarr; Al-Qur'an/Gharib beserta halamannya.</span>
                     </div>
                 </label>
                 <label class="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-white hover:border-teal-400 cursor-pointer transition has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50/50 has-[:checked]:ring-1 has-[:checked]:ring-teal-500">
@@ -422,7 +423,7 @@
             'Ad-Duha', 'Asy-Syarh', 'At-Tin', 'Al-\'Alaq', 'Al-Qadr',
             'Al-Bayyinah', 'Az-Zalzalah', 'Al-\'Adiyat', 'Al-Qari\'ah',
             'At-Takatsur', 'Al-\'Asr', 'Al-Humazah', 'Al-Fil', 'Quraisy',
-            'Al-Ma\'un', 'Al-Kautsar', 'Al-Kafirun', 'An-Nasr', 'Al-Masad',
+            'Al-Ma\'un', 'Al-Kautsar', 'Al-Kafirun', 'An-Nasr', 'Al-Lahab',
             'Al-Ikhlas', 'Al-Falaq', 'An-Nas', 'Al-Fatihah'
         ],
         'Juz 29': [
@@ -808,10 +809,18 @@
                 }
             }
 
-            // Filter Wafa Jilid
+            // Filter Wafa Jilid (Normalisasi Kanonikal 8 Level Wafa)
             if (wafaVal && wafaVal !== 'semua') {
-                var sW = String(s.wafaJilid || '').toLowerCase();
-                if (sW.indexOf(wafaVal) === -1 && wafaVal.indexOf(sW) === -1) {
+                var normWafaKel = function (raw) {
+                    var str = String(raw || '').toLowerCase().trim();
+                    var dm = str.match(/[1-5]/);
+                    if (dm) return 'wafa ' + dm[0];
+                    if (str.indexOf('tajwid') !== -1) return "al-qur'an/tajwid";
+                    if (str.indexOf('ghorib') !== -1 || str.indexOf('gharib') !== -1) return "al-qur'an/gharib";
+                    if (str.indexOf('qur') !== -1) return "al-qur'an";
+                    return str;
+                };
+                if (normWafaKel(s.wafaJilid) !== normWafaKel(wafaVal)) {
                     return false;
                 }
             }
@@ -1201,17 +1210,18 @@
             '<span class="bg-teal-200/90 text-teal-900 px-2.5 py-0.5 rounded-lg text-[11px] font-black">Estimasi Rata-rata: ' + estRange + '</span>';
     }
 
-    // Perhitungan Skor Baku Wafa (Wafa 1 -> 5 -> Tajwid -> Ghorib)
+    // Perhitungan Skor Baku Wafa (Wafa 1 -> 5 -> Al-Qur'an -> Al-Qur'an/Tajwid -> Al-Qur'an/Gharib)
     function calcWafaScore(jilidStr, halStr) {
         var j = String(jilidStr || '').toLowerCase();
         var rank = 1;
-        if (j.indexOf('wafa 1') !== -1 || j === '1' || j === 'wafa1') rank = 1;
-        else if (j.indexOf('wafa 2') !== -1 || j === '2' || j === 'wafa2') rank = 2;
-        else if (j.indexOf('wafa 3') !== -1 || j === '3' || j === 'wafa3') rank = 3;
-        else if (j.indexOf('wafa 4') !== -1 || j === '4' || j === 'wafa4') rank = 4;
-        else if (j.indexOf('wafa 5') !== -1 || j === '5' || j === 'wafa5') rank = 5;
-        else if (j.indexOf('tajwid') !== -1) rank = 6;
-        else if (j.indexOf('ghorib') !== -1) rank = 7;
+        if (j.indexOf('1') !== -1) rank = 1;
+        else if (j.indexOf('2') !== -1) rank = 2;
+        else if (j.indexOf('3') !== -1) rank = 3;
+        else if (j.indexOf('4') !== -1) rank = 4;
+        else if (j.indexOf('5') !== -1) rank = 5;
+        else if (j.indexOf('tajwid') !== -1) rank = 7;
+        else if (j.indexOf('ghorib') !== -1 || j.indexOf('gharib') !== -1) rank = 8;
+        else if (j.indexOf('qur') !== -1) rank = 6;
         var hal = parseInt(halStr, 10) || 1;
         return (rank * 1000) + Math.min(999, hal);
     }

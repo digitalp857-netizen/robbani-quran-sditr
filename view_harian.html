@@ -111,10 +111,10 @@
                 </div>
                 <span
                     class="bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold px-2 py-0.5 rounded-lg shrink-0">
-                    Wafa 1 &rarr; Tajwid
+                    Wafa 1 &rarr; Al-Qur'an/Gharib
                 </span>
             </div>
-            <p class="text-[11px] text-gray-400 mt-1 mb-2">Urutan capaian tertinggi (Tajwid) hingga terendah (Wafa 1)
+            <p class="text-[11px] text-gray-400 mt-1 mb-2">Urutan capaian tertinggi (Al-Qur'an/Gharib) hingga terendah (Wafa 1)
                 beserta posisi bacaan standby:</p>
             <div id="wrapperChartWafaDaily"
                 class="relative w-full min-h-[260px] max-h-[460px] overflow-y-auto custom-scrollbar">
@@ -355,10 +355,21 @@
                     </div>
 
                     <div id="multiSelectMurajaahMenu"
-                        class="hidden absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-gray-200 rounded-xl shadow-xl p-3 space-y-2 max-h-60 overflow-y-auto">
-                        <input type="text" id="searchMurajaahInput" placeholder="Cari nama surah Juz 30..."
-                            oninput="filterMultiSelectSurah(this.value)"
-                            class="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs bg-gray-50 outline-none">
+                        class="hidden absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-gray-200 rounded-xl shadow-xl p-3 space-y-2 max-h-64 overflow-y-auto">
+                        <div class="flex flex-col sm:flex-row gap-1.5">
+                            <select id="murajaahJuzFilter" onchange="initSurahSelectionMenu()"
+                                class="border border-gray-200 rounded-lg px-2 py-1.5 text-xs bg-blue-50/70 font-bold text-robbaniBlue outline-none cursor-pointer sm:w-32 shrink-0">
+                                <option value="Juz 30" selected>Juz 30</option>
+                                <option value="Juz 29">Juz 29</option>
+                                <option value="Juz 28">Juz 28</option>
+                                <option value="Juz 27">Juz 27</option>
+                                <option value="Juz 26">Juz 26</option>
+                                <option value="Semua">Semua Juz</option>
+                            </select>
+                            <input type="text" id="searchMurajaahInput" placeholder="Cari nama surah Juz 30–26..."
+                                oninput="filterMultiSelectSurah(this.value)"
+                                class="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs bg-gray-50 outline-none">
+                        </div>
                         <div id="multiSelectOptionsList"
                             class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-40 overflow-y-auto"></div>
                         <div
@@ -387,8 +398,9 @@
                                 <option value="Wafa 3">Wafa 3</option>
                                 <option value="Wafa 4">Wafa 4</option>
                                 <option value="Wafa 5">Wafa 5</option>
-                                <option value="Tajwid">Tajwid</option>
-                                <option value="Ghorib">Ghorib</option>
+                                <option value="Al-Qur'an">Al-Qur'an</option>
+                                <option value="Al-Qur'an/Tajwid">Al-Qur'an/Tajwid</option>
+                                <option value="Al-Qur'an/Gharib">Al-Qur'an/Gharib</option>
                             </select>
                         </div>
                         <div>
@@ -406,10 +418,14 @@
                     <div class="grid grid-cols-3 gap-2">
                         <div>
                             <label class="text-[10px] text-gray-500 font-semibold block mb-0.5">Juz</label>
-                            <select id="jurnalTahfidzJuz"
+                            <select id="jurnalTahfidzJuz" onchange="onJurnalTahfidzJuzChange()"
                                 class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-medium"
                                 required>
                                 <option value="Juz 30" selected>Juz 30</option>
+                                <option value="Juz 29">Juz 29</option>
+                                <option value="Juz 28">Juz 28</option>
+                                <option value="Juz 27">Juz 27</option>
+                                <option value="Juz 26">Juz 26</option>
                             </select>
                         </div>
                         <div>
@@ -637,8 +653,9 @@
                             <option value="Wafa 3">Wafa 3</option>
                             <option value="Wafa 4">Wafa 4</option>
                             <option value="Wafa 5">Wafa 5</option>
-                            <option value="Tajwid">Tajwid</option>
-                            <option value="Ghorib">Ghorib</option>
+                            <option value="Al-Qur'an">Al-Qur'an</option>
+                            <option value="Al-Qur'an/Tajwid">Al-Qur'an/Tajwid</option>
+                            <option value="Al-Qur'an/Gharib">Al-Qur'an/Gharib</option>
                             <option value="">-- Tanpa Wafa --</option>
                         </select>
                     </div>
@@ -682,7 +699,7 @@
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     <div>
                         <label class="text-[10px] text-gray-500 font-semibold block mb-0.5">Juz</label>
-                        <select id="capaianTahfidzJuz"
+                        <select id="capaianTahfidzJuz" onchange="onCapaianTahfidzJuzChange()"
                             class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-medium">
                             <option value="Juz 30" selected>Juz 30</option>
                             <option value="Juz 29">Juz 29</option>

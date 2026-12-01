@@ -274,7 +274,7 @@ function getDailyDashboardData(idGuru, idKelas, authToken) {
     }
 
     var daftarSurah = [
-      'Al-Fatihah', 'An-Nas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Masad', 'An-Nasr',
+      'Al-Fatihah', 'An-Nas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Lahab', 'An-Nasr',
       'Al-Kafirun', 'Al-Kautsar', 'Al-Ma\'un', 'Quraisy', 'Al-Fil', 'Al-Humazah',
       'Al-\'Asr', 'At-Takatsur', 'Al-Qari\'ah', 'Al-\'Adiyat', 'Az-Zalzalah',
       'Al-Bayyinah', 'Al-Qadr', 'Al-\'Alaq', 'At-Tin', 'Asy-Syarh', 'Ad-Duha',
@@ -433,8 +433,9 @@ function getDailyDashboardData(idGuru, idKelas, authToken) {
       'wafa 3': 3000, 'jilid 3': 3000,
       'wafa 4': 4000, 'jilid 4': 4000,
       'wafa 5': 5000, 'jilid 5': 5000,
-      'tajwid': 6000,
-      'ghorib': 7000
+      "al-qur'an": 6000, 'alquran': 6000, 'al-quran': 6000,
+      "al-qur'an/tajwid": 7000, 'tajwid': 7000,
+      "al-qur'an/gharib": 8000, "al-qur'an/ghorib": 8000, 'gharib': 8000, 'ghorib': 8000
     };
 
     var wafaRanking = [];

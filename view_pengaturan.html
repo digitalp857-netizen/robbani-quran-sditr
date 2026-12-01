@@ -903,12 +903,12 @@
                         </div>
                     </div>
 
-                    <!-- 2A. Tampilan Footer Khusus Rapor F4 -->
+                    <!-- 2A. Tampilan Footer, Watermark & Ukuran Font Rapor F4 -->
                     <div class="bg-emerald-50/50 border border-emerald-200/80 rounded-2xl p-4 sm:p-5 space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200 pb-2">
                             <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-950">
                                 <i class="fa-solid fa-image text-emerald-600"></i>
-                                <span>Tampilan Footer Khusus Rapor F4</span>
+                                <span>Tampilan Footer, Watermark &amp; Ukuran Font Rapor F4</span>
                             </div>
                             <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                                 Khusus Lembar Rapor Saja
@@ -926,20 +926,86 @@
                                     <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Link otomatis dikonversi
                                 </span>
                             </div>
-                            <input type="url" id="settingRaportFooterUrl"
-                                placeholder="https://... (Tempel link Google Drive / URL banner footer rapor sekolah)"
-                                oninput="handleRaportFooterUrlInput(this)"
-                                onchange="handleRaportFooterUrlInput(this)"
-                                onpaste="var elRf=this; setTimeout(function(){ handleRaportFooterUrlInput(elRf); }, 20);"
-                                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-medium text-gray-800">
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input type="url" id="settingRaportFooterUrl"
+                                    placeholder="https://... (Tempel link Google Drive / URL banner footer rapor sekolah)"
+                                    oninput="handleRaportFooterUrlInput(this)"
+                                    onchange="handleRaportFooterUrlInput(this)"
+                                    onpaste="var elRf=this; setTimeout(function(){ handleRaportFooterUrlInput(elRf); }, 20);"
+                                    class="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-medium text-gray-800">
+                                <button type="button" onclick="clearRaportFooterSetting()"
+                                    class="shrink-0 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs px-3 py-2 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-trash-can"></i> Hapus Footer
+                                </button>
+                            </div>
 
                             <div class="border border-slate-200 rounded-xl bg-slate-50/70 overflow-hidden min-h-[48px] flex items-center justify-center">
-                                <img id="previewRaportFooterImg" src="" alt="Preview Footer Rapor"
+                                <img id="previewRaportFooterImg" src="" alt=""
                                     referrerpolicy="no-referrer"
                                     style="display:none; width:100%; height:auto;"
                                     onerror="this.style.display='none';">
                                 <p id="previewRaportFooterEmpty" class="text-[10px] text-slate-500 px-3 py-2.5 text-center">
                                     Footer kosong (tidak memakai banner sekolah lama). Tempel URL gambar jika ingin menampilkan banner footer di posisi persis sisi bawah kertas F4.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Pengaturan Gambar Watermark Tengah Rapor F4 -->
+                        <div class="bg-white/90 border border-emerald-200/80 rounded-xl p-3.5 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <label for="settingRaportWatermarkUrl" class="block text-[11px] font-extrabold text-slate-800">
+                                    URL Gambar Watermark Tengah Rapor F4 (Opsional)
+                                </label>
+                                <span id="raportWatermarkConvertStatus"
+                                    class="hidden text-[10px] font-bold text-emerald-700 bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-full">
+                                    <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Link otomatis dikonversi
+                                </span>
+                            </div>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input type="url" id="settingRaportWatermarkUrl"
+                                    placeholder="https://... (Kosongkan untuk menghapus watermark rapor, atau tempel URL Google Drive / gambar)"
+                                    oninput="handleRaportWatermarkUrlInput(this)"
+                                    onchange="handleRaportWatermarkUrlInput(this)"
+                                    onpaste="var elRw=this; setTimeout(function(){ handleRaportWatermarkUrlInput(elRw); }, 20);"
+                                    class="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-medium text-gray-800">
+                                <div class="flex gap-1.5 shrink-0">
+                                    <button type="button" onclick="clearRaportWatermarkSetting()"
+                                        class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs px-3 py-2 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5">
+                                        <i class="fa-solid fa-trash-can"></i> Hapus Watermark
+                                    </button>
+                                    <button type="button" onclick="restoreDefaultRaportWatermarkSetting()"
+                                        class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs px-3 py-2 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5">
+                                        <i class="fa-solid fa-rotate-left"></i> Pakai Default
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="border border-slate-200 rounded-xl bg-slate-50/70 overflow-hidden min-h-[56px] flex items-center justify-center p-2">
+                                <img id="previewRaportWatermarkImg" src="" alt=""
+                                    referrerpolicy="no-referrer"
+                                    style="display:none; max-height:96px; width:auto; opacity:0.35;"
+                                    onerror="this.style.display='none';">
+                                <p id="previewRaportWatermarkEmpty" class="text-[10px] text-slate-500 px-3 py-2.5 text-center">
+                                    Watermark dinonaktifkan (tidak ditampilkan pada pratinjau, cetak browser, maupun PDF F4).
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Pengaturan Ukuran Font Isi Rapor Cetak -->
+                        <div class="bg-white/90 border border-emerald-200/80 rounded-xl p-3.5 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <label for="settingRaportBodyFontPt" class="block text-[11px] font-extrabold text-slate-800">
+                                    Ukuran Font Isi Rapor Cetak (pt)
+                                </label>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                                    Standar: 12 pt (Rentang 8.5 – 14 pt)
+                                </span>
+                            </div>
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                                <input type="number" id="settingRaportBodyFontPt" min="8.5" max="14" step="0.5" value="12"
+                                    class="w-full sm:w-32 border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-bold text-gray-800 text-center tabular-nums">
+                                <p class="text-[10.5px] text-slate-600 leading-relaxed">
+                                    Berlaku serempak untuk Pratinjau, Print Browser, dan Unduh PDF F4. Nilai lebih kecil (mis. 10.5–11 pt) membantu agar isi catatan panjang tetap muat 1 lembar F4. Dapat juga diatur langsung lewat Editor Tata Letak di Tab Cetak Rapor.
                                 </p>
                             </div>
                         </div>
