@@ -488,8 +488,8 @@ function getInitialData() {
         tanggalRaport: '26 Juni 2026',
         tahunPelajaran: '2025/2026',
         semester: 'Genap',
-        namaKepalaSekolah: 'Rahma Yanti, S.Pd.I., Gr',
-        namaWakaAlquran: 'Muhammad Azmal Mushaffa, S.Pd., M.M.',
+        namaKepalaSekolah: '',
+        namaWakaAlquran: '',
         alamatSekolah: 'Jl. Bumi Berkat 5, RT. 10 Sungai Ulin',
         hasGeminiApiKey: false
       };
@@ -570,13 +570,13 @@ function getInitialData() {
  */
 function getAppSettings() {
   var defaults = {
-    namaKepalaSekolah: 'Muhammad Azmal Mushaffa, S.Pd., M.M.',
+    namaKepalaSekolah: '',
     nipKepalaSekolah: '',
-    namaWakaAlquran1: 'Harist Setiyadi, S.Th.I.',
+    namaWakaAlquran1: '',
     nipWakaAlquran1: '',
-    namaWakaAlquran2: 'Harist Setiyadi, S.Th.I.',
+    namaWakaAlquran2: '',
     nipWakaAlquran2: '',
-    namaWakaAlquran: 'Harist Setiyadi, S.Th.I.',
+    namaWakaAlquran: '',
     nipWakaAlquran: ''
   };
 
@@ -1835,6 +1835,55 @@ function normalizeSurahKeyBackend(str) {
   if (s === 'asysaff') return 'ashshaff';
   if (s === 'attalaq') return 'aththalaq';
   return s;
+}
+
+var MASTER_WAFA_TAJWID_MATERI = [
+  'BAB 1. Ghunnah',
+  'BAB 2. Hukum Nun Sukun atau Tanwin',
+  'BAB 3. Mim Sukun',
+  'BAB 4. Idghom',
+  'BAB 5. Idzhar Wajib',
+  "BAB 6. Alif Lam (Al Ta'rif)",
+  'BAB 7. Lafdzul Jalalah',
+  "BAB 8. Hukum Ro'",
+  'BAB 9. Qolqolah',
+  'BAB 10. Hukum Bacaan Panjang (Mad)'
+];
+
+var MASTER_WAFA_GHARIB_MATERI = [
+  'Isymam',
+  'Imalah',
+  'Tashil',
+  'Naql',
+  'Nun Wiqoyah',
+  'Shifrul Mustathil',
+  'Shifrul Mustadir',
+  'Saktah',
+  'Badal/Ibdal',
+  'Baroah'
+];
+
+function getWafaMateriIndexBackend(jilid, rawVal) {
+  var val = String(rawVal || '').trim();
+  if (!val) return 0;
+  var isGharib = /gh[ao]rib/i.test(String(jilid || ''));
+  var list = isGharib ? MASTER_WAFA_GHARIB_MATERI : MASTER_WAFA_TAJWID_MATERI;
+  var lowVal = val.toLowerCase();
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].toLowerCase() === lowVal) return i + 1;
+  }
+  for (var j = 0; j < list.length; j++) {
+    var cleanItem = list[j].toLowerCase().replace(/^bab\s*\d+\.?\s*/i, '').trim();
+    if (cleanItem && (lowVal === cleanItem || lowVal.indexOf(cleanItem) !== -1)) return j + 1;
+  }
+  if (!isGharib) {
+    var mBab = val.match(/bab\s*(\d+)/i);
+    if (mBab) {
+      var n = parseInt(mBab[1], 10);
+      if (!isNaN(n) && n >= 1 && n <= 10) return n;
+    }
+  }
+  return 0;
 }
 
 function getWafaInputModeBackend(jilid) {

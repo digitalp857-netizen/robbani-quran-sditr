@@ -75,9 +75,11 @@ function getKelompokBelajarData(idGuru, idKelas, authToken) {
         var lTJuz = String(logData[l][11] || '').trim();
         var lTSurah = String(logData[l][12] || '').trim();
         var lTAyat = String(logData[l][13] || '').trim();
+        var effWJilid = lWJilid || 'Wafa 1';
+        var isHalModeObj = (typeof getWafaInputModeBackend === 'function') ? (getWafaInputModeBackend(effWJilid) === 'halaman') : true;
         var cObj = {
-          wafaJilid: lWJilid || 'Wafa 1',
-          wafaHalaman: lWHal || '1',
+          wafaJilid: effWJilid,
+          wafaHalaman: lWHal || (isHalModeObj ? '1' : ''),
           tahfidzJuz: lTJuz || 'Juz 30',
           tahfidzSurah: lTSurah || 'An-Nas',
           tahfidzAyat: lTAyat || '1'

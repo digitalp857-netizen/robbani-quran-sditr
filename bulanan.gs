@@ -1168,7 +1168,9 @@ function getStudentMonthlyRecap(bulan, guru, kelas, semester) {
           var tAyat = String(row[13] || '').trim();
           var tStat = String(row[14] || '').trim();
 
-          var wCapaian = (wJilid || wHal) ? (wJilid + (wHal ? ' Hal ' + wHal : '')) : '-';
+          var wCapaian = (wJilid || wHal)
+            ? ((typeof formatWafaDisplayBackend === 'function') ? formatWafaDisplayBackend(wJilid, wHal) : (wJilid + (wHal ? ' Hal ' + wHal : '')))
+            : '-';
           var tCapaian = tSurah ? (tSurah + (tAyat ? ' (' + tAyat + ')' : '')) : '-';
 
           var item = {
@@ -1292,9 +1294,9 @@ function generateStudentRecapPDFServer(bulan, guru, kelas, settings, semester, a
     var indoMonths = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
     var dNow = now.getDate() + ' ' + indoMonths[now.getMonth()] + ' ' + now.getFullYear();
 
-    var namaKepsek = (settings && settings.namaKepalaSekolah) ? settings.namaKepalaSekolah : 'Muhammad Azmal Mushaffa, S.Pd., M.M.';
+    var namaKepsek = (settings && settings.namaKepalaSekolah) ? settings.namaKepalaSekolah : '';
     var nipKepsek = (settings && settings.nipKepalaSekolah) ? 'NIP/NPY. ' + settings.nipKepalaSekolah : '';
-    var namaWaka = (settings && settings.namaWakaAlquran) ? settings.namaWakaAlquran : 'Harist Setiyadi, S.Th.I.';
+    var namaWaka = (settings && settings.namaWakaAlquran) ? settings.namaWakaAlquran : '';
     var nipWaka = (settings && settings.nipWakaAlquran) ? 'NIP/NPY. ' + settings.nipWakaAlquran : '';
 
     var branding = (typeof getBrandingSettings === 'function') ? getBrandingSettings() : {};

@@ -457,10 +457,10 @@ function getRaportSettings() {
     tanggalRaport: '26 Juni 2026',
     tahunPelajaran: '2025/2026',
     semester: 'Genap',
-    namaKepalaSekolah: appSet.namaKepalaSekolah || 'Muhammad Azmal Mushaffa, S.Pd., M.M.',
-    namaWakaAlquran1: appSet.namaWakaAlquran1 || appSet.namaWakaAlquran || 'Harist Setiyadi, S.Th.I.',
-    namaWakaAlquran2: appSet.namaWakaAlquran2 || appSet.namaWakaAlquran || 'Harist Setiyadi, S.Th.I.',
-    namaWakaAlquran: appSet.namaWakaAlquran2 || appSet.namaWakaAlquran1 || appSet.namaWakaAlquran || 'Harist Setiyadi, S.Th.I.',
+    namaKepalaSekolah: appSet.namaKepalaSekolah || '',
+    namaWakaAlquran1: appSet.namaWakaAlquran1 || appSet.namaWakaAlquran || '',
+    namaWakaAlquran2: appSet.namaWakaAlquran2 || appSet.namaWakaAlquran || '',
+    namaWakaAlquran: appSet.namaWakaAlquran2 || appSet.namaWakaAlquran1 || appSet.namaWakaAlquran || '',
     alamatSekolah: 'Jl. Bumi Berkat 5, RT. 10 Sungai Ulin',
     footerImageUrl: '',
     watermarkImageUrl: DEFAULT_RAPORT_WATERMARK_URL,
@@ -1121,7 +1121,8 @@ function getRaportStudentsData(idGuru, idKelas, semester, tahunPelajaran, authTo
           var lb = latestBulananMap[sId] || {};
 
           var wafaJilid = normWafaJilid(ex.wafaJilid || lb.wafaJilid || (jenjang === '1' ? 'Wafa 2' : (jenjang === '2' ? 'Wafa 3' : 'Wafa 5')));
-          var wafaHalaman = ex.wafaHalaman || (lb.wafaHalaman ? extractFinalWafaPageForRaportServer(lb.wafaHalaman, wafaJilid) : '44');
+          var isWafaHalMode = (typeof getWafaInputModeBackend === 'function') ? (getWafaInputModeBackend(wafaJilid) === 'halaman') : true;
+          var wafaHalaman = ex.wafaHalaman || (lb.wafaHalaman ? extractFinalWafaPageForRaportServer(lb.wafaHalaman, wafaJilid) : (isWafaHalMode ? '44' : ''));
           var wafaHarian = ex.wafaHarian || '';
           var wafaFashahah = ex.wafaFashahah || '';
           var wafaTajwid = ex.wafaTajwid || '';
@@ -1488,12 +1489,12 @@ function buildSingleRaportPageHtml(studentData, set, logoRobbaniSrc, logoWafaSrc
   var pejabatResolved = (typeof resolvePejabatPenandatanganBackend === 'function')
     ? resolvePejabatPenandatanganBackend(kelasSiswa, appSetForRaport)
     : null;
-  var namaKepsek = String((pejabatResolved && pejabatResolved.namaKepalaSekolah) || set.namaKepalaSekolah || 'Muhammad Azmal Mushaffa, S.Pd., M.M.').trim();
+  var namaKepsek = String((pejabatResolved && pejabatResolved.namaKepalaSekolah) || set.namaKepalaSekolah || '').trim() || '-';
   var namaWaka = String(
     (pejabatResolved ? (pejabatResolved.mode === 'single' ? pejabatResolved.namaWaka : (pejabatResolved.namaWaka2 || pejabatResolved.namaWaka1)) : '')
     || set.namaWakaAlquran
-    || 'Harist Setiyadi, S.Th.I.'
-  ).trim();
+    || ''
+  ).trim() || '-';
   var namaPengajar = String(studentData.namaGuru || namaWaka || "Pengajar Al-Qur'an").trim();
   var maxSigneeLen = Math.max(namaKepsek.length, namaWaka.length, namaPengajar.length);
   var namaSekolahRaport = String(set.namaSekolah || 'SDIT Robbani').trim();
@@ -1617,7 +1618,7 @@ function buildSingleRaportPageHtml(studentData, set, logoRobbaniSrc, logoWafaSrc
             '<strong>Al-Qur\'an / Wafa:</strong><br>' +
             (studentData.wafaJilid || 'Wafa 2') + '<br>' +
             '<strong>' + wafaCapaianLabel + '</strong><br>' +
-            (studentData.wafaHalaman || '44') +
+            (studentData.wafaHalaman || (wafaCapaianLabel === 'Capaian Halaman:' ? '44' : '-')) +
           '</td>' +
           '<td style="border: 1pt solid #000; padding: 5px; text-align: center; vertical-align: middle; font-size: ' + bodyFsCss + '; font-weight: bold;">' +
             (nWafa || '-') +

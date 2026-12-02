@@ -34,35 +34,17 @@
     <!-- Google Fonts: Plus Jakarta Sans & Preconnect CDN -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
 
-    <!-- FontAwesome 6 CDN -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- FontAwesome 6 CDN dengan Fallback Mirror -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+        onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';">
 
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Tailwind CSS Configuration (Palet Resmi SDIT Robbani) -->
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        robbaniBlue: '#0077C5',
-                        robbaniBlueDark: '#005a96',
-                        robbaniGreen: '#8EC63F',
-                        robbaniGreenDark: '#72a32f',
-                    },
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
+    <!-- Pre-compiled Tailwind CSS v3 (0% ketergantungan CDN, Anti-FOUC Instan HP & Desktop) -->
+    <?!= include('tw_compiled'); ?>
+    <script>document.documentElement.setAttribute('data-tw-ready', '1');</script>
 
     <!-- Library Chart.js CDN (Deferred agar pembukaan halaman login tidak terblokir) -->
     <script id="chartjs-script" defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>

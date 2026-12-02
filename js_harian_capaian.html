@@ -268,6 +268,9 @@
         var currentVal = (rawValOverride !== undefined) ? String(rawValOverride || '') : (inp ? inp.value : '');
 
         if (mode === 'ayat') {
+            if (inp && typeof syncWafaMateriDropdownForInput === 'function') {
+                syncWafaMateriDropdownForInput(inp, jilid, '', {});
+            }
             if (wrapText) wrapText.classList.add('hidden');
             if (wrapAq) wrapAq.classList.remove('hidden');
             var parsed = (typeof parseAlQuranAyatValue === 'function') ? parseAlQuranAyatValue(currentVal) : { surah: '', ayat: '' };
@@ -277,6 +280,7 @@
             }
             if (inpA) inpA.value = parsed.ayat || '';
             if (inp) {
+                inp.classList.remove('mt-1.5');
                 inp.value = (typeof composeAlQuranAyatValue === 'function') ? composeAlQuranAyatValue(parsed.surah, parsed.ayat) : currentVal;
             }
         } else {
@@ -285,19 +289,27 @@
             if (inp) {
                 if (mode === 'materi') {
                     if (lbl) lbl.textContent = 'Capaian Materi';
-                    inp.placeholder = 'Contoh: BAB 1 Ghunnah';
+                    inp.placeholder = 'Ketik materi khusus...';
                     inp.setAttribute('inputmode', 'text');
                     inp.classList.remove('tabular-nums');
-                    var listId = /gh[ao]rib/i.test(jilid) ? 'datalistMateriGharib' : 'datalistMateriTajwid';
-                    inp.setAttribute('list', listId);
+                    inp.classList.add('mt-1.5');
+                    if (typeof syncWafaMateriDropdownForInput === 'function') {
+                        syncWafaMateriDropdownForInput(inp, jilid, currentVal, {
+                            isRequired: false,
+                            selectClass: 'w-full border border-gray-200 rounded-xl px-2.5 py-2 text-xs bg-white font-semibold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniGreen'
+                        });
+                    }
                 } else {
+                    if (typeof syncWafaMateriDropdownForInput === 'function') {
+                        syncWafaMateriDropdownForInput(inp, jilid, currentVal, {});
+                    }
+                    inp.classList.remove('hidden', 'mt-1.5');
                     if (lbl) lbl.textContent = 'Halaman';
                     inp.placeholder = 'misal: 18';
                     inp.setAttribute('inputmode', 'numeric');
                     inp.classList.add('tabular-nums');
-                    inp.removeAttribute('list');
+                    if (rawValOverride !== undefined) inp.value = currentVal;
                 }
-                if (rawValOverride !== undefined) inp.value = currentVal;
             }
         }
     }

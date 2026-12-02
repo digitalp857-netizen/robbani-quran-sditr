@@ -458,7 +458,10 @@ function getDailyDashboardData(idGuru, idKelas, authToken) {
       var surah114Bonus = (wMode === 'ayat' && typeof getSurahIndex114Backend === 'function')
         ? (getSurahIndex114Backend(cap.wafaHalaman) * 1000)
         : 0;
-      var wScore = (wafaLevelWeights[wJilidClean] || 1000) + drillBonus + (wMode === 'ayat' ? (surah114Bonus + Math.min(999, wHalNum)) : wHalNum);
+      var materiBonus = (wMode === 'materi' && typeof getWafaMateriIndexBackend === 'function')
+        ? (getWafaMateriIndexBackend(cap.wafaJilid, cap.wafaHalaman) * 10)
+        : 0;
+      var wScore = (wafaLevelWeights[wJilidClean] || 1000) + drillBonus + (wMode === 'ayat' ? (surah114Bonus + Math.min(999, wHalNum)) : (wMode === 'materi' ? materiBonus : wHalNum));
 
       var wHalDisplay = cap.wafaHalaman || (wMode === 'halaman' ? '1' : '');
       if (wMode === 'halaman' && isWafaDrill && !/drill/i.test(wHalDisplay)) {

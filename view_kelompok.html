@@ -1222,6 +1222,10 @@
             var ayatAq = parseInt(parsedAq.ayat, 10) || parseInt(halStr, 10) || 1;
             return (rank * 1000000) + (sIdx114 * 1000) + Math.min(999, ayatAq);
         }
+        if ((rank === 7 || rank === 8) && typeof getWafaMateriIndexClient === 'function') {
+            var matIdx = getWafaMateriIndexClient(jilidStr, halStr);
+            return (rank * 1000000) + (matIdx * 10);
+        }
         var hal = parseInt(halStr, 10) || 1;
         return (rank * 1000000) + Math.min(999999, hal);
     }

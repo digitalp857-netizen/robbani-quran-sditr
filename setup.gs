@@ -699,7 +699,7 @@ function seedDummyDatabase(authToken) {
       '3': { wafaBook: 'Wafa 3', juz: 'Juz 30', surahList: ['Al-Balad', 'Al-Fajr', 'Al-Ghasyiyah', "Al-A'la", 'At-Thariq', 'Al-Buruj', 'Al-Insyiqaq', 'Al-Muthaffifin', 'Al-Infithar', 'At-Takwir', "'Abasa", "An-Nazi'at"] },
       '4': { wafaBook: 'Wafa 4', juz: 'Juz 29', surahList: ["An-Naba'", 'Al-Mulk', 'Al-Mulk', 'Al-Qalam', 'Al-Qalam', 'Al-Haqqah', "Al-Ma'arij", "Al-Ma'arij", 'Nuh', 'Nuh', 'Al-Jinn', 'Al-Jinn'] },
       '5': { wafaBook: 'Wafa 5', juz: 'Juz 29', surahList: ['Al-Muzzammil', 'Al-Muzzammil', 'Al-Muddatstsir', 'Al-Muddatstsir', 'Al-Qiyamah', 'Al-Qiyamah', 'Al-Insan', 'Al-Insan', 'Al-Mursalat', 'Al-Mursalat', 'Al-Mujadilah', 'Al-Mujadilah'] },
-      '6': { wafaBook: 'Ghorib', juz: 'Juz 28', surahList: ['Al-Mujadilah', 'Al-Hasyr', 'Al-Hasyr', 'Al-Mumtahanah', 'Al-Mumtahanah', 'As-Saff', "Al-Jumu'ah", 'Al-Munafiqun', 'At-Taghabun', 'At-Talaq', 'At-Tahrim', 'Al-Mulk'] }
+      '6': { wafaBook: "Al-Qur'an/Gharib", juz: 'Juz 28', surahList: ['Al-Mujadilah', 'Al-Hasyr', 'Al-Hasyr', 'Al-Mumtahanah', 'Al-Mumtahanah', 'As-Saff', "Al-Jumu'ah", 'Al-Munafiqun', 'At-Taghabun', 'At-Talaq', 'At-Tahrim', 'Al-Mulk'] }
     };
 
     var getGradeNumFromClass = function (clsStr) {

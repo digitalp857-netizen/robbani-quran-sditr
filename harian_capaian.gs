@@ -812,9 +812,9 @@ function generateJurnalPDFServer(kelas, tglMulai, tglSelesai, settings, idGuru, 
     var indoMonths = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
     var dNow = now.getDate() + ' ' + indoMonths[now.getMonth()] + ' ' + now.getFullYear();
 
-    var namaKepsek = (settings && settings.namaKepalaSekolah) ? settings.namaKepalaSekolah : 'Muhammad Azmal Mushaffa, S.Pd., M.M.';
+    var namaKepsek = (settings && settings.namaKepalaSekolah) ? settings.namaKepalaSekolah : '';
     var nipKepsek = (settings && settings.nipKepalaSekolah) ? 'NIP/NPY. ' + settings.nipKepalaSekolah : '';
-    var namaWaka = (settings && settings.namaWakaAlquran) ? settings.namaWakaAlquran : 'Harist Setiyadi, S.Th.I.';
+    var namaWaka = (settings && settings.namaWakaAlquran) ? settings.namaWakaAlquran : '';
     var nipWaka = (settings && settings.nipWakaAlquran) ? 'NIP/NPY. ' + settings.nipWakaAlquran : '';
 
     var brandingJurnal = (typeof getBrandingSettings === 'function') ? getBrandingSettings() : {};
@@ -973,9 +973,9 @@ function generateCapaianPDFServer(kelas, tglMulai, tglSelesai, settings, idGuru,
     }
 
     var appSettings = settings || (typeof getAppSettings === 'function' ? getAppSettings() : {});
-    var namaKepsek = appSettings.namaKepalaSekolah || 'Muhammad Azmal Mushaffa, S.Pd., M.M.';
+    var namaKepsek = appSettings.namaKepalaSekolah || '';
     var nipKepsek = appSettings.nipKepalaSekolah ? ('NIP/NPY. ' + appSettings.nipKepalaSekolah) : '';
-    var namaWaka = appSettings.namaWakaAlquran || 'Harist Setiyadi, S.Th.I.';
+    var namaWaka = appSettings.namaWakaAlquran || '';
     var nipWaka = appSettings.nipWakaAlquran ? ('NIP/NPY. ' + appSettings.nipWakaAlquran) : '';
 
     var brandingCapaian = (typeof getBrandingSettings === 'function') ? getBrandingSettings() : {};

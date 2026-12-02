@@ -360,34 +360,22 @@
                     hintRole.classList.remove('hidden');
                 }
             } else if (isAdmin) {
-                if (currentRaportSubTab === 'input') {
-                    // Tab Input: Admin dikunci ke akun dirinya sendiri (bukan hardcoded G-001)
-                    var adminOptId = ownId || 'Semua';
-                    var adminOptNama = ownNama || (currentUser && currentUser.nama) || 'Administrator';
-                    selG.innerHTML = '<option value="' + adminOptId + '" selected>' + adminOptNama + '</option>';
-                    selG.disabled = true;
-                    if (hintRole) {
-                        hintRole.innerText = 'Akun Terkunci';
-                        hintRole.classList.remove('hidden');
-                    }
+                // Tab Input & Tab Rekapan: Admin bebas memilih pengajar lain untuk membantu input nilai, default tetap akun sendiri
+                var gHtmlR = '<option value="Semua">-- Semua Pengajar --</option>';
+                guruList.forEach(function (g) {
+                    var isSel = (prevGVal ? (g.id === prevGVal) : (g.id === ownId)) ? 'selected' : '';
+                    gHtmlR += '<option value="' + g.id + '" ' + isSel + '>' + g.nama + '</option>';
+                });
+                selG.innerHTML = gHtmlR;
+                selG.disabled = false;
+                if (prevGVal && selG.querySelector('option[value="' + prevGVal + '"]')) {
+                    selG.value = prevGVal;
+                } else if (ownId && selG.querySelector('option[value="' + ownId + '"]')) {
+                    selG.value = ownId;
                 } else {
-                    // Tab Rekapan: Admin bebas pilih guru lain, default akun sendiri
-                    var gHtmlR = '<option value="Semua">-- Semua Pengajar --</option>';
-                    guruList.forEach(function (g) {
-                        var isSel = (prevGVal ? (g.id === prevGVal) : (g.id === ownId)) ? 'selected' : '';
-                        gHtmlR += '<option value="' + g.id + '" ' + isSel + '>' + g.nama + '</option>';
-                    });
-                    selG.innerHTML = gHtmlR;
-                    selG.disabled = false;
-                    if (prevGVal && selG.querySelector('option[value="' + prevGVal + '"]')) {
-                        selG.value = prevGVal;
-                    } else if (ownId && selG.querySelector('option[value="' + ownId + '"]')) {
-                        selG.value = ownId;
-                    } else {
-                        selG.value = 'Semua';
-                    }
-                    if (hintRole) hintRole.classList.add('hidden');
+                    selG.value = 'Semua';
                 }
+                if (hintRole) hintRole.classList.add('hidden');
             }
         }
 
@@ -797,6 +785,7 @@
                 renderQuickFillTables();
                 renderRaportRekapTables();
                 renderCurrentStudentPreview();
+                if (typeof setRaportSaveStatusUI === 'function') setRaportSaveStatusUI('idle');
                 showToast('Data ' + currentRaportStudents.length + ' siswa berhasil dimuat.', 'success');
             } else {
                 renderEmptyRaportView('Tidak ada data siswa ditemukan untuk filter ini.');
@@ -1054,6 +1043,8 @@
         if (inCat) inCat.value = '';
 
         updateRekapCards(0, 0, 0, 0);
+        if (typeof setRaportSaveStatusUI === 'function') setRaportSaveStatusUI('idle');
+        if (typeof syncEmptyRaportPreviewFromSettings === 'function') syncEmptyRaportPreviewFromSettings();
     }
 
     function escapeHtmlRaportOpt(str) {
@@ -1764,9 +1755,15 @@
         var currentVal = (rawValOverride !== undefined) ? String(rawValOverride || '') : (inp ? inp.value : '');
 
         if (mode === 'ayat') {
+            if (inp && typeof syncWafaMateriDropdownForInput === 'function') {
+                syncWafaMateriDropdownForInput(inp, jilid, '', {});
+            }
             if (lbl) lbl.innerText = 'Surah & Ayat';
             if (btnDrill) btnDrill.classList.add('hidden');
-            if (inp) inp.classList.add('hidden');
+            if (inp) {
+                inp.classList.add('hidden');
+                inp.classList.remove('mt-1.5');
+            }
             if (wrapAq) wrapAq.classList.remove('hidden');
             var parsed = (typeof parseAlQuranAyatValue === 'function') ? parseAlQuranAyatValue(currentVal) : { surah: '', ayat: '' };
             if (selS) {
@@ -1778,28 +1775,36 @@
             if (inpA) inpA.value = parsed.ayat || '';
             if (inp) inp.value = (typeof composeAlQuranAyatValue === 'function') ? composeAlQuranAyatValue(parsed.surah, parsed.ayat) : currentVal;
         } else {
-            if (inp) inp.classList.remove('hidden');
             if (wrapAq) wrapAq.classList.add('hidden');
             if (mode === 'materi') {
                 if (lbl) lbl.innerText = 'Capaian Materi';
                 if (btnDrill) btnDrill.classList.add('hidden');
                 if (inp) {
-                    inp.placeholder = 'misal: BAB 1 Ghunnah';
+                    inp.placeholder = 'Ketik materi khusus...';
                     inp.setAttribute('inputmode', 'text');
                     inp.classList.remove('tabular-nums');
-                    inp.setAttribute('list', /gh[ao]rib/i.test(jilid) ? 'datalistMateriGharib' : 'datalistMateriTajwid');
+                    inp.classList.add('mt-1.5');
+                    if (typeof syncWafaMateriDropdownForInput === 'function') {
+                        syncWafaMateriDropdownForInput(inp, jilid, currentVal, {
+                            selectClass: 'w-full border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-white font-semibold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0',
+                            onChange: function () { onPerSiswaInputChange(); }
+                        });
+                    }
                 }
             } else {
-                if (lbl) lbl.innerText = 'Halaman';
-                if (btnDrill) btnDrill.classList.remove('hidden');
+                if (inp && typeof syncWafaMateriDropdownForInput === 'function') {
+                    syncWafaMateriDropdownForInput(inp, jilid, currentVal, {});
+                }
                 if (inp) {
+                    inp.classList.remove('hidden', 'mt-1.5');
                     inp.placeholder = 'misal: 44';
                     inp.setAttribute('inputmode', 'numeric');
                     inp.classList.add('tabular-nums');
-                    inp.removeAttribute('list');
+                    if (rawValOverride !== undefined) inp.value = currentVal;
                 }
+                if (lbl) lbl.innerText = 'Halaman';
+                if (btnDrill) btnDrill.classList.remove('hidden');
             }
-            if (inp && rawValOverride !== undefined) inp.value = currentVal;
         }
     }
 
@@ -1825,13 +1830,15 @@
         var currentVal = (rawValOverride !== undefined) ? String(rawValOverride || '') : (inp ? inp.value : '');
 
         if (!jilid) {
+            if (inp && typeof syncWafaMateriDropdownForInput === 'function') {
+                syncWafaMateriDropdownForInput(inp, '', '', {});
+            }
             if (lbl) lbl.innerText = 'Halaman / Materi';
             if (btnDrill) btnDrill.classList.remove('hidden');
             if (inp) {
-                inp.classList.remove('hidden');
+                inp.classList.remove('hidden', 'mt-1.5');
                 inp.placeholder = 'Kosong = tetap';
                 inp.setAttribute('inputmode', 'text');
-                inp.removeAttribute('list');
             }
             if (wrapAq) wrapAq.classList.add('hidden');
             return;
@@ -1839,9 +1846,15 @@
 
         var mode = (typeof getWafaInputModeClient === 'function') ? getWafaInputModeClient(jilid) : 'halaman';
         if (mode === 'ayat') {
+            if (inp && typeof syncWafaMateriDropdownForInput === 'function') {
+                syncWafaMateriDropdownForInput(inp, jilid, '', {});
+            }
             if (lbl) lbl.innerText = 'Surah & Ayat';
             if (btnDrill) btnDrill.classList.add('hidden');
-            if (inp) inp.classList.add('hidden');
+            if (inp) {
+                inp.classList.add('hidden');
+                inp.classList.remove('mt-1.5');
+            }
             if (wrapAq) wrapAq.classList.remove('hidden');
             var parsed = (typeof parseAlQuranAyatValue === 'function') ? parseAlQuranAyatValue(currentVal) : { surah: '', ayat: '' };
             if (selS) {
@@ -1853,25 +1866,33 @@
             if (inpA) inpA.value = parsed.ayat || '';
             if (inp) inp.value = (typeof composeAlQuranAyatValue === 'function') ? composeAlQuranAyatValue(parsed.surah, parsed.ayat) : currentVal;
         } else {
-            if (inp) inp.classList.remove('hidden');
             if (wrapAq) wrapAq.classList.add('hidden');
             if (mode === 'materi') {
                 if (lbl) lbl.innerText = 'Capaian Materi';
                 if (btnDrill) btnDrill.classList.add('hidden');
                 if (inp) {
-                    inp.placeholder = 'Kosong = tetap (misal BAB 1)';
+                    inp.placeholder = 'Kosong = tetap (tulis khusus)';
                     inp.setAttribute('inputmode', 'text');
                     inp.classList.remove('tabular-nums');
-                    inp.setAttribute('list', /gh[ao]rib/i.test(jilid) ? 'datalistMateriGharib' : 'datalistMateriTajwid');
+                    inp.classList.add('mt-1.5');
+                    if (typeof syncWafaMateriDropdownForInput === 'function') {
+                        syncWafaMateriDropdownForInput(inp, jilid, currentVal, {
+                            placeholderEmpty: '-- Tidak Ubah Materi --',
+                            selectClass: 'w-full border border-gray-200 rounded-xl p-2 text-xs bg-white font-semibold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniGreen'
+                        });
+                    }
                 }
             } else {
+                if (inp && typeof syncWafaMateriDropdownForInput === 'function') {
+                    syncWafaMateriDropdownForInput(inp, jilid, currentVal, {});
+                }
                 if (lbl) lbl.innerText = 'Halaman';
                 if (btnDrill) btnDrill.classList.remove('hidden');
                 if (inp) {
+                    inp.classList.remove('hidden', 'mt-1.5');
                     inp.placeholder = 'Kosong = tetap';
                     inp.setAttribute('inputmode', 'numeric');
                     inp.classList.add('tabular-nums');
-                    inp.removeAttribute('list');
                 }
             }
         }
@@ -2288,11 +2309,15 @@
         }
     }
 
+    var isPopulatingPerSiswaForm = false;
+
     function renderCurrentPerSiswaForm() {
         if (!currentRaportStudents || currentRaportStudents.length === 0) return;
 
         var st = currentRaportStudents[currentPerSiswaIndex];
         if (!st) return;
+
+        isPopulatingPerSiswaForm = true;
 
         var counterEl = document.getElementById('textPerSiswaCounter');
         if (counterEl) {
@@ -2319,9 +2344,12 @@
         var selWBaik = document.getElementById('perSiswaWafaBaik');
         var selWBimb = document.getElementById('perSiswaWafaBimbingan');
 
-        if (inWJilid) setSelectOptionWithFallback(inWJilid, st.wafaJilid || 'Wafa 2');
-        if (inWHal) inWHal.value = st.wafaHalaman || '44';
-        syncPerSiswaWafaModeUI(st.wafaHalaman || '44');
+        var effWJilidForm = st.wafaJilid || 'Wafa 2';
+        var isHalForm = (typeof getWafaInputModeClient === 'function') ? (getWafaInputModeClient(effWJilidForm) === 'halaman') : true;
+        var initWHalForm = st.wafaHalaman || (isHalForm ? '44' : '');
+        if (inWJilid) setSelectOptionWithFallback(inWJilid, effWJilidForm);
+        if (inWHal) inWHal.value = initWHalForm;
+        syncPerSiswaWafaModeUI(initWHalForm);
         if (inWHarian) inWHarian.value = st.wafaHarian || '';
         if (inWF) inWF.value = st.wafaFashahah || '';
         if (inWT) inWT.value = st.wafaTajwid || '';
@@ -2484,6 +2512,12 @@
 
         var boxT = document.getElementById('perSiswaNilaiRaporTahfidz');
         if (boxT) boxT.innerText = nT;
+
+        if (isPopulatingPerSiswaForm) {
+            isPopulatingPerSiswaForm = false;
+        } else if (typeof setRaportSaveStatusUI === 'function') {
+            setRaportSaveStatusUI('dirty');
+        }
     }
 
     function onPerSiswaInputChange() {
@@ -2512,6 +2546,9 @@
         st.tahfidzBimbinganCustom = tBimbState.isCustom;
 
         st.catatanGuru = (document.getElementById('perSiswaCatatanGuru') || {}).value || '';
+        if (!isPopulatingPerSiswaForm && typeof setRaportSaveStatusUI === 'function') {
+            setRaportSaveStatusUI('dirty');
+        }
     }
 
     /**
@@ -3705,10 +3742,96 @@
      * SIMPAN SELURUH NILAI RAPOR KE BASIS DATA
      * ============================================================================
      */
+    var isSavingRaportBatch = false;
+    var activeRaportSavedRestoreTimer = null;
+
+    function setRaportSaveStatusUI(state, detailMsg) {
+        var btns = document.querySelectorAll('.btn-save-raport-batch');
+        var statusEl = document.getElementById('perSiswaSaveStatusText');
+
+        if (activeRaportSavedRestoreTimer) {
+            clearTimeout(activeRaportSavedRestoreTimer);
+            activeRaportSavedRestoreTimer = null;
+        }
+
+        if (state === 'saving') {
+            btns.forEach(function (btn) {
+                if (!btn.getAttribute('data-orig-html')) {
+                    btn.setAttribute('data-orig-html', btn.innerHTML);
+                }
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Menyimpan...</span>';
+            });
+            if (statusEl) {
+                statusEl.className = 'text-[11px] text-robbaniBlue font-bold min-w-0 flex-1 flex items-center gap-1.5';
+                statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin shrink-0"></i> <span>Menyimpan nilai rapor ke Google Sheets...</span>';
+            }
+            return;
+        }
+
+        if (state === 'saved') {
+            var nowTime = new Date();
+            var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
+            var timeStr = pad2(nowTime.getHours()) + ':' + pad2(nowTime.getMinutes()) + ':' + pad2(nowTime.getSeconds());
+            btns.forEach(function (btn) {
+                btn.disabled = false;
+                if (!btn.getAttribute('data-orig-html')) {
+                    btn.setAttribute('data-orig-html', btn.innerHTML);
+                }
+                btn.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>Tersimpan!</span>';
+            });
+            activeRaportSavedRestoreTimer = setTimeout(function () {
+                document.querySelectorAll('.btn-save-raport-batch').forEach(function (btn) {
+                    var orig = btn.getAttribute('data-orig-html');
+                    if (orig) btn.innerHTML = orig;
+                });
+                activeRaportSavedRestoreTimer = null;
+            }, 2600);
+            if (statusEl) {
+                statusEl.className = 'text-[11px] text-emerald-700 font-extrabold min-w-0 flex-1 flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl';
+                statusEl.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-600 shrink-0"></i> <span>Tersimpan permanen ke Google Sheets (' + timeStr + ')</span>';
+            }
+            return;
+        }
+
+        btns.forEach(function (btn) {
+            btn.disabled = false;
+            var orig = btn.getAttribute('data-orig-html');
+            if (orig) btn.innerHTML = orig;
+        });
+
+        if (!statusEl) return;
+        if (state === 'dirty') {
+            statusEl.className = 'text-[11px] text-amber-700 font-bold min-w-0 flex-1 flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-xl';
+            statusEl.innerHTML = '<i class="fa-solid fa-circle-dot text-amber-500 shrink-0"></i> <span>Ada perubahan belum disimpan &mdash; klik Simpan Database untuk menyimpan.</span>';
+        } else if (state === 'error') {
+            statusEl.className = 'text-[11px] text-rose-600 font-bold min-w-0 flex-1 flex items-center gap-1.5 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-xl';
+            statusEl.innerHTML = '<i class="fa-solid fa-circle-exclamation shrink-0"></i> <span>Gagal menyimpan: ' + escapeHtmlRaportOpt(detailMsg || 'Terjadi kesalahan.') + '</span>';
+        } else {
+            statusEl.className = 'text-[11px] text-gray-500 font-medium min-w-0 flex-1 flex items-center gap-1.5';
+            statusEl.innerHTML = '<i class="fa-solid fa-shield-check text-robbaniGreen shrink-0"></i> <span>Data otomatis diperbarui ke tabel rapor &amp; siap disimpan ke Google Sheets.</span>';
+        }
+    }
+
     function saveAllRaportData() {
+        if (isSavingRaportBatch) return;
         if (!currentRaportStudents || currentRaportStudents.length === 0) {
             showToast('Tidak ada data siswa untuk disimpan.', 'error');
             return;
+        }
+
+        // Paksa sinkronisasi input aktif mode Per-Siswa agar ketikan terakhir ikut tersimpan
+        var wrapPerSiswa = document.getElementById('raportModePerSiswaWrapper');
+        if (wrapPerSiswa && !wrapPerSiswa.classList.contains('hidden') && currentRaportStudents[currentPerSiswaIndex]) {
+            var selWJNow = document.getElementById('perSiswaWafaJilid');
+            if (selWJNow && typeof getWafaInputModeClient === 'function' && getWafaInputModeClient(selWJNow.value) === 'ayat') {
+                syncPerSiswaWafaAlQuranToHidden();
+            }
+            onPerSiswaInputChange();
+            var wasPop = isPopulatingPerSiswaForm;
+            isPopulatingPerSiswaForm = true;
+            recalcPerSiswaLive();
+            isPopulatingPerSiswaForm = wasPop;
         }
 
         // Rekalkulasi final rumus rapor untuk seluruh siswa
@@ -3721,6 +3844,8 @@
             st.nilaiRaporTahfidz = hitungTahfidzClient(st.tahfidzHarian, uArr);
         });
 
+        isSavingRaportBatch = true;
+        setRaportSaveStatusUI('saving');
         showToast('Menyimpan nilai rapor ke database Google Sheets Data_Raport...', 'info');
 
         var selSem = document.getElementById('raportFilterSemester');
@@ -3735,24 +3860,32 @@
         if (typeof google !== 'undefined' && google.script && google.script.run) {
             google.script.run
                 .withSuccessHandler(function (res) {
+                    isSavingRaportBatch = false;
                     if (res && res.status === 'success') {
                         raportDataCache = {};
+                        setRaportSaveStatusUI('saved');
                         showToast(res.message || 'Nilai rapor berhasil disimpan permanen ke database!', 'success');
                         renderRaportRekapTables();
                         renderQuickFillTables();
                     } else {
-                        showToast('Gagal menyimpan: ' + (res ? res.message : ''), 'error');
+                        var errM = (res && res.message) ? res.message : 'Gagal menyimpan data.';
+                        setRaportSaveStatusUI('error', errM);
+                        showToast('Gagal menyimpan: ' + errM, 'error');
                     }
                 })
                 .withFailureHandler(function (err) {
+                    isSavingRaportBatch = false;
+                    setRaportSaveStatusUI('error', err.toString());
                     showToast('Kesalahan server: ' + err.toString(), 'error');
                 })
                 .saveRaportBatchData(payload, getAuthToken());
         } else {
             setTimeout(function () {
+                isSavingRaportBatch = false;
+                setRaportSaveStatusUI('saved');
                 showToast('Nilai rapor disimulasikan tersimpan (Mode Preview).', 'success');
                 renderRaportRekapTables();
-            }, 400);
+            }, 450);
         }
     }
 
@@ -4556,8 +4689,8 @@
         var appSet = (typeof initialData !== 'undefined' && initialData.settings) ? initialData.settings : {};
         var rs = rapSet || {};
         var grade = extractClassGradeNumberClient(kelasStr);
-        var kepsek = String(appSet.namaKepalaSekolah || rs.namaKepalaSekolah || 'Muhammad Azmal Mushaffa, S.Pd., M.M.').trim();
-        var waka1 = String(appSet.namaWakaAlquran1 || rs.namaWakaAlquran1 || appSet.namaWakaAlquran || rs.namaWakaAlquran || 'Harist Setiyadi, S.Th.I.').trim();
+        var kepsek = String(appSet.namaKepalaSekolah || rs.namaKepalaSekolah || '').trim();
+        var waka1 = String(appSet.namaWakaAlquran1 || rs.namaWakaAlquran1 || appSet.namaWakaAlquran || rs.namaWakaAlquran || '').trim();
         var waka2 = String(appSet.namaWakaAlquran2 || rs.namaWakaAlquran2 || appSet.namaWakaAlquran || rs.namaWakaAlquran || waka1).trim();
         var chosenWaka = (grade >= 4) ? (waka1 || waka2) : (waka2 || waka1);
         return {
@@ -4673,9 +4806,9 @@
         }
 
         var resolvedPejabat = resolveRaportPejabatClient(st.kelas || st.kelasFormal, s);
-        var strKepsek = resolvedPejabat.namaKepalaSekolah;
-        var strWaka = resolvedPejabat.namaWaka;
-        var strPengajar = String(st.namaGuru || strWaka || 'Muhammad Azmal Mushaffa, S.Pd., M.M.').trim();
+        var strKepsek = resolvedPejabat.namaKepalaSekolah || '-';
+        var strWaka = resolvedPejabat.namaWaka || '-';
+        var strPengajar = String(st.namaGuru || '-').trim() || '-';
 
         var activeLayoutSignee = (rootEl.id === 'raportPaperPreview' && raportLayoutEditMode && draftRaportLayout)
             ? draftRaportLayout
@@ -4714,12 +4847,56 @@
         applyRaportVisualSettingsToDom(rootEl, s);
     }
 
+    function syncEmptyRaportPreviewFromSettings() {
+        var rootEl = document.getElementById('raportPaperPreview');
+        if (!rootEl) return;
+        var s = currentRaportSettings || ((typeof initialData !== 'undefined' && initialData.raportSettings) ? initialData.raportSettings : {}) || {};
+        var findEl = function (id) { return rootEl.querySelector('[id="' + id + '"]'); };
+        var namaSekolahRaport = String(s.namaSekolah || 'SDIT Robbani').trim();
+
+        var elSekolah = findEl('previewSekolah');
+        var elAlamat = findEl('previewAlamatSekolah');
+        var elSem = findEl('previewSemester');
+        var elTP = findEl('previewTahunPelajaran');
+        var elTempat = findEl('previewTitimangsaTempat');
+        var elTanggal = findEl('previewTitimangsaTanggal');
+        var elJabKepsek = findEl('previewJabatanKepsek');
+        var elKepsek = findEl('previewNamaKepsek');
+        var elWaka = findEl('previewNamaWaka');
+        var elPengajar = findEl('previewNamaPengajar');
+
+        if (elSekolah) elSekolah.innerText = namaSekolahRaport;
+        if (elAlamat) elAlamat.innerText = s.alamatSekolah || '-';
+        if (elSem) elSem.innerText = s.semester || '-';
+        if (elTP) elTP.innerText = s.tahunPelajaran || '-';
+        if (elTempat) elTempat.innerText = s.tempatTitimangsa || '-';
+        if (elTanggal) elTanggal.innerText = s.tanggalRaport || '-';
+        if (elJabKepsek) {
+            elJabKepsek.innerText = /^kepala\b/i.test(namaSekolahRaport) ? namaSekolahRaport : ('Kepala ' + namaSekolahRaport);
+        }
+
+        var selKPrev = document.getElementById('raportFilterKelas');
+        var refKelas = (selKPrev && selKPrev.value && selKPrev.value !== 'kelompok_semua_jenjang') ? selKPrev.value : '';
+        var resolved = resolveRaportPejabatClient(refKelas, s);
+        if (elKepsek) elKepsek.innerText = resolved.namaKepalaSekolah || '-';
+        if (elWaka) elWaka.innerText = resolved.namaWaka || '-';
+        if (elPengajar) elPengajar.innerText = '-';
+
+        applyRaportVisualSettingsToDom(rootEl, s);
+    }
+
     function renderCurrentStudentPreview() {
         syncRaportLayoutAdminButtonVisibility();
-        if (!currentRaportStudents || currentRaportStudents.length === 0) return;
+        if (!currentRaportStudents || currentRaportStudents.length === 0) {
+            syncEmptyRaportPreviewFromSettings();
+            return;
+        }
 
         var st = currentRaportStudents[currentPreviewIndex];
-        if (!st) return;
+        if (!st) {
+            syncEmptyRaportPreviewFromSettings();
+            return;
+        }
 
         var set = currentRaportSettings || {};
 

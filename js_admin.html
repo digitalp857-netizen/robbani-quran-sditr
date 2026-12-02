@@ -108,11 +108,11 @@
         var inNamaWaka2 = document.getElementById('settingNamaWakaAlquran2');
         var inNipWaka2 = document.getElementById('settingNipWakaAlquran2');
 
-        if (inNamaKepsek) inNamaKepsek.value = s.namaKepalaSekolah || 'Muhammad Azmal Mushaffa, S.Pd., M.M.';
+        if (inNamaKepsek) inNamaKepsek.value = s.namaKepalaSekolah || '';
         if (inNipKepsek) inNipKepsek.value = s.nipKepalaSekolah || '';
-        if (inNamaWaka1) inNamaWaka1.value = s.namaWakaAlquran1 || s.namaWakaAlquran || 'Harist Setiyadi, S.Th.I.';
+        if (inNamaWaka1) inNamaWaka1.value = s.namaWakaAlquran1 || s.namaWakaAlquran || '';
         if (inNipWaka1) inNipWaka1.value = s.nipWakaAlquran1 !== undefined ? s.nipWakaAlquran1 : (s.nipWakaAlquran || '');
-        if (inNamaWaka2) inNamaWaka2.value = s.namaWakaAlquran2 || s.namaWakaAlquran || 'Harist Setiyadi, S.Th.I.';
+        if (inNamaWaka2) inNamaWaka2.value = s.namaWakaAlquran2 || s.namaWakaAlquran || '';
         if (inNipWaka2) inNipWaka2.value = s.nipWakaAlquran2 !== undefined ? s.nipWakaAlquran2 : (s.nipWakaAlquran || '');
     }
 
@@ -1816,11 +1816,11 @@
                 'btnToggle_jenjang_kelompok_excel': 'btnUnduhJenjangKelompokExcel',
                 'btnToggle_jenjang_kelompok_pdf': 'btnUnduhJenjangKelompokPDF',
                 'btnToggle_jurnal_excel': 'btnUnduhJurnalExcel',
-                'btnToggle_jurnal_pdf': 'btnUnduhJurnalPdf',
+                'btnToggle_jurnal_pdf': 'btnUnduhJurnalPDF',
                 'btnToggle_capaian_excel': 'btnUnduhCapaianExcel',
-                'btnToggle_capaian_pdf': 'btnUnduhCapaianPdf',
+                'btnToggle_capaian_pdf': 'btnUnduhCapaianPDF',
                 'btnToggle_presensi_excel': 'btnUnduhPresensiExcel',
-                'btnToggle_presensi_pdf': 'btnUnduhPresensiPdf',
+                'btnToggle_presensi_pdf': 'btnUnduhPresensiPDF',
                 'btnToggle_qa_excel': 'btnUnduhQAExcel'
             };
 
@@ -4173,10 +4173,10 @@
                 semester: settingsPayload.semester,
                 tahunPelajaran: settingsPayload.tahunPelajaran,
                 alamatSekolah: settingsPayload.alamatSekolah,
-                namaKepalaSekolah: centralApp.namaKepalaSekolah || 'Muhammad Azmal Mushaffa, S.Pd., M.M.',
-                namaWakaAlquran1: centralApp.namaWakaAlquran1 || centralApp.namaWakaAlquran || 'Harist Setiyadi, S.Th.I.',
-                namaWakaAlquran2: centralApp.namaWakaAlquran2 || centralApp.namaWakaAlquran || 'Harist Setiyadi, S.Th.I.',
-                namaWakaAlquran: centralApp.namaWakaAlquran2 || centralApp.namaWakaAlquran1 || centralApp.namaWakaAlquran || 'Harist Setiyadi, S.Th.I.',
+                namaKepalaSekolah: centralApp.namaKepalaSekolah || '',
+                namaWakaAlquran1: centralApp.namaWakaAlquran1 || centralApp.namaWakaAlquran || '',
+                namaWakaAlquran2: centralApp.namaWakaAlquran2 || centralApp.namaWakaAlquran || '',
+                namaWakaAlquran: centralApp.namaWakaAlquran2 || centralApp.namaWakaAlquran1 || centralApp.namaWakaAlquran || '',
                 footerImageUrl: settingsPayload.footerImageUrl,
                 watermarkImageUrl: settingsPayload.watermarkImageUrl,
                 logoSekolahHeight: (nextLayout && nextLayout.logoSekolah && nextLayout.logoSekolah.heightPx) || existingRs.logoSekolahHeight || 74,
@@ -4542,6 +4542,9 @@
         var currentVal = (rawValOverride !== undefined) ? String(rawValOverride || '') : (inHal ? inHal.value : '');
 
         if (inputMode === 'ayat') {
+            if (inHal && typeof syncWafaMateriDropdownForInput === 'function') {
+                syncWafaMateriDropdownForInput(inHal, jilid, '', {});
+            }
             if (wrapText) wrapText.classList.add('hidden');
             if (wrapAq) wrapAq.classList.remove('hidden');
             var parsed = (typeof parseAlQuranAyatValue === 'function') ? parseAlQuranAyatValue(currentVal) : { surah: '', ayat: '' };
@@ -4557,20 +4560,28 @@
             if (inHal) {
                 if (inputMode === 'materi') {
                     if (lbl) lbl.textContent = 'Materi Target:';
-                    inHal.placeholder = 'Contoh: BAB 1 Ghunnah';
+                    inHal.placeholder = 'Ketik materi khusus...';
                     inHal.setAttribute('inputmode', 'text');
                     inHal.classList.remove('tabular-nums');
-                    inHal.setAttribute('list', /gh[ao]rib/i.test(jilid) ? 'datalistMateriGharib' : 'datalistMateriTajwid');
                     if (btnDrill) btnDrill.classList.add('hidden');
+                    if (typeof syncWafaMateriDropdownForInput === 'function') {
+                        syncWafaMateriDropdownForInput(inHal, jilid, currentVal, {
+                            selectClass: 'w-full border border-gray-200 rounded-xl px-2.5 py-2 text-xs bg-white font-semibold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniGreen',
+                            onChange: updateTargetWafaPreview
+                        });
+                    }
                 } else {
+                    if (typeof syncWafaMateriDropdownForInput === 'function') {
+                        syncWafaMateriDropdownForInput(inHal, jilid, currentVal, {});
+                    }
+                    inHal.classList.remove('hidden');
                     if (lbl) lbl.textContent = 'Halaman Target:';
                     inHal.placeholder = 'misal: 39';
                     inHal.setAttribute('inputmode', 'numeric');
                     inHal.classList.add('tabular-nums');
-                    inHal.removeAttribute('list');
                     if (btnDrill) btnDrill.classList.remove('hidden');
+                    if (rawValOverride !== undefined) inHal.value = currentVal;
                 }
-                if (rawValOverride !== undefined) inHal.value = currentVal;
             }
         }
         updateTargetWafaPreview();

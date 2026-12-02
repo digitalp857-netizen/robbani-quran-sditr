@@ -146,7 +146,6 @@
 
     function isTailwindCssReady() {
         try {
-            if (typeof window.tailwind === 'undefined') return false;
             var probe = document.createElement('div');
             probe.className = 'rounded-xl p-3';
             probe.style.position = 'absolute';
@@ -688,6 +687,166 @@
         if (s.indexOf('tajwid') !== -1 || s.indexOf('gharib') !== -1 || s.indexOf('ghorib') !== -1) return 'materi';
         if ((s.indexOf('qur') !== -1) && !/\d/.test(s)) return 'ayat';
         return 'halaman';
+    }
+
+    var MASTER_WAFA_TAJWID_MATERI = [
+        'BAB 1. Ghunnah',
+        'BAB 2. Hukum Nun Sukun atau Tanwin',
+        'BAB 3. Mim Sukun',
+        'BAB 4. Idghom',
+        'BAB 5. Idzhar Wajib',
+        "BAB 6. Alif Lam (Al Ta'rif)",
+        'BAB 7. Lafdzul Jalalah',
+        "BAB 8. Hukum Ro'",
+        'BAB 9. Qolqolah',
+        'BAB 10. Hukum Bacaan Panjang (Mad)'
+    ];
+
+    var MASTER_WAFA_GHARIB_MATERI = [
+        'Isymam',
+        'Imalah',
+        'Tashil',
+        'Naql',
+        'Nun Wiqoyah',
+        'Shifrul Mustathil',
+        'Shifrul Mustadir',
+        'Saktah',
+        'Badal/Ibdal',
+        'Baroah'
+    ];
+
+    function getWafaMateriListClient(jilid) {
+        return /gh[ao]rib/i.test(String(jilid || '')) ? MASTER_WAFA_GHARIB_MATERI : MASTER_WAFA_TAJWID_MATERI;
+    }
+
+    function getWafaMateriIndexClient(jilid, rawVal) {
+        var val = String(rawVal || '').trim();
+        if (!val) return 0;
+        var isGharib = /gh[ao]rib/i.test(String(jilid || ''));
+        var list = getWafaMateriListClient(jilid);
+        var lowVal = val.toLowerCase();
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].toLowerCase() === lowVal) return i + 1;
+        }
+        for (var j = 0; j < list.length; j++) {
+            var cleanItem = list[j].toLowerCase().replace(/^bab\s*\d+\.?\s*/i, '').trim();
+            if (cleanItem && (lowVal === cleanItem || lowVal.indexOf(cleanItem) !== -1)) return j + 1;
+        }
+        if (!isGharib) {
+            var mBab = val.match(/bab\s*(\d+)/i);
+            if (mBab) {
+                var n = parseInt(mBab[1], 10);
+                if (!isNaN(n) && n >= 1 && n <= 10) return n;
+            }
+        }
+        return 0;
+    }
+
+    function syncWafaMateriDropdownForInput(inp, jilid, rawVal, opts) {
+        if (!inp || !inp.parentNode) return false;
+        opts = opts || {};
+        var mode = getWafaInputModeClient(jilid);
+        var sel = inp._wafaMateriSelect || null;
+
+        if (mode !== 'materi') {
+            if (sel) {
+                sel.classList.add('hidden');
+                sel.required = false;
+            }
+            inp.removeAttribute('list');
+            return false;
+        }
+
+        var list = getWafaMateriListClient(jilid);
+        var isGharib = /gh[ao]rib/i.test(String(jilid || ''));
+        var defaultCls = 'w-full border border-gray-200 rounded-xl px-2.5 py-2 text-xs bg-white font-semibold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue';
+
+        if (!sel) {
+            sel = document.createElement('select');
+            sel.className = (opts.selectClass || defaultCls) + ' wafa-materi-select';
+            sel._linkedInput = inp;
+            inp._wafaMateriSelect = sel;
+            inp.parentNode.insertBefore(sel, inp);
+            sel.addEventListener('change', function () {
+                var targetInp = sel._linkedInput;
+                var cfg = sel._materiCfg || {};
+                if (!targetInp) return;
+                if (sel.value === '__CUSTOM__') {
+                    targetInp.classList.remove('hidden');
+                    if (cfg.isRequired) {
+                        targetInp.required = true;
+                        sel.required = false;
+                    }
+                    try { targetInp.focus(); } catch (e) {}
+                } else {
+                    targetInp.value = sel.value;
+                    targetInp.classList.add('hidden');
+                    if (cfg.isRequired) {
+                        targetInp.required = false;
+                        sel.required = true;
+                    }
+                }
+                try {
+                    targetInp.dispatchEvent(new Event('input', { bubbles: true }));
+                } catch (eEv) {}
+                if (typeof cfg.onChange === 'function') {
+                    cfg.onChange(targetInp.value, sel.value);
+                }
+            });
+        } else if (opts.selectClass) {
+            sel.className = opts.selectClass + ' wafa-materi-select';
+        }
+        sel._materiCfg = opts;
+
+        var emptyLabel = opts.placeholderEmpty || (isGharib ? '-- Pilih Materi Gharib --' : '-- Pilih Materi Tajwid --');
+        var optHtml = '<option value="">' + emptyLabel + '</option>';
+        for (var i = 0; i < list.length; i++) {
+            var safeItem = list[i].replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            optHtml += '<option value="' + safeItem + '">' + safeItem + '</option>';
+        }
+        optHtml += '<option value="__CUSTOM__">Tulis Sendiri...</option>';
+        sel.innerHTML = optHtml;
+        sel.classList.remove('hidden');
+        inp.removeAttribute('list');
+
+        var val = String(rawVal !== undefined ? rawVal : (inp.value || '')).trim();
+        var matched = '';
+        if (val) {
+            var lowV = val.toLowerCase();
+            for (var k = 0; k < list.length; k++) {
+                if (list[k].toLowerCase() === lowV) {
+                    matched = list[k];
+                    break;
+                }
+            }
+        }
+
+        if (matched) {
+            sel.value = matched;
+            inp.value = matched;
+            inp.classList.add('hidden');
+            if (opts.isRequired) {
+                inp.required = false;
+                sel.required = true;
+            }
+        } else if (val !== '') {
+            sel.value = '__CUSTOM__';
+            inp.value = val;
+            inp.classList.remove('hidden');
+            if (opts.isRequired) {
+                inp.required = true;
+                sel.required = false;
+            }
+        } else {
+            sel.value = '';
+            inp.value = '';
+            inp.classList.add('hidden');
+            if (opts.isRequired) {
+                inp.required = false;
+                sel.required = true;
+            }
+        }
+        return true;
     }
 
     function getWafaCapaianLabelClient(jilid) {
@@ -2226,23 +2385,32 @@
         }
     }
 
+    var activeToastTimer = null;
+
     function showToast(message, type) {
         var toast = document.getElementById('toast');
         var toastMsg = document.getElementById('toastMsg');
         var toastIcon = document.getElementById('toastIcon');
         if (!toast || !toastMsg) return;
 
+        if (activeToastTimer) {
+            clearTimeout(activeToastTimer);
+            activeToastTimer = null;
+        }
+
         toastMsg.innerText = message;
         if (toastIcon) {
             if (type === 'error') toastIcon.className = 'fa-solid fa-circle-exclamation text-rose-500 text-lg flex-shrink-0';
+            else if (type === 'warning') toastIcon.className = 'fa-solid fa-triangle-exclamation text-amber-400 text-lg flex-shrink-0';
             else if (type === 'info') toastIcon.className = 'fa-solid fa-circle-info text-cyan-400 text-lg flex-shrink-0';
             else toastIcon.className = 'fa-solid fa-circle-check text-robbaniGreen text-lg flex-shrink-0';
         }
 
         toast.classList.remove('translate-y-24', 'opacity-0');
-        setTimeout(function () {
+        activeToastTimer = setTimeout(function () {
             toast.classList.add('translate-y-24', 'opacity-0');
-        }, 3500);
+            activeToastTimer = null;
+        }, 3800);
     }
 
     var activeConfirmActionCallback = null;
