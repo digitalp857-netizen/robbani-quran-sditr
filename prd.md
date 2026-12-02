@@ -39,6 +39,8 @@ ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
 - Komponen `view_bulanan` di-include sebelum `view_raport` di `index.html`.
 
 ### Log Pembaruan Resmi (Changelog)
+- **[Resolved] Penerapan Revisi Tahap 43: Pencarian Cepat Siswa di Menu Daftar Kelompok (2026-12-02 — GAS `@21`):**
+  - **Pencarian Real-Time 0 ms (`view_kelompok.html`, `tw_compiled.html`):** Menambahkan kotak `#kelompokSearchSiswa` beserta tombol hapus cepat `#btnClearKelompokSearch` (`×`/`Esc`) di header kartu **Daftar Peserta Kelompok Belajar**, lengkap dengan normalisasi huruf kecil/besar (`normalizeKelompokSearchText()`), tanda baca ringan, dan pencarian multi-kata yang langsung menyaring daftar terintegrasi dengan seluruh filter atas dan pagination.
 - **[Resolved] Penerapan Revisi Tahap 42: Pre-compiled Tailwind Anti-FOUC HP, Buka Kunci Pengajar Admin Rapor, Hapus Pejabat Lama, Dropdown Materi Tajwid & Gharib, Header Kolom Per Jenjang, Fix Toast & Respon Simpan Rapor (2026-12-02 — GAS `@20`):**
   - **Pre-compiled Tailwind CSS Statis Anti-FOUC (`tw_compiled.html`, `index.html`, `css.html`, `js_core.html`):** CSS Tailwind v3.4.19 dikompilasi statis langsung ke `tw_compiled.html` (74,68 KB) tanpa ketergantungan `cdn.tailwindcss.com`, dilengkapi mirror fallback FontAwesome `jsdelivr` dan penguncian `[id^="tab"].hidden` / `[id^="subTab"].hidden`.
   - **Buka Kunci Pengajar Admin & Penghapusan Pejabat Lama (`view_raport.html`, `js_raport.html`, `Kode.gs`, `raport.gs`, `bulanan.gs`, `harian_capaian.gs`, `js_admin.html`):** Admin bebas memilih pengajar lain di Tab Input Nilai Rapor (Guru biasa tetap terkunci), seluruh nama pejabat & dummy statis lama dibersihkan dan langsung disinkronkan dari Pengaturan (`ROBBANI_APP_SETTINGS`).

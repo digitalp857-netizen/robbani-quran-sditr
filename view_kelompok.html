@@ -145,14 +145,32 @@
 
     <!-- Tabel Daftar Peserta Kelompok Belajar -->
     <div class="bg-white/95 backdrop-blur-sm rounded-2xl card-shadow overflow-hidden border border-gray-100">
-        <div class="p-3.5 sm:p-4 border-b border-gray-100 flex items-center justify-between">
-            <div class="flex items-center gap-2">
-                <i class="fa-solid fa-users text-robbaniBlue text-sm"></i>
-                <span class="text-xs sm:text-sm font-bold text-gray-800">Daftar Peserta Kelompok Belajar</span>
+        <div class="p-3.5 sm:p-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="flex items-center justify-between gap-2 min-w-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <i class="fa-solid fa-users text-robbaniBlue text-sm shrink-0"></i>
+                    <span class="text-xs sm:text-sm font-bold text-gray-800 truncate">Daftar Peserta Kelompok Belajar</span>
+                </div>
+                <span class="text-[10px] text-gray-400 font-medium hidden lg:inline shrink-0">
+                    &bull; Urutan bertingkat: Kelas 1&ndash;6, kemudian Alfabetis A &ndash; Z
+                </span>
             </div>
-            <span class="text-[10px] text-gray-400 font-medium hidden sm:inline">
-                Urutan bertingkat: Kelas 1&ndash;3, kemudian Alfabetis A &ndash; Z
-            </span>
+            <div class="relative w-full sm:w-64 shrink-0">
+                <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400 text-xs">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </span>
+                <input type="text" id="kelompokSearchSiswa"
+                    oninput="onKelompokSearchInput()"
+                    onkeydown="if(event.key==='Escape'){clearKelompokSearch();}"
+                    placeholder="Cari nama siswa..."
+                    autocomplete="off"
+                    class="w-full sm:w-64 pl-8 pr-8 py-1.5 border border-gray-200 rounded-xl text-base sm:text-xs bg-gray-50/70 focus:bg-white focus:ring-2 focus:ring-robbaniBlue outline-none font-semibold text-gray-800 transition">
+                <button type="button" id="btnClearKelompokSearch" onclick="clearKelompokSearch()"
+                    title="Hapus pencarian"
+                    class="hidden absolute inset-y-0 right-2 flex items-center justify-center w-6 text-gray-400 hover:text-rose-500 cursor-pointer">
+                    <i class="fa-solid fa-circle-xmark text-xs"></i>
+                </button>
+            </div>
         </div>
 
         <div class="overflow-x-auto sm:overflow-visible">
@@ -747,13 +765,44 @@
         }
     }
 
+    function normalizeKelompokSearchText(raw) {
+        return String(raw || '')
+            .toLowerCase()
+            .replace(/['’`.,\-]/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function onKelompokSearchInput() {
+        var inp = document.getElementById('kelompokSearchSiswa');
+        var btnClr = document.getElementById('btnClearKelompokSearch');
+        if (btnClr) {
+            btnClr.classList.toggle('hidden', !(inp && String(inp.value || '').trim().length > 0));
+        }
+        applyKelompokClientFilters();
+    }
+
+    function clearKelompokSearch() {
+        var inp = document.getElementById('kelompokSearchSiswa');
+        var btnClr = document.getElementById('btnClearKelompokSearch');
+        if (inp) {
+            inp.value = '';
+            try { inp.focus(); } catch (e) {}
+        }
+        if (btnClr) btnClr.classList.add('hidden');
+        applyKelompokClientFilters();
+    }
+
     function applyKelompokClientFilters() {
         var selWafa = document.getElementById('kelompokFilterWafa');
         var selJuz = document.getElementById('kelompokFilterJuz');
+        var inSearch = document.getElementById('kelompokSearchSiswa');
         var badge = document.getElementById('kelompokMemberCountBadge');
 
         var wafaVal = selWafa ? selWafa.value.trim().toLowerCase() : 'semua';
         var juzVal = selJuz ? selJuz.value.trim().toLowerCase() : 'semua';
+        var normSearch = normalizeKelompokSearchText(inSearch ? inSearch.value : '');
+        var searchTokens = normSearch ? normSearch.split(' ') : [];
 
         // Checklist Kelas
         var allKelasCbs = document.querySelectorAll('#listKelompokKelasCheckboxes .chk-kelompok-kelas');
@@ -825,6 +874,16 @@
                 var sS = String(s.tahfidzSurah || '').toLowerCase().replace(/[^a-z0-9]/g, '');
                 if (!sS || !allowedSurahsClean[sS]) {
                     return false;
+                }
+            }
+
+            // Filter Pencarian Cepat Nama Siswa (Case-Insensitive & Multi-Kata)
+            if (searchTokens.length > 0) {
+                var normNamaSiswa = normalizeKelompokSearchText(s.namaSiswa || '');
+                for (var tIdx = 0; tIdx < searchTokens.length; tIdx++) {
+                    if (normNamaSiswa.indexOf(searchTokens[tIdx]) === -1) {
+                        return false;
+                    }
                 }
             }
 

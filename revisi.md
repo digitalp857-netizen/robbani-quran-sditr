@@ -1,3 +1,20 @@
+# DOKUMEN REVISI SISTEM TAHAP 43 (revisi.md)
+================================================================================
+STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
+Tanggal Penyelesaian: 2026-12-02
+Rilis GAS Web App: Versi `@21`
+Modul: Pencarian Cepat Siswa di Daftar Kelompok ([view_kelompok.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_kelompok.html) & [tw_compiled.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/tw_compiled.html))
+================================================================================
+
+### 1. Kebutuhan & Hasil Implementasi:
+1. **Kotak Pencarian Cepat Siswa di Daftar Peserta Kelompok Belajar ([view_kelompok.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_kelompok.html)):**
+   - Menambahkan input `#kelompokSearchSiswa` tepat di bar header kartu **Daftar Peserta Kelompok Belajar** dengan tombol hapus cepat `#btnClearKelompokSearch` (`×` & `Esc`) dan layout responsif desktop/HP (`text-base sm:text-xs`).
+2. **Normalisasi Huruf Kecil/Besar & Pencarian Multi-Kata Real-Time ([view_kelompok.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_kelompok.html)):**
+   - Menambahkan `normalizeKelompokSearchText()`, `onKelompokSearchInput()`, dan `clearKelompokSearch()` pada `applyKelompokClientFilters()` (0 ms di sisi klien) yang menyamakan huruf besar/kecil, menyingkirkan apostrof/tanda baca ringan, mendukung banyak kata acak, mempertahankan kata kunci saat edit guru, serta otomatis mereset pagination ke halaman 1 dan memperbarui badge jumlah siswa.
+   - Merapikan keterangan rentang urutan menjadi `Kelas 1–6` serta mengompilasi ulang [tw_compiled.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/tw_compiled.html) (**74,75 KB**).
+
+---
+
 # DOKUMEN REVISI SISTEM TAHAP 42 (revisi.md)
 ================================================================================
 STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
