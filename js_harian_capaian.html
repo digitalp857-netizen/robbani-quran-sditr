@@ -11,6 +11,9 @@
     /* 4. KONTROLER INPUT CAPAIAN SISWA & REAL-TIME SUMMARY KELAS                */
     /* ========================================================================== */
 
+    var lastLoadedCapaianSiswa = null;
+    var capaianLastFetchToken = 0;
+
     function initInputHarianTab() {
         var tgl = document.getElementById('capaianTanggal');
         if (tgl && !tgl.value) tgl.value = getTodayDateStringClient();
@@ -229,6 +232,12 @@
         if (mode === 'all') { boxW.classList.remove('hidden'); boxT.classList.remove('hidden'); }
         else if (mode === 'wafa') { boxW.classList.remove('hidden'); boxT.classList.add('hidden'); }
         else if (mode === 'tahfidz') { boxW.classList.add('hidden'); boxT.classList.remove('hidden'); }
+
+        var editInp = document.getElementById('editCapaianId');
+        if (lastLoadedCapaianSiswa && (!editInp || !editInp.value)) {
+            renderCapaianLastBannerAndAlerts(lastLoadedCapaianSiswa);
+            applyDefaultJilidAndSurahFromLast(lastLoadedCapaianSiswa, { onlyFillIfEmpty: true });
+        }
     }
 
     function getDailyNoteTemplatesClient() {
@@ -502,6 +511,136 @@
         }
     }
 
+    function isNilaiCapaianPerluUlang(nilai) {
+        return /^\s*(?:B-|C(?:\b|\s|\(|$))/i.test(String(nilai || '').trim());
+    }
+
+    function formatNilaiCapaianShort_(nilai) {
+        var s = String(nilai || '').trim().toUpperCase();
+        if (!s || s === '-') return '';
+        var m = s.match(/^(B-|A|B|C)/);
+        return m ? m[1] : s;
+    }
+
+    function clearCapaianRepeatAlertsUI() {
+        var boxW = document.getElementById('boxInputWafa');
+        var boxT = document.getElementById('boxInputTahfidz');
+        var badgeW = document.getElementById('badgeRepeatWafa');
+        var badgeT = document.getElementById('badgeRepeatTahfidz');
+        var infoBox = document.getElementById('infoCapaianTerakhirSiswa');
+
+        if (badgeW) { badgeW.classList.add('hidden'); badgeW.innerHTML = ''; }
+        if (badgeT) { badgeT.classList.add('hidden'); badgeT.innerHTML = ''; }
+        if (boxW) {
+            boxW.classList.remove('bg-amber-50/50', 'border-amber-300');
+            boxW.classList.add('bg-green-50/40', 'border-green-100');
+        }
+        if (boxT) {
+            boxT.classList.remove('bg-amber-50/50', 'border-amber-300');
+            boxT.classList.add('bg-blue-50/40', 'border-blue-100');
+        }
+        if (infoBox) {
+            var isHidden = infoBox.classList.contains('hidden');
+            infoBox.className = 'bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-950 font-medium' + (isHidden ? ' hidden' : '');
+        }
+    }
+
+    function renderCapaianLastBannerAndAlerts(combinedLast) {
+        var box = document.getElementById('infoCapaianTerakhirSiswa');
+        var boxW = document.getElementById('boxInputWafa');
+        var boxT = document.getElementById('boxInputTahfidz');
+        var badgeW = document.getElementById('badgeRepeatWafa');
+        var badgeT = document.getElementById('badgeRepeatTahfidz');
+        if (!combinedLast) {
+            clearCapaianRepeatAlertsUI();
+            return;
+        }
+
+        var hasWafaPrev = Boolean(combinedLast.wafaJilid && combinedLast.wafaJilid !== '-' && combinedLast.wafa && combinedLast.wafa !== '-');
+        var hasTahfidzPrev = Boolean(combinedLast.tahfidzSurah && combinedLast.tahfidzSurah !== '-' && combinedLast.tahfidz && combinedLast.tahfidz !== '-');
+        var wNeedsRepeat = hasWafaPrev && isNilaiCapaianPerluUlang(combinedLast.nilaiWafa);
+        var tNeedsRepeat = hasTahfidzPrev && isNilaiCapaianPerluUlang(combinedLast.nilaiTahfidz);
+
+        var showWafa = (currentCapaianMode !== 'tahfidz');
+        var showTahfidz = (currentCapaianMode !== 'wafa');
+        var activeWRepeat = showWafa && wNeedsRepeat;
+        var activeTRepeat = showTahfidz && tNeedsRepeat;
+        var anyActiveRepeat = activeWRepeat || activeTRepeat;
+        var hasActiveLancar = (showWafa && hasWafaPrev && !wNeedsRepeat) || (showTahfidz && hasTahfidzPrev && !tNeedsRepeat);
+
+        var shortNW = formatNilaiCapaianShort_(combinedLast.nilaiWafa);
+        var shortNT = formatNilaiCapaianShort_(combinedLast.nilaiTahfidz);
+
+        if (boxW) {
+            if (activeWRepeat) {
+                boxW.classList.remove('bg-green-50/40', 'border-green-100');
+                boxW.classList.add('bg-amber-50/50', 'border-amber-300');
+            } else {
+                boxW.classList.remove('bg-amber-50/50', 'border-amber-300');
+                boxW.classList.add('bg-green-50/40', 'border-green-100');
+            }
+        }
+        if (badgeW) {
+            if (activeWRepeat) {
+                badgeW.innerHTML = '<i class="fa-solid fa-rotate-left text-amber-600 text-[9.5px] shrink-0"></i><span>Ulangi pertemuan lalu: ' + escapeHtmlCatatanClient_(combinedLast.wafa) + ' (Nilai ' + escapeHtmlCatatanClient_(shortNW) + ')</span>';
+                badgeW.classList.remove('hidden');
+            } else {
+                badgeW.classList.add('hidden');
+                badgeW.innerHTML = '';
+            }
+        }
+
+        if (boxT) {
+            if (activeTRepeat) {
+                boxT.classList.remove('bg-blue-50/40', 'border-blue-100');
+                boxT.classList.add('bg-amber-50/50', 'border-amber-300');
+            } else {
+                boxT.classList.remove('bg-amber-50/50', 'border-amber-300');
+                boxT.classList.add('bg-blue-50/40', 'border-blue-100');
+            }
+        }
+        if (badgeT) {
+            if (activeTRepeat) {
+                badgeT.innerHTML = '<i class="fa-solid fa-rotate-left text-amber-600 text-[9.5px] shrink-0"></i><span>Ulangi pertemuan lalu: ' + escapeHtmlCatatanClient_(combinedLast.tahfidz) + ' (Nilai ' + escapeHtmlCatatanClient_(shortNT) + ')</span>';
+                badgeT.classList.remove('hidden');
+            } else {
+                badgeT.classList.add('hidden');
+                badgeT.innerHTML = '';
+            }
+        }
+
+        if (box) {
+            box.className = anyActiveRepeat
+                ? 'bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-950 font-medium'
+                : 'bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-950 font-medium';
+
+            var iconCls = anyActiveRepeat ? 'fa-solid fa-triangle-exclamation text-amber-600 mr-1.5' : 'fa-solid fa-clock-rotate-left text-emerald-600 mr-1.5';
+            var wBadgeHtml = '';
+            if (hasWafaPrev) {
+                wBadgeHtml = wNeedsRepeat
+                    ? ' <span class="inline-block bg-rose-100 text-rose-800 border border-rose-200 text-[10px] font-extrabold px-1.5 py-0.5 rounded-md align-middle">' + escapeHtmlCatatanClient_(shortNW) + ' &bull; Ulangi</span>'
+                    : (shortNW ? ' <span class="inline-block bg-emerald-100 text-emerald-800 text-[10px] font-bold px-1.5 py-0.5 rounded-md align-middle">' + escapeHtmlCatatanClient_(shortNW) + '</span>' : '');
+            }
+            var tBadgeHtml = '';
+            if (hasTahfidzPrev) {
+                tBadgeHtml = tNeedsRepeat
+                    ? ' <span class="inline-block bg-rose-100 text-rose-800 border border-rose-200 text-[10px] font-extrabold px-1.5 py-0.5 rounded-md align-middle">' + escapeHtmlCatatanClient_(shortNT) + ' &bull; Ulangi</span>'
+                    : (shortNT ? ' <span class="inline-block bg-blue-100 text-blue-800 text-[10px] font-bold px-1.5 py-0.5 rounded-md align-middle">' + escapeHtmlCatatanClient_(shortNT) + '</span>' : '');
+            }
+
+            var btnHtml = hasActiveLancar
+                ? '<button type="button" onclick="applyLanjutanCapaianAuto()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] px-3 py-1 rounded-lg transition active:scale-95 shadow-2xs shrink-0 cursor-pointer flex items-center gap-1"><i class="fa-solid fa-play text-[9px]"></i> Gunakan Lanjutan</button>'
+                : '<button type="button" onclick="applyLanjutanCapaianAuto()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] px-3 py-1 rounded-lg transition active:scale-95 shadow-2xs shrink-0 cursor-pointer flex items-center gap-1"><i class="fa-solid fa-rotate-left text-[9px]"></i> Isi Ulang Materi Lalu</button>';
+
+            box.innerHTML = '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
+                '<div class="leading-relaxed"><i class="' + iconCls + '"></i><strong>Setoran Terakhir (' + escapeHtmlCatatanClient_(combinedLast.tanggal || '-') + '):</strong> ' +
+                'Wafa: <span class="font-bold ' + (activeWRepeat ? 'text-amber-900' : 'text-emerald-800') + '">' + escapeHtmlCatatanClient_(combinedLast.wafa || '-') + '</span>' + wBadgeHtml +
+                ' &bull; Tahfidz: <span class="font-bold ' + (activeTRepeat ? 'text-amber-900' : 'text-emerald-800') + '">' + escapeHtmlCatatanClient_(combinedLast.tahfidz || '-') + '</span>' + tBadgeHtml +
+                '</div>' + btnHtml + '</div>';
+            box.classList.remove('hidden');
+        }
+    }
+
     function resetFormCapaianInputs() {
         document.getElementById('capaianWafaHalaman').value = '';
         var cAqJuz = document.getElementById('capaianWafaJuz'); if (cAqJuz) cAqJuz.value = 'Juz 1';
@@ -509,10 +648,13 @@
         var cAqA = document.getElementById('capaianWafaAyat'); if (cAqA) cAqA.value = '';
         syncCapaianWafaModeUI('');
         document.getElementById('capaianTahfidzAyat').value = '';
+        var elNw = document.getElementById('capaianNilaiWafa'); if (elNw) elNw.value = 'B';
+        var elNt = document.getElementById('capaianNilaiTahfidz'); if (elNt) elNt.value = 'B';
         document.getElementById('capaianCatatan').value = '';
         syncCapaianCatatanChecklistFromInput();
         var menuCat = document.getElementById('capaianCatatanDropdownMenu');
         if (menuCat) menuCat.classList.add('hidden');
+        clearCapaianRepeatAlertsUI();
     }
 
     function setTahfidzHarianSelesai() {
@@ -523,30 +665,51 @@
         }
     }
 
-    function applyDefaultJilidAndSurahFromLast(item) {
+    function applyDefaultJilidAndSurahFromLast(item, opts) {
         if (!item) return;
+        opts = opts || {};
+        var onlyIfEmpty = Boolean(opts.onlyFillIfEmpty);
+        var wNeedsRepeat = Boolean(item.wafaJilid && item.wafaJilid !== '-' && isNilaiCapaianPerluUlang(item.nilaiWafa));
+        var tNeedsRepeat = Boolean(item.tahfidzSurah && item.tahfidzSurah !== '-' && isNilaiCapaianPerluUlang(item.nilaiTahfidz));
+
         if (currentCapaianMode !== 'tahfidz' && item.wafaJilid) {
-            if (typeof setWafaJilidSelectValueFlexible === 'function') {
-                setWafaJilidSelectValueFlexible(document.getElementById('capaianWafaJilid'), item.wafaJilid);
-            } else {
-                document.getElementById('capaianWafaJilid').value = item.wafaJilid;
+            var curWHalEl = document.getElementById('capaianWafaHalaman');
+            if (!onlyIfEmpty || !curWHalEl || !curWHalEl.value.trim()) {
+                if (typeof setWafaJilidSelectValueFlexible === 'function') {
+                    setWafaJilidSelectValueFlexible(document.getElementById('capaianWafaJilid'), item.wafaJilid);
+                } else {
+                    document.getElementById('capaianWafaJilid').value = item.wafaJilid;
+                }
+                syncCapaianWafaModeUI(wNeedsRepeat ? (item.wafaHalaman || '') : '');
             }
-            syncCapaianWafaModeUI();
+            var elNw = document.getElementById('capaianNilaiWafa');
+            if (elNw && !onlyIfEmpty) elNw.value = 'B';
         }
         if (currentCapaianMode !== 'wafa' && item.tahfidzSurah && item.tahfidzSurah !== '-') {
-            document.getElementById('capaianTahfidzJuz').value = item.tahfidzJuz || 'Juz 30';
-            if (typeof onCapaianTahfidzJuzChange === 'function') {
-                onCapaianTahfidzJuzChange(item.tahfidzSurah);
-            } else {
-                populateJurnalTahfidzSurahDropdown();
-                setSurahSelectValueFlexible(document.getElementById('capaianTahfidzSurah'), item.tahfidzSurah);
+            var curTAyatEl = document.getElementById('capaianTahfidzAyat');
+            if (!onlyIfEmpty || !curTAyatEl || !curTAyatEl.value.trim()) {
+                document.getElementById('capaianTahfidzJuz').value = item.tahfidzJuz || 'Juz 30';
+                if (typeof onCapaianTahfidzJuzChange === 'function') {
+                    onCapaianTahfidzJuzChange(item.tahfidzSurah);
+                } else {
+                    populateJurnalTahfidzSurahDropdown();
+                    setSurahSelectValueFlexible(document.getElementById('capaianTahfidzSurah'), item.tahfidzSurah);
+                }
+                if (curTAyatEl && tNeedsRepeat && item.tahfidzAyat) {
+                    curTAyatEl.value = item.tahfidzAyat;
+                }
             }
+            var elNt = document.getElementById('capaianNilaiTahfidz');
+            if (elNt && !onlyIfEmpty) elNt.value = 'B';
         }
     }
 
     function onCapaianSiswaChange() {
         var selS = document.getElementById('capaianSiswaSelect');
         var box = document.getElementById('infoCapaianTerakhirSiswa');
+        var reqToken = ++capaianLastFetchToken;
+        lastLoadedCapaianSiswa = null;
+
         if (!selS || !selS.value) {
             if (box) box.classList.add('hidden');
             resetFormCapaianInputs();
@@ -557,7 +720,8 @@
         resetFormCapaianInputs();
 
         if (box) {
-            box.innerHTML = '<div class="text-emerald-700 flex items-center gap-2"><i class="fa-solid fa-spinner fa-spin text-emerald-600"></i><span>Memeriksa setoran terakhir <strong>' + selName + '</strong>...</span></div>';
+            box.className = 'bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-950 font-medium';
+            box.innerHTML = '<div class="text-emerald-700 flex items-center gap-2"><i class="fa-solid fa-spinner fa-spin text-emerald-600"></i><span>Memeriksa setoran terakhir <strong>' + escapeHtmlCatatanClient_(selName) + '</strong>...</span></div>';
             box.classList.remove('hidden');
         }
 
@@ -566,23 +730,24 @@
 
         if (typeof google !== 'undefined' && google.script && google.script.run) {
             var handleLastCapaianResult = function (combinedLast) {
+                if (reqToken !== capaianLastFetchToken) return;
                 if (!box) return;
                 if (combinedLast && (combinedLast.wafa !== '-' || combinedLast.tahfidz !== '-' || combinedLast.tanggal)) {
-                    var safeLastJson = JSON.stringify(combinedLast).replace(/'/g, "&#39;");
-                    box.innerHTML = '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
-                        '<div><i class="fa-solid fa-clock-rotate-left text-emerald-600 mr-1.5"></i><strong>Setoran Terakhir (' + (combinedLast.tanggal || '-') + '):</strong> Wafa: <span class="font-bold text-emerald-800">' + combinedLast.wafa + '</span> &bull; Tahfidz: <span class="font-bold text-emerald-800">' + combinedLast.tahfidz + '</span></div>' +
-                        '<button type="button" onclick=\'applyLanjutanCapaianAuto(' + safeLastJson + ')\' class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] px-3 py-1 rounded-lg transition active:scale-95 shadow-2xs shrink-0 cursor-pointer flex items-center gap-1"><i class="fa-solid fa-play text-[9px]"></i> Gunakan Lanjutan</button>' +
-                        '</div>';
-                    box.classList.remove('hidden');
+                    lastLoadedCapaianSiswa = combinedLast;
+                    renderCapaianLastBannerAndAlerts(combinedLast);
                     applyDefaultJilidAndSurahFromLast(combinedLast);
                 } else {
-                    box.innerHTML = '<div class="text-gray-500">Belum ada riwayat setoran sebelumnya untuk <strong>' + selName + '</strong>.</div>';
+                    lastLoadedCapaianSiswa = null;
+                    clearCapaianRepeatAlertsUI();
+                    box.className = 'bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-950 font-medium';
+                    box.innerHTML = '<div class="text-gray-500">Belum ada riwayat setoran sebelumnya untuk <strong>' + escapeHtmlCatatanClient_(selName) + '</strong>.</div>';
                     box.classList.remove('hidden');
                 }
             };
 
             var runner = google.script.run
                 .withSuccessHandler(function (res) {
+                    if (reqToken !== capaianLastFetchToken) return;
                     if (!box) return;
                     if (res && res.status === 'success') {
                         if (res.data && !Array.isArray(res.data)) {
@@ -615,10 +780,12 @@
                             handleLastCapaianResult(null);
                         }
                     } else {
+                        clearCapaianRepeatAlertsUI();
                         box.classList.add('hidden');
                     }
                 })
                 .withFailureHandler(function (err) {
+                    if (reqToken !== capaianLastFetchToken) return;
                     if (box) box.innerHTML = '<div class="text-gray-400">Riwayat setoran standby.</div>';
                 });
 
@@ -630,19 +797,25 @@
         }
     }
 
-    function applyLanjutanCapaianAuto(item) {
+    function applyLanjutanCapaianAuto(itemArg) {
+        var item = itemArg || lastLoadedCapaianSiswa;
         if (!item) return;
-        if (item.wafaJilid && item.wafaJilid !== '-') {
+        var wRepeat = isNilaiCapaianPerluUlang(item.nilaiWafa);
+        var tRepeat = isNilaiCapaianPerluUlang(item.nilaiTahfidz);
+
+        if (currentCapaianMode !== 'tahfidz' && item.wafaJilid && item.wafaJilid !== '-') {
             if (typeof setWafaJilidSelectValueFlexible === 'function') {
                 setWafaJilidSelectValueFlexible(document.getElementById('capaianWafaJilid'), item.wafaJilid);
             } else {
                 document.getElementById('capaianWafaJilid').value = item.wafaJilid;
             }
-            var nextWafaVal = calculateNextWafaPage(item.wafaHalaman, item.wafaJilid);
-            syncCapaianWafaModeUI(nextWafaVal);
-            document.getElementById('capaianNilaiWafa').value = item.nilaiWafa || 'B';
+            var targetWafaVal = wRepeat
+                ? String(item.wafaHalaman || '').trim()
+                : calculateNextWafaPage(item.wafaHalaman, item.wafaJilid);
+            syncCapaianWafaModeUI(targetWafaVal);
+            document.getElementById('capaianNilaiWafa').value = 'B';
         }
-        if (item.tahfidzSurah && item.tahfidzSurah !== '-') {
+        if (currentCapaianMode !== 'wafa' && item.tahfidzSurah && item.tahfidzSurah !== '-') {
             document.getElementById('capaianTahfidzJuz').value = item.tahfidzJuz || 'Juz 30';
             if (typeof onCapaianTahfidzJuzChange === 'function') {
                 onCapaianTahfidzJuzChange(item.tahfidzSurah);
@@ -650,9 +823,17 @@
                 populateJurnalTahfidzSurahDropdown();
                 setSurahSelectValueFlexible(document.getElementById('capaianTahfidzSurah'), item.tahfidzSurah);
             }
-            document.getElementById('capaianNilaiTahfidz').value = item.nilaiTahfidz || 'B';
+            var elTAyat = document.getElementById('capaianTahfidzAyat');
+            if (elTAyat && tRepeat && item.tahfidzAyat) {
+                elTAyat.value = item.tahfidzAyat;
+            }
+            document.getElementById('capaianNilaiTahfidz').value = 'B';
         }
-        showToast('Setoran lanjutan diterapkan!', 'info');
+
+        var msg = (wRepeat || tRepeat)
+            ? 'Materi ulang pertemuan sebelumnya diterapkan!'
+            : 'Setoran lanjutan diterapkan!';
+        showToast(msg, 'info');
     }
 
     function calculateNextWafaPage(hal, jilid) {
@@ -762,6 +943,7 @@
         document.getElementById('bannerEditCapaian').classList.add('hidden');
         document.getElementById('capaianSiswaSelect').value = '';
         document.getElementById('infoCapaianTerakhirSiswa').classList.add('hidden');
+        lastLoadedCapaianSiswa = null;
         resetFormCapaianInputs();
         var tgl = document.getElementById('capaianTanggal');
         if (tgl && !tgl.value) tgl.value = getTodayDateStringClient();
@@ -1144,6 +1326,10 @@
         else setModeCapaian('all');
 
         document.getElementById('editCapaianId').value = row.id;
+        lastLoadedCapaianSiswa = null;
+        clearCapaianRepeatAlertsUI();
+        var infoLastBox = document.getElementById('infoCapaianTerakhirSiswa');
+        if (infoLastBox) infoLastBox.classList.add('hidden');
         document.getElementById('capaianTanggal').value = row.tanggal || getTodayDateStringClient();
 
         var selK = document.getElementById('capaianKelasSelect');

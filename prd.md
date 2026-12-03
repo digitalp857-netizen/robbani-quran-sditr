@@ -39,6 +39,8 @@ ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
 - Komponen `view_bulanan` di-include sebelum `view_raport` di `index.html`.
 
 ### Log Pembaruan Resmi (Changelog)
+- **[Resolved] Penerapan Revisi Tahap 45: Peringatan & Auto-Ulang Setoran Harian Nilai `B-` / `C` Independen Wafa & Tahfidz (2026-12-03 — GAS `@24`):**
+  - Meningkatkan `getLastCapaianBySiswa()` (`harian_capaian.gs`) dengan perbandingan tanggal `YYYY-MM-DD` independen Wafa vs Tahfidz, menambah badge `#badgeRepeatWafa` & `#badgeRepeatTahfidz` (`view_harian.html`), serta logika otomatis mengisi materi pertemuan sebelumnya khusus program bernilai `B-`/`C` tanpa mengganggu program yang lancar (`A`/`B`), lengkap dengan token anti-race & tombol cerdas `Gunakan Lanjutan` / `Isi Ulang Materi Lalu` (`js_harian_capaian.html`, `tw_compiled.html`).
 - **[Resolved] Penerapan Revisi Tahap 44.1: Fix Posisi Dropdown Pilih Catatan Harian Agar Selalu di Dalam Frame HP (2026-12-03 — GAS `@23`):**
   - Memindahkan pembungkus `relative` `#wrapCapaianCatatanDropdown` ke baris penuh label + tombol dan menerapkan posisi `left-0 right-0 top-full mt-1.5 w-full max-w-full sm:left-auto sm:right-0 sm:w-80` pada `#capaianCatatanDropdownMenu` di `view_harian.html` + kompilasi ulang `tw_compiled.html` (75,09 KB).
 - **[Resolved] Penerapan Revisi Tahap 44: Penyempurnaan Input Al-Qur'an/Tajwid/Gharib, Template Catatan Harian, Dashboard Ranking & Auto-Distribusi Terbaru (2026-12-03 — GAS `@22`):**

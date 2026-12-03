@@ -1,3 +1,22 @@
+# DOKUMEN REVISI SISTEM TAHAP 45 (revisi.md)
+================================================================================
+STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
+Tanggal Penyelesaian: 2026-12-03
+Rilis GAS Web App: Versi `@24`
+Modul: Peringatan & Auto-Ulang Setoran Harian Nilai `B-` / `C` Independen Wafa & Tahfidz ([harian_capaian.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/harian_capaian.gs), [view_harian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_harian.html), [js_harian_capaian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_harian_capaian.html), [tw_compiled.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/tw_compiled.html))
+================================================================================
+
+### 1. Kebutuhan & Hasil Implementasi:
+1. **Akurasi Tanggal Mundur & Pemisahan Status Wafa vs Tahfidz ([harian_capaian.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/harian_capaian.gs#L150-L245)):**
+   - Menambahkan `normalizeDateKeyCapaian_()` pada `getLastCapaianBySiswa()` untuk membandingkan tanggal ternormalisasi (`YYYY-MM-DD`) + indeks baris secara independen antara Wafa (`wafaTanggal`) dan Tahfidz (`tahfidzTanggal`).
+2. **Peringatan Visual Ringkas & Tidak Sesak untuk Nilai `B-` / `C` ([view_harian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_harian.html), [js_harian_capaian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_harian_capaian.html)):**
+   - Menambahkan badge `#badgeRepeatWafa` dan `#badgeRepeatTahfidz` di baris judul box masing-masing serta banner kontekstual `#infoCapaianTerakhirSiswa` (`renderCapaianLastBannerAndAlerts()`), yang otomatis berwarna amber khusus pada program yang nilainya `B-` atau `C`, sedangkan program bernilai `A`/`B` tetap normal tanpa peringatan dan langsung menampilkan Jilid/Surah yang sedang disetorkan.
+3. **Pengisian Otomatis Materi Pertemuan Sebelumnya & Perlindungan Predikat / Edit / Ganti Siswa ([js_harian_capaian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_harian_capaian.html)):**
+   - Program yang nilainya `B-`/`C` (`isNilaiCapaianPerluUlang()`) langsung mengisi materi/halaman/ayat pertemuan sebelumnya dan tidak naik `+1` saat tombol **`▶ Gunakan Lanjutan`** / **`↻ Isi Ulang Materi Lalu`** (`applyLanjutanCapaianAuto()`) ditekan, sementara predikat pertemuan baru tetap dimulai dari default `B (Lancar)`.
+   - Dilengkapi perlindungan `capaianLastFetchToken` anti race-condition, pembaruan instan saat berganti mode (`Lengkap`/`Wafa Saja`/`Tahfidz Saja`), escape HTML anti-XSS pada tombol & banner, serta reset penuh via `clearCapaianRepeatAlertsUI()` saat edit/batal/ganti siswa.
+
+---
+
 # DOKUMEN REVISI SISTEM TAHAP 44.1 (revisi.md)
 ================================================================================
 STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)

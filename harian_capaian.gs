@@ -147,6 +147,25 @@ function updateCapaian(payload, authToken) {
  * Endpoint ultra-ringan untuk mengambil capaian setoran terakhir 1 siswa (Wafa & Tahfidz)
  * Menggantikan pemindaian berat pagination 200 baris saat dropdown siswa berubah.
  */
+function normalizeDateKeyCapaian_(rawTgl) {
+  var s = String(rawTgl || '').trim();
+  if (!s) return '0000-00-00';
+  var iso = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+  if (iso) {
+    return iso[1] + '-' + ('0' + iso[2]).slice(-2) + '-' + ('0' + iso[3]).slice(-2);
+  }
+  var dmy = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+  if (dmy) {
+    return dmy[3] + '-' + ('0' + dmy[2]).slice(-2) + '-' + ('0' + dmy[1]).slice(-2);
+  }
+  var parsed = Date.parse(s);
+  if (!isNaN(parsed)) {
+    var dt = new Date(parsed);
+    return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2);
+  }
+  return '0000-00-00';
+}
+
 function getLastCapaianBySiswa(idSiswa, authToken) {
   try {
     var auth = verifyAuthSessionServer(authToken, ['admin', 'guru']);
@@ -178,6 +197,8 @@ function getLastCapaianBySiswa(idSiswa, authToken) {
     var cData = sheetCapaian.getRange(2, 1, cLast - 1, 12).getDisplayValues();
     var combinedLast = {
       tanggal: '',
+      wafaTanggal: '',
+      tahfidzTanggal: '',
       wafa: '-',
       wafaJilid: '',
       wafaHalaman: '',
@@ -189,39 +210,57 @@ function getLastCapaianBySiswa(idSiswa, authToken) {
       nilaiTahfidz: 'B'
     };
     var foundAny = false;
+    var bestAnyDate = '';
+    var bestAnyRow = -1;
+    var bestWDate = '';
+    var bestWRow = -1;
+    var bestTDate = '';
+    var bestTRow = -1;
 
-    // Scan mundur dari baris terbawah untuk efisiensi instan
-    for (var i = cData.length - 1; i >= 0; i--) {
+    // Bandingkan tanggal + urutan baris secara independen agar input tanggal mundur tetap akurat
+    for (var i = 0; i < cData.length; i++) {
       var row = cData[i];
       var sId = String(row[2] || '').trim();
       if (sId !== targetSiswaId) continue;
 
       foundAny = true;
-      if (!combinedLast.tanggal) {
-        combinedLast.tanggal = String(row[1] || '').trim();
+      var rawTgl = String(row[1] || '').trim();
+      var dateKey = normalizeDateKeyCapaian_(rawTgl);
+      if (dateKey > bestAnyDate || (dateKey === bestAnyDate && i >= bestAnyRow)) {
+        bestAnyDate = dateKey;
+        bestAnyRow = i;
+        combinedLast.tanggal = rawTgl;
       }
 
       var wJilid = String(row[3] || '').trim();
       var wHal = String(row[4] || '').trim();
-      if (combinedLast.wafa === '-' && wJilid && wJilid !== '-') {
-        combinedLast.wafa = (typeof formatWafaDisplayBackend === 'function') ? formatWafaDisplayBackend(wJilid, wHal) : (wJilid + (wHal ? ' Hal. ' + wHal : ''));
-        combinedLast.wafaJilid = wJilid;
-        combinedLast.wafaHalaman = wHal;
-        combinedLast.nilaiWafa = row[9] || 'B';
+      if (wJilid && wJilid !== '-') {
+        if (dateKey > bestWDate || (dateKey === bestWDate && i >= bestWRow)) {
+          bestWDate = dateKey;
+          bestWRow = i;
+          combinedLast.wafaTanggal = rawTgl;
+          combinedLast.wafa = (typeof formatWafaDisplayBackend === 'function') ? formatWafaDisplayBackend(wJilid, wHal) : (wJilid + (wHal ? ' Hal. ' + wHal : ''));
+          combinedLast.wafaJilid = wJilid;
+          combinedLast.wafaHalaman = wHal;
+          combinedLast.nilaiWafa = String(row[9] || 'B').trim() || 'B';
+        }
       }
 
       var tJuz = String(row[5] || '').trim();
       var tSurah = String(row[6] || '').trim();
       var tAyat = String(row[7] || '').trim();
-      if (combinedLast.tahfidz === '-' && tSurah && tSurah !== '-') {
-        combinedLast.tahfidz = tSurah + (tAyat ? ' (' + tAyat + ')' : '');
-        combinedLast.tahfidzJuz = tJuz || 'Juz 30';
-        combinedLast.tahfidzSurah = tSurah;
-        combinedLast.tahfidzAyat = tAyat;
-        combinedLast.nilaiTahfidz = row[10] || 'B';
+      if (tSurah && tSurah !== '-') {
+        if (dateKey > bestTDate || (dateKey === bestTDate && i >= bestTRow)) {
+          bestTDate = dateKey;
+          bestTRow = i;
+          combinedLast.tahfidzTanggal = rawTgl;
+          combinedLast.tahfidz = tSurah + (tAyat ? ' (' + tAyat + ')' : '');
+          combinedLast.tahfidzJuz = tJuz || 'Juz 30';
+          combinedLast.tahfidzSurah = tSurah;
+          combinedLast.tahfidzAyat = tAyat;
+          combinedLast.nilaiTahfidz = String(row[10] || 'B').trim() || 'B';
+        }
       }
-
-      if (combinedLast.wafa !== '-' && combinedLast.tahfidz !== '-') break;
     }
 
     var resObj = {
