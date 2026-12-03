@@ -968,4 +968,22 @@
         content-visibility: auto;
         contain-intrinsic-size: 1px 500px;
     }
+
+    /* Label Filter Adaptif 1-Baris (Anti Patah Baris di Tablet 11" & Semua Perangkat) */
+    .filter-label-box {
+        container-type: inline-size;
+        width: 100%;
+        min-width: 0;
+    }
+    .filter-label-nowrap {
+        display: flex;
+        align-items: center;
+        white-space: nowrap !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.25;
+        font-size: 9.5px;
+        font-size: clamp(7.5px, 6.2cqi, 10px);
+        letter-spacing: 0.02em;
+    }
 </style>

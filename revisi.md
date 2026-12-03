@@ -1,3 +1,25 @@
+# DOKUMEN REVISI SISTEM TAHAP 47 (revisi.md)
+================================================================================
+STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
+Tanggal Penyelesaian: 2026-12-04
+Rilis GAS Web App: Versi `@26`
+Modul: Header Lega Tanpa Tanggal, Label Filter 1-Baris Responsif, Default Cetak Rapor Kelompok Binaan, Pencarian Cepat & Filter Checklist Capaian Rekap Bulanan ([index.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/index.html), [css.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/css.html), [view_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_bulanan.html), [bulanan.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/bulanan.gs), [js_core.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_core.html), [js_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_bulanan.html), [js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html), [tw_compiled.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/tw_compiled.html))
+================================================================================
+
+### 1. Kebutuhan & Hasil Implementasi Tahap 47:
+1. **Header Lebih Lega Tanpa Lokasi & Tanggal di Semua Perangkat ([index.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/index.html), [js_core.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_core.html)):**
+   - Menghapus badge `#headerCurrentDate` (`Banjarbaru, ...`) di semua perangkat dan menjaga `#headerSemBadge` tetap `whitespace-nowrap` sehingga judul aplikasi di header menjadi lebih lega dan tidak mudah terpotong.
+2. **Label Filter Fleksibel 1-Baris di Tablet 11" & Semua Perangkat ([css.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/css.html), [view_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_bulanan.html)):**
+   - Menambahkan pembungkus `.filter-label-box` (`container-type: inline-size`) dan `.filter-label-nowrap` (`clamp(7.5px, 6.2cqi, 10px)`, `white-space: nowrap`) khusus pada label filter di Dashboard Bulanan (`#gridFilterUtamaBulanan`) dan Rekap Capaian Bulanan agar seluruh 5 kolom filter tidak patah 2 baris dan tetap sejajar rata bawah tanpa mengganggu `z-index` popover.
+3. **Default Tab Cetak Rapor = `Kelompok Guru Binaan (Semua Jenjang)` ([js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html)):**
+   - Mengubah fallback default Tab Cetak F4 menjadi `'kelompok_semua_jenjang'`, memperbaiki urutan sinkronisasi `selK → selG → hintRole` di `populateRaportDropdowns()` agar guru langsung terkunci ke `Cetak Kelompok Saya` dan admin otomatis mengarah ke akun guru binaannya / guru pertama (bukan `-- Semua Pengajar --`), sementara pilihan rombel manual (`Kelas 1 A`, dll.) tetap terjaga.
+4. **Pencarian Siswa Cepat, Filter Checklist Capaian & Ringkasan Opsi C pada Rekap Capaian Bulanan ([bulanan.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/bulanan.gs), [view_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_bulanan.html), [js_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_bulanan.html), [js_core.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_core.html)):**
+   - Menyertakan `wafaJilid` & `tahfidzJuz` pada `getStudentMonthlyRecap()` dengan cache baru `STU_RECAP_V2_` tanpa pembacaan sheet tambahan.
+   - Menambahkan toolbar ramping di bawah kartu KPI: popover `#rekapCapaianPopover` (9 ceklis Wafa termasuk `Belum Input (-)`, baris utama Tahfidz `Juz 30–26` + `Belum Input (-)` serta lipatan `#wrapRekapJuz125` untuk `Juz 1–25`) di kiri dan pencarian siswa cepat (`#rekapSearchSiswaInput`) di kanan dengan normalisasi huruf besar/kecil, apostrof/petik, tanda baca, dan multi-kata.
+   - Menerapkan pola **Opsi C**: 2 kartu KPI besar tetap mengikuti filter atas (selaras dengan Excel & PDF F4), sementara strip tipis `#rekapFilterSummaryStrip` muncul otomatis di atas tabel saat filter lokal/pencarian aktif beserta tombol `Reset Filter`.
+
+---
+
 # DOKUMEN REVISI SISTEM TAHAP 46 (revisi.md)
 ================================================================================
 STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)

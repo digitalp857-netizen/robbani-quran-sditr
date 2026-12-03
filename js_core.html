@@ -1269,11 +1269,6 @@
     function updateHeaderAcademicInfo() {
         try {
             var d = new Date();
-            var monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
-            var dateStr = d.getDate() + ' ' + monthNames[d.getMonth()] + ' ' + d.getFullYear();
-            var elDate = document.getElementById('headerCurrentDate');
-            if (elDate) elDate.innerText = 'Banjarbaru, ' + dateStr;
-
             var semBadge = document.getElementById('headerSemBadge');
             if (semBadge) {
                 var m = d.getMonth();
@@ -1854,6 +1849,7 @@
             if (k !== key) closeMatrixKelasPopover(k, true);
         });
         if (isHidden) {
+            if (typeof closeRekapCapaianPopover === 'function') closeRekapCapaianPopover();
             cfg.dirty = false;
             pop.classList.remove('hidden');
         } else {
@@ -1868,6 +1864,10 @@
             if (wrap && wrap.contains(e.target)) return;
             closeMatrixKelasPopover(key, true);
         });
+        var capWrap = document.getElementById('rekapCapaianDropdownWrap');
+        if (!capWrap || !capWrap.contains(e.target)) {
+            if (typeof closeRekapCapaianPopover === 'function') closeRekapCapaianPopover();
+        }
     });
 
     function syncMatrixKelasCheckStatesOnly(key) {

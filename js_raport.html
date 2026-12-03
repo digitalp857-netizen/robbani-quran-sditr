@@ -313,21 +313,23 @@
         var ownId = ownIdentity.id;
         var ownNama = ownIdentity.nama;
 
-        // 1. Dropdown Guru ditentukan lebih dulu agar Dropdown Kelas / Jenjang bisa mengikuti guru aktif
-        if (selG) {
-            var prevGVal = selG.value;
-            if (currentRaportSubTab === 'preview') {
-                // DI TAB CETAK RAPOR F4:
-                // Default per rombel = 'Semua' (Semua Pengajar -> 1 kelas lengkap terbuka untuk Admin & semua Guru),
-                // dan juga mendukung 'Kelompok Saya / Guru Binaan'.
+        // 1. Untuk Tab Input & Rekapan: Guru ditentukan lebih dulu agar Dropdown Jenjang mengikuti guru aktif.
+        //    Untuk Tab Cetak F4 ('preview'): Kelas/Kelompok diisi lebih dulu agar default Kelompok Guru Binaan sinkron sempurna.
+        if (currentRaportSubTab === 'preview') {
+            lastRaportGuruFilterVal = selG ? (selG.value || '') : '';
+            syncRaportKelasOptionsForTeacher(kelasList);
+
+            if (selG) {
+                var prevGVal = selG.value;
                 var gHtml = '<option value="Semua">-- Semua Pengajar (Semua Murid) --</option>';
                 guruList.forEach(function (g) {
                     gHtml += '<option value="' + g.id + '">' + g.nama + '</option>';
                 });
                 selG.innerHTML = gHtml;
+
+                var curKPreview = selK ? selK.value : (selectedRaportActiveKelas || 'kelompok_semua_jenjang');
                 if (isGuru) {
                     var myIdP = ownId || currentUser.idGuru || '';
-                    var curKPreview = selK ? selK.value : selectedRaportActiveKelas;
                     if (curKPreview === 'kelompok_semua_jenjang' && myIdP && selG.querySelector('option[value="' + myIdP + '"]')) {
                         selG.value = myIdP;
                     } else {
@@ -339,49 +341,72 @@
                         hintRole.classList.remove('hidden');
                     }
                 } else {
-                    if (prevGVal && selG.querySelector('option[value="' + prevGVal + '"]')) {
-                        selG.value = prevGVal;
+                    if (curKPreview === 'kelompok_semua_jenjang') {
+                        if (prevGVal && prevGVal !== 'Semua' && selG.querySelector('option[value="' + prevGVal + '"]')) {
+                            selG.value = prevGVal;
+                        } else if (ownId && selG.querySelector('option[value="' + ownId + '"]')) {
+                            selG.value = ownId;
+                        } else if (selG.options.length > 1) {
+                            selG.selectedIndex = 1;
+                        } else {
+                            selG.value = 'Semua';
+                        }
+                        selG.disabled = false;
+                        if (hintRole) {
+                            hintRole.innerText = 'Cetak Kelompok Guru';
+                            hintRole.classList.remove('hidden');
+                        }
+                    } else {
+                        if (prevGVal && selG.querySelector('option[value="' + prevGVal + '"]')) {
+                            selG.value = prevGVal;
+                        } else {
+                            selG.value = 'Semua';
+                        }
+                        selG.disabled = false;
+                        if (hintRole) {
+                            hintRole.innerText = (selG.value === 'Semua') ? 'Cetak 1 Kelas Lengkap' : 'Filter Guru / Kelompok';
+                            hintRole.classList.remove('hidden');
+                        }
+                    }
+                }
+            }
+            lastRaportGuruFilterVal = selG ? selG.value : '';
+        } else {
+            if (selG) {
+                var prevGValR = selG.value;
+                if (isGuru) {
+                    var myName = ownNama || currentUser.nama || 'Guru Pengajar';
+                    var myId = ownId || currentUser.idGuru || myName;
+                    selG.innerHTML = '<option value="' + myId + '" selected>' + myName + '</option>';
+                    selG.disabled = true;
+                    if (hintRole) {
+                        hintRole.innerText = 'Akun Terkunci';
+                        hintRole.classList.remove('hidden');
+                    }
+                } else if (isAdmin) {
+                    // Tab Input & Tab Rekapan: Admin bebas memilih pengajar lain untuk membantu input nilai, default tetap akun sendiri
+                    var gHtmlR = '<option value="Semua">-- Semua Pengajar --</option>';
+                    guruList.forEach(function (g) {
+                        var isSel = (prevGValR ? (g.id === prevGValR) : (g.id === ownId)) ? 'selected' : '';
+                        gHtmlR += '<option value="' + g.id + '" ' + isSel + '>' + g.nama + '</option>';
+                    });
+                    selG.innerHTML = gHtmlR;
+                    selG.disabled = false;
+                    if (prevGValR && selG.querySelector('option[value="' + prevGValR + '"]')) {
+                        selG.value = prevGValR;
+                    } else if (ownId && selG.querySelector('option[value="' + ownId + '"]')) {
+                        selG.value = ownId;
                     } else {
                         selG.value = 'Semua';
                     }
-                    selG.disabled = false;
-                    if (hintRole) {
-                        hintRole.innerText = (selG.value === 'Semua') ? 'Cetak 1 Kelas Lengkap' : 'Filter Guru / Kelompok';
-                        hintRole.classList.remove('hidden');
-                    }
+                    if (hintRole) hintRole.classList.add('hidden');
                 }
-            } else if (isGuru) {
-                var myName = ownNama || currentUser.nama || 'Guru Pengajar';
-                var myId = ownId || currentUser.idGuru || myName;
-                selG.innerHTML = '<option value="' + myId + '" selected>' + myName + '</option>';
-                selG.disabled = true;
-                if (hintRole) {
-                    hintRole.innerText = 'Akun Terkunci';
-                    hintRole.classList.remove('hidden');
-                }
-            } else if (isAdmin) {
-                // Tab Input & Tab Rekapan: Admin bebas memilih pengajar lain untuk membantu input nilai, default tetap akun sendiri
-                var gHtmlR = '<option value="Semua">-- Semua Pengajar --</option>';
-                guruList.forEach(function (g) {
-                    var isSel = (prevGVal ? (g.id === prevGVal) : (g.id === ownId)) ? 'selected' : '';
-                    gHtmlR += '<option value="' + g.id + '" ' + isSel + '>' + g.nama + '</option>';
-                });
-                selG.innerHTML = gHtmlR;
-                selG.disabled = false;
-                if (prevGVal && selG.querySelector('option[value="' + prevGVal + '"]')) {
-                    selG.value = prevGVal;
-                } else if (ownId && selG.querySelector('option[value="' + ownId + '"]')) {
-                    selG.value = ownId;
-                } else {
-                    selG.value = 'Semua';
-                }
-                if (hintRole) hintRole.classList.add('hidden');
             }
-        }
 
-        // 2. Dropdown Jenjang (Tab Input & Rekapan) / Kelas & Kelompok (Tab Cetak F4)
-        lastRaportGuruFilterVal = selG ? selG.value : '';
-        syncRaportKelasOptionsForTeacher(kelasList);
+            // 2. Dropdown Jenjang (Tab Input & Rekapan)
+            lastRaportGuruFilterVal = selG ? selG.value : '';
+            syncRaportKelasOptionsForTeacher(kelasList);
+        }
 
         hasAdminDefaultApplied = true;
         if (typeof syncRaportLayoutAdminButtonVisibility === 'function') {
@@ -434,7 +459,7 @@
             var prevKVal = selK.value;
             var defPreviewVal = hasRombelInSchool(selectedRaportActiveKelas)
                 ? selectedRaportActiveKelas
-                : (hasRombelInSchool(prevKVal) ? prevKVal : (allSchoolKelas.length > 0 ? allSchoolKelas[0].id : 'kelompok_semua_jenjang'));
+                : (hasRombelInSchool(prevKVal) ? prevKVal : 'kelompok_semua_jenjang');
 
             var grpLabel = isGuru ? 'Kelompok Saya (Semua Jenjang)' : 'Kelompok Guru Binaan (Semua Jenjang)';
             kHtml += '<option value="kelompok_semua_jenjang"' + (defPreviewVal === 'kelompok_semua_jenjang' ? ' selected' : '') + '>' + grpLabel + '</option>';

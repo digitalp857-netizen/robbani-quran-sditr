@@ -1263,8 +1263,8 @@ function getStudentMonthlyRecap(bulan, guru, kelas, semester) {
 
     var cacheVer = (typeof getAppCacheVersion === 'function') ? getAppCacheVersion() : '1';
     var cacheKey = (typeof buildSafeCacheKey_ === 'function')
-      ? buildSafeCacheKey_('STU_RECAP_', [cacheVer, sLast, gLast, lLast, targetBulanRaw, targetGuruRaw, targetKelasRaw, targetSemester])
-      : ('STU_RECAP_' + cacheVer + '_' + sLast + '_' + lLast + '_' + targetBulanRaw);
+      ? buildSafeCacheKey_('STU_RECAP_V2_', [cacheVer, sLast, gLast, lLast, targetBulanRaw, targetGuruRaw, targetKelasRaw, targetSemester])
+      : ('STU_RECAP_V2_' + cacheVer + '_' + sLast + '_' + lLast + '_' + targetBulanRaw);
 
     if (typeof cacheGetChunked_ === 'function') {
       var cachedR = cacheGetChunked_(cacheKey);
@@ -1333,8 +1333,10 @@ function getStudentMonthlyRecap(bulan, guru, kelas, semester) {
 
           var item = {
             bulan: rBulanRaw,
+            wafaJilid: wJilid,
             wafaCapaian: wCapaian,
             wafaStatus: wStat || (wCapaian !== '-' ? 'Mencapai Target' : 'Belum Mencapai Target'),
+            tahfidzJuz: tJuz,
             tahfidzCapaian: tCapaian,
             tahfidzStatus: tStat || (tCapaian !== '-' ? 'Mencapai Target' : 'Belum Mencapai Target')
           };
@@ -1380,8 +1382,10 @@ function getStudentMonthlyRecap(bulan, guru, kelas, semester) {
               namaGuru: sGuruNama,
               idGuru: resolvedSiswaGuruId,
               bulan: log.bulan || (isAllMonths ? '-' : String(bulan || 'September').trim()),
+              wafaJilid: log.wafaJilid || '',
               wafaCapaian: log.wafaCapaian || '-',
               wafaStatus: log.wafaStatus || 'Belum Mencapai Target',
+              tahfidzJuz: log.tahfidzJuz || '',
               tahfidzCapaian: log.tahfidzCapaian || '-',
               tahfidzStatus: log.tahfidzStatus || 'Belum Mencapai Target'
             });

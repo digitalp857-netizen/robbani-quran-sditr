@@ -2086,25 +2086,33 @@
                     if (res && res.status === 'success') {
                         renderStudentRecapTable(res.data || []);
                     } else {
+                        cachedRecapList = [];
+                        filteredRecapList = [];
                         if (tbody) {
                             tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-amber-700 bg-amber-50/60 font-semibold block sm:table-cell">' + (res ? res.message : 'Belum ada data rekapitulasi untuk bulan ini.') + '</td></tr>';
                         }
                         updateRecapPercentageCards(0, 0, 0);
+                        updateRecapFilterSummaryStrip_(cachedRecapList, filteredRecapList, false);
+                        updateRecapCapaianPopoverMeta_(0, 0, 0);
                     }
                 })
                 .withFailureHandler(function (err) {
+                    cachedRecapList = [];
+                    filteredRecapList = [];
                     if (tbody) {
                         tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-rose-500 font-medium block sm:table-cell">Kesalahan koneksi: ' + err.toString() + '</td></tr>';
                     }
                     updateRecapPercentageCards(0, 0, 0);
+                    updateRecapFilterSummaryStrip_(cachedRecapList, filteredRecapList, false);
+                    updateRecapCapaianPopoverMeta_(0, 0, 0);
                 })
                 .getStudentMonthlyRecap(bulan, guru, kelas, semester);
         } else {
             // Mode Canvas Preview Fallback
             setTimeout(function () {
                 var dummyRecap = [
-                    { idSiswa: 'S-001', namaSiswa: 'Aisyah Aqila Azzahra', namaKelas: 'Kelas 3', namaGuru: 'Muhammad Azmal Mushaffa, S.Pd., M.M.', bulan: bulan, wafaCapaian: 'Jilid 4 Hal 23', wafaStatus: 'Mencapai Target', tahfidzCapaian: 'Al-Infithar (1-19)', tahfidzStatus: 'Mencapai Target' },
-                    { idSiswa: 'S-002', namaSiswa: 'Akhmad Hafi Sya\'bana', namaKelas: 'Kelas 3', namaGuru: 'Muhammad Azmal Mushaffa, S.Pd., M.M.', bulan: bulan, wafaCapaian: 'Jilid 4 Hal 20', wafaStatus: 'Belum Mencapai Target', tahfidzCapaian: 'Al-Muthaffifin (1-10)', tahfidzStatus: 'Mencapai Target' }
+                    { idSiswa: 'S-001', namaSiswa: 'Aisyah Aqila Azzahra', namaKelas: 'Kelas 3', namaGuru: 'Muhammad Azmal Mushaffa, S.Pd., M.M.', bulan: bulan, wafaJilid: 'Wafa 4', wafaCapaian: 'Wafa 4 Hal 23', wafaStatus: 'Mencapai Target', tahfidzJuz: 'Juz 30', tahfidzCapaian: 'Al-Infithar (1-19)', tahfidzStatus: 'Mencapai Target' },
+                    { idSiswa: 'S-002', namaSiswa: 'Akhmad Hafi Sya\'bana', namaKelas: 'Kelas 3', namaGuru: 'Muhammad Azmal Mushaffa, S.Pd., M.M.', bulan: bulan, wafaJilid: 'Wafa 4', wafaCapaian: 'Wafa 4 Hal 20', wafaStatus: 'Belum Mencapai Target', tahfidzJuz: 'Juz 30', tahfidzCapaian: 'Al-Muthaffifin (1-10)', tahfidzStatus: 'Mencapai Target' }
                 ];
                 renderStudentRecapTable(dummyRecap);
             }, 300);
@@ -2121,6 +2129,324 @@
     var currentRecapPage = 1;
     var currentRecapPageSize = 25;
     var cachedRecapList = [];
+    var filteredRecapList = [];
+    var recapSearchDebounceTimer = null;
+
+    function normalizeRecapSearchText_(str, joinApostrophe) {
+        var s = String(str || '').toLowerCase();
+        if (joinApostrophe) {
+            s = s.replace(/[\u2018\u2019'`\u02bc\u02bb]/g, '');
+        }
+        return s
+            .replace(/[^a-z0-9]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function matchesRecapStudentSearch_(studentName, rawQuery) {
+        var qJoined = normalizeRecapSearchText_(rawQuery, true);
+        var qSpaced = normalizeRecapSearchText_(rawQuery, false);
+        if (!qJoined && !qSpaced) return true;
+
+        var nJoined = normalizeRecapSearchText_(studentName, true);
+        var nSpaced = normalizeRecapSearchText_(studentName, false);
+        if (!nJoined && !nSpaced) return false;
+
+        var tokensJoined = qJoined ? qJoined.split(' ') : [];
+        var tokensSpaced = qSpaced ? qSpaced.split(' ') : [];
+
+        var matchJoined = tokensJoined.length > 0 && tokensJoined.every(function (tok) {
+            return nJoined.indexOf(tok) !== -1;
+        });
+        if (matchJoined) return true;
+
+        return tokensSpaced.length > 0 && tokensSpaced.every(function (tok) {
+            return nSpaced.indexOf(tok) !== -1;
+        });
+    }
+
+    function classifyRecapWafaKey_(item) {
+        var rawJilid = String((item && item.wafaJilid) || '').trim();
+        var rawCap = String((item && item.wafaCapaian) || '').trim();
+        if ((!rawJilid || rawJilid === '-') && (!rawCap || rawCap === '-')) return 'belum_input';
+
+        var candidates = [rawJilid, rawCap];
+        for (var i = 0; i < candidates.length; i++) {
+            var src = candidates[i];
+            if (!src || src === '-') continue;
+            var s = src.toLowerCase().trim();
+            if (s === 'belum' || s === 'belum input') return 'belum_input';
+            if (s.indexOf('tajwid') !== -1) return 'tajwid';
+            if (s.indexOf('gharib') !== -1 || s.indexOf('ghorib') !== -1) return 'gharib';
+
+            var mLevel = s.match(/(?:wafa|jilid)\s*([1-5])\b/i);
+            if (mLevel) return 'wafa_' + mLevel[1];
+
+            if (/^\s*([1-5])\s*$/.test(s)) return 'wafa_' + s.trim();
+
+            if (s.indexOf('qur') !== -1) return 'alquran';
+        }
+        return '';
+    }
+
+    function classifyRecapTahfidzKey_(item) {
+        var rawJuz = String((item && item.tahfidzJuz) || '').trim();
+        var rawCap = String((item && item.tahfidzCapaian) || '').trim();
+        if ((!rawJuz || rawJuz === '-') && (!rawCap || rawCap === '-')) return 'belum_input';
+
+        if (rawJuz && rawJuz !== '-') {
+            var mJuz = rawJuz.match(/(\d+)/);
+            if (mJuz) {
+                var n = parseInt(mJuz[1], 10);
+                if (n >= 1 && n <= 30) return 'juz_' + n;
+            }
+        }
+
+        if (!rawCap || rawCap === '-') return 'belum_input';
+        var mCapJuz = rawCap.match(/juz\s*(\d+)/i);
+        if (mCapJuz) {
+            var nCap = parseInt(mCapJuz[1], 10);
+            if (nCap >= 1 && nCap <= 30) return 'juz_' + nCap;
+        }
+
+        if (typeof MASTER_QURAN_30_JUZ_MAP !== 'undefined' && MASTER_QURAN_30_JUZ_MAP) {
+            var surahOnly = rawCap
+                .replace(/\s*\([^)]*\).*$/, '')
+                .replace(/\s+ayat\s*[:\-]?.*$/i, '')
+                .split(':')[0]
+                .trim();
+            var normTarget = (typeof normalizeSurahKeyClient === 'function')
+                ? normalizeSurahKeyClient(surahOnly)
+                : surahOnly.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (normTarget) {
+                var juzKeys = Object.keys(MASTER_QURAN_30_JUZ_MAP);
+                for (var j = 0; j < juzKeys.length; j++) {
+                    var jName = juzKeys[j];
+                    var sList = MASTER_QURAN_30_JUZ_MAP[jName] || [];
+                    for (var k = 0; k < sList.length; k++) {
+                        var sNorm = (typeof normalizeSurahKeyClient === 'function')
+                            ? normalizeSurahKeyClient(sList[k])
+                            : String(sList[k]).toLowerCase().replace(/[^a-z0-9]/g, '');
+                        if (sNorm === normTarget) {
+                            var mMap = jName.match(/(\d+)/);
+                            if (mMap) return 'juz_' + parseInt(mMap[1], 10);
+                        }
+                    }
+                }
+            }
+        }
+        return '';
+    }
+
+    function getSelectedRekapCapaianFilters() {
+        var wafa = [];
+        var tahfidz = [];
+        document.querySelectorAll('.rekap-capaian-wafa-cb:checked').forEach(function (cb) {
+            if (cb.value) wafa.push(cb.value);
+        });
+        document.querySelectorAll('.rekap-capaian-tahfidz-cb:checked').forEach(function (cb) {
+            if (cb.value) tahfidz.push(cb.value);
+        });
+        return { wafa: wafa, tahfidz: tahfidz };
+    }
+
+    function hasActiveRekapLocalFilters_() {
+        var f = getSelectedRekapCapaianFilters();
+        var searchIn = document.getElementById('rekapSearchSiswaInput');
+        var q = searchIn ? String(searchIn.value || '').trim() : '';
+        return (f.wafa.length > 0 || f.tahfidz.length > 0 || q.length > 0);
+    }
+
+    function updateRecapCapaianPopoverMeta_(wCount, tCount, matchTotal) {
+        var totalChecked = (wCount || 0) + (tCount || 0);
+        var badge = document.getElementById('rekapCapaianCountBadge');
+        if (badge) {
+            badge.innerText = String(totalChecked);
+            badge.classList.toggle('hidden', totalChecked === 0);
+        }
+
+        var juz125Checked = 0;
+        document.querySelectorAll('#wrapRekapJuz125 .rekap-capaian-tahfidz-cb:checked').forEach(function () {
+            juz125Checked++;
+        });
+        var badge125 = document.getElementById('badgeRekapJuz125Count');
+        if (badge125) {
+            badge125.innerText = String(juz125Checked);
+            badge125.classList.toggle('hidden', juz125Checked === 0);
+        }
+
+        var infoEl = document.getElementById('rekapCapaianPopoverInfo');
+        if (infoEl) {
+            var allLen = (cachedRecapList || []).length;
+            infoEl.innerText = 'Menampilkan ' + (matchTotal || 0) + ' dari ' + allLen + ' siswa';
+        }
+    }
+
+    function updateRecapFilterSummaryStrip_(allList, matchedList, hasFilter) {
+        var strip = document.getElementById('rekapFilterSummaryStrip');
+        var textEl = document.getElementById('rekapFilterSummaryText');
+        if (!strip || !textEl) return;
+
+        var totalAll = (allList || []).length;
+        if (!hasFilter || totalAll === 0) {
+            strip.classList.add('hidden');
+            textEl.innerText = '';
+            return;
+        }
+
+        var mList = matchedList || [];
+        var mTotal = mList.length;
+        var wReach = 0;
+        var tReach = 0;
+        mList.forEach(function (s) {
+            if (checkTargetReachedFlexible(s.wafaStatus)) wReach++;
+            if (checkTargetReachedFlexible(s.tahfidzStatus)) tReach++;
+        });
+        var pctW = mTotal > 0 ? Math.round((wReach / mTotal) * 100) : 0;
+        var pctT = mTotal > 0 ? Math.round((tReach / mTotal) * 100) : 0;
+
+        textEl.innerText = 'Menampilkan ' + mTotal + ' dari ' + totalAll + ' siswa · Wafa tercapai: ' + wReach + ' (' + pctW + '%) · Tahfidz tercapai: ' + tReach + ' (' + pctT + '%)';
+        strip.classList.remove('hidden');
+    }
+
+    function applyRecapLocalFilters() {
+        var baseList = cachedRecapList || [];
+        var sel = getSelectedRekapCapaianFilters();
+        var searchIn = document.getElementById('rekapSearchSiswaInput');
+        var rawQuery = searchIn ? String(searchIn.value || '') : '';
+        var hasQuery = rawQuery.trim().length > 0;
+        var hasFilter = (sel.wafa.length > 0 || sel.tahfidz.length > 0 || hasQuery);
+
+        var clearBtn = document.getElementById('btnClearRekapSearch');
+        if (clearBtn) {
+            clearBtn.classList.toggle('hidden', !hasQuery);
+            clearBtn.classList.toggle('flex', hasQuery);
+        }
+
+        if (!hasFilter) {
+            filteredRecapList = baseList.slice();
+        } else {
+            filteredRecapList = baseList.filter(function (s) {
+                if (sel.wafa.length > 0) {
+                    var wKey = classifyRecapWafaKey_(s);
+                    if (sel.wafa.indexOf(wKey) === -1) return false;
+                }
+                if (sel.tahfidz.length > 0) {
+                    var tKey = classifyRecapTahfidzKey_(s);
+                    if (sel.tahfidz.indexOf(tKey) === -1) return false;
+                }
+                if (hasQuery && !matchesRecapStudentSearch_(s.namaSiswa, rawQuery)) {
+                    return false;
+                }
+                return true;
+            });
+        }
+
+        currentRecapPage = 1;
+        updateRecapCapaianPopoverMeta_(sel.wafa.length, sel.tahfidz.length, filteredRecapList.length);
+        updateRecapFilterSummaryStrip_(baseList, filteredRecapList, hasFilter);
+        renderRecapPageRows();
+    }
+
+    function closeRekapCapaianPopover() {
+        var pop = document.getElementById('rekapCapaianPopover');
+        if (pop && !pop.classList.contains('hidden')) {
+            pop.classList.add('hidden');
+        }
+    }
+
+    function toggleRekapCapaianPopover(ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        var pop = document.getElementById('rekapCapaianPopover');
+        if (!pop) return;
+        var isHidden = pop.classList.contains('hidden');
+        if (isHidden) {
+            if (typeof closeDashKelasPopover === 'function') closeDashKelasPopover(true);
+            if (typeof closeRekapKelasPopover === 'function') closeRekapKelasPopover(true);
+            var sel = getSelectedRekapCapaianFilters();
+            updateRecapCapaianPopoverMeta_(sel.wafa.length, sel.tahfidz.length, (filteredRecapList || []).length);
+            pop.classList.remove('hidden');
+        } else {
+            pop.classList.add('hidden');
+        }
+    }
+
+    function toggleRekapJuz125Accordion(ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        var wrap = document.getElementById('wrapRekapJuz125');
+        var icon = document.getElementById('iconRekapJuz125');
+        if (!wrap) return;
+        var willOpen = wrap.classList.contains('hidden');
+        wrap.classList.toggle('hidden', !willOpen);
+        if (icon) {
+            icon.classList.toggle('rotate-90', willOpen);
+        }
+    }
+
+    function onRekapCapaianFilterChange() {
+        applyRecapLocalFilters();
+    }
+
+    function selectAllRekapWafaFilter(checked) {
+        document.querySelectorAll('.rekap-capaian-wafa-cb').forEach(function (cb) {
+            cb.checked = Boolean(checked);
+        });
+        applyRecapLocalFilters();
+    }
+
+    function selectAllRekapTahfidzFilter(checked) {
+        document.querySelectorAll('.rekap-capaian-tahfidz-cb').forEach(function (cb) {
+            cb.checked = Boolean(checked);
+        });
+        applyRecapLocalFilters();
+    }
+
+    function selectPresetRekapTahfidz3026() {
+        var topSet = { juz_30: true, juz_29: true, juz_28: true, juz_27: true, juz_26: true };
+        document.querySelectorAll('.rekap-capaian-tahfidz-cb').forEach(function (cb) {
+            cb.checked = Boolean(topSet[cb.value]);
+        });
+        applyRecapLocalFilters();
+    }
+
+    function resetRekapCapaianFilters() {
+        document.querySelectorAll('.rekap-capaian-wafa-cb, .rekap-capaian-tahfidz-cb').forEach(function (cb) {
+            cb.checked = false;
+        });
+        applyRecapLocalFilters();
+    }
+
+    function onRekapSearchInput() {
+        var searchIn = document.getElementById('rekapSearchSiswaInput');
+        var clearBtn = document.getElementById('btnClearRekapSearch');
+        var hasVal = Boolean(searchIn && String(searchIn.value || '').trim().length > 0);
+        if (clearBtn) {
+            clearBtn.classList.toggle('hidden', !hasVal);
+            clearBtn.classList.toggle('flex', hasVal);
+        }
+        if (recapSearchDebounceTimer) clearTimeout(recapSearchDebounceTimer);
+        recapSearchDebounceTimer = setTimeout(function () {
+            applyRecapLocalFilters();
+        }, 120);
+    }
+
+    function clearRekapSearchInput() {
+        var searchIn = document.getElementById('rekapSearchSiswaInput');
+        if (searchIn) searchIn.value = '';
+        if (recapSearchDebounceTimer) clearTimeout(recapSearchDebounceTimer);
+        applyRecapLocalFilters();
+        if (searchIn) searchIn.focus();
+    }
+
+    function resetAllRekapLocalFilters() {
+        var searchIn = document.getElementById('rekapSearchSiswaInput');
+        if (searchIn) searchIn.value = '';
+        if (recapSearchDebounceTimer) clearTimeout(recapSearchDebounceTimer);
+        document.querySelectorAll('.rekap-capaian-wafa-cb, .rekap-capaian-tahfidz-cb').forEach(function (cb) {
+            cb.checked = false;
+        });
+        applyRecapLocalFilters();
+    }
 
     function onRecapPageSizeChange(val) {
         currentRecapPageSize = (val === 'all') ? 999999 : (parseInt(val, 10) || 25);
@@ -2143,10 +2469,13 @@
         var pBtns = document.getElementById('recapPageButtons');
         if (!tbody) return;
 
-        var list = cachedRecapList || [];
+        var list = filteredRecapList || [];
         var total = list.length;
         if (total === 0) {
-            tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">Tidak ada data rekapitulasi yang sesuai kriteria filter.</td></tr>';
+            var emptyMsg = hasActiveRekapLocalFilters_()
+                ? 'Tidak ada siswa yang cocok dengan filter capaian / pencarian saat ini.'
+                : 'Tidak ada data rekapitulasi yang sesuai kriteria filter.';
+            tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">' + emptyMsg + '</td></tr>';
             if (pBar) pBar.classList.add('hidden');
             return;
         }
@@ -2221,26 +2550,30 @@
         cachedRecapList = list || [];
         currentRecapPage = 1;
 
-        if (!list || list.length === 0) {
+        if (!cachedRecapList || cachedRecapList.length === 0) {
+            filteredRecapList = [];
             var tbody = document.getElementById('tbodyStudentRecap');
             var pBar = document.getElementById('recapPaginationBar');
             if (tbody) tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">Tidak ada data rekapitulasi yang sesuai kriteria filter.</td></tr>';
             if (pBar) pBar.classList.add('hidden');
             updateRecapPercentageCards(0, 0, 0);
+            updateRecapFilterSummaryStrip_(cachedRecapList, filteredRecapList, false);
+            var sel0 = getSelectedRekapCapaianFilters();
+            updateRecapCapaianPopoverMeta_(sel0.wafa.length, sel0.tahfidz.length, 0);
             return;
         }
 
-        // Hitung KPI secara komprehensif dari 100% data siswa riil (bukan hanya halaman aktif)
+        // Hitung KPI kartu besar secara komprehensif dari 100% data siswa riil (Opsi C)
         var wafaReach = 0;
         var tahfidzReach = 0;
-        var total = list.length;
-        list.forEach(function (s) {
+        var total = cachedRecapList.length;
+        cachedRecapList.forEach(function (s) {
             if (checkTargetReachedFlexible(s.wafaStatus)) wafaReach++;
             if (checkTargetReachedFlexible(s.tahfidzStatus)) tahfidzReach++;
         });
         updateRecapPercentageCards(total, wafaReach, tahfidzReach);
 
-        renderRecapPageRows();
+        applyRecapLocalFilters();
     }
 
     function updateRecapPercentageCards(total, wafaReach, tahfidzReach) {
