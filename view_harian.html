@@ -788,26 +788,26 @@
 
             <!-- Catatan & Evaluasi Kelancaran -->
             <div>
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                    <label for="capaianCatatan" class="block text-xs font-semibold text-gray-600">Catatan &amp; Evaluasi
-                        Kelancaran</label>
-                    <div id="wrapCapaianCatatanDropdown" class="relative">
+                <div id="wrapCapaianCatatanDropdown" class="relative mb-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label for="capaianCatatan" class="block text-xs font-semibold text-gray-600">Catatan &amp; Evaluasi
+                            Kelancaran</label>
                         <button type="button" id="btnToggleCapaianCatatanDropdown" onclick="toggleCapaianCatatanDropdown(event)"
                             class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white border border-gray-200 text-gray-700 hover:border-robbaniGreen hover:text-robbaniGreen shadow-2xs transition active:scale-95 cursor-pointer inline-flex items-center gap-1.5">
                             <i class="fa-solid fa-list-check text-robbaniGreen text-[10px]"></i>
                             <span id="labelCapaianCatatanDropdown">Pilih Catatan</span>
                             <i class="fa-solid fa-chevron-down text-[9px] text-gray-400"></i>
                         </button>
-                        <div id="capaianCatatanDropdownMenu"
-                            class="hidden absolute right-0 mt-1.5 w-72 sm:w-80 max-w-[calc(100vw-3rem)] bg-white border border-gray-200 rounded-xl shadow-lg p-2.5 z-30 space-y-1.5">
-                            <div class="flex items-center justify-between px-1 pb-1 border-b border-gray-100">
-                                <span class="text-[10px] font-bold uppercase tracking-wider text-gray-500">Pilih Catatan (Bisa &gt; 1)</span>
-                                <button type="button" onclick="clearCapaianCatatanChecklist()"
-                                    class="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer">Reset</button>
-                            </div>
-                            <div id="capaianCatatanChecklistContainer" class="max-h-48 overflow-y-auto space-y-1 pr-0.5">
-                                <!-- Diisi dinamis oleh renderCapaianCatatanDropdownList() -->
-                            </div>
+                    </div>
+                    <div id="capaianCatatanDropdownMenu"
+                        class="hidden absolute left-0 right-0 top-full mt-1.5 w-full max-w-full sm:left-auto sm:right-0 sm:w-80 bg-white border border-gray-200 rounded-xl shadow-lg p-2.5 z-30 space-y-1.5">
+                        <div class="flex items-center justify-between px-1 pb-1 border-b border-gray-100">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-gray-500">Pilih Catatan (Bisa &gt; 1)</span>
+                            <button type="button" onclick="clearCapaianCatatanChecklist()"
+                                class="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer">Reset</button>
+                        </div>
+                        <div id="capaianCatatanChecklistContainer" class="max-h-48 overflow-y-auto space-y-1 pr-0.5">
+                            <!-- Diisi dinamis oleh renderCapaianCatatanDropdownList() -->
                         </div>
                     </div>
                 </div>

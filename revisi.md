@@ -1,3 +1,18 @@
+# DOKUMEN REVISI SISTEM TAHAP 44.1 (revisi.md)
+================================================================================
+STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
+Tanggal Penyelesaian: 2026-12-03
+Rilis GAS Web App: Versi `@23`
+Modul: Fix Posisi Dropdown Pilih Catatan Harian Responsif HP ([view_harian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_harian.html) & [tw_compiled.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/tw_compiled.html))
+================================================================================
+
+### 1. Kebutuhan & Hasil Implementasi:
+1. **Kunci Posisi Dropdown `#capaianCatatanDropdownMenu` Agar Selalu di Dalam Frame HP ([view_harian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_harian.html)):**
+   - Memindahkan acuan `id="wrapCapaianCatatanDropdown" class="relative mb-1.5"` dari pembungkus tombol kecil ke pembungkus penuh baris judul + tombol catatan (dengan tetap membiarkan `#capaianCatatan` di luar agar ketuk di luar menutup dropdown).
+   - Menggunakan kelas responsif `left-0 right-0 top-full mt-1.5 w-full max-w-full sm:left-auto sm:right-0 sm:w-80` sehingga di layar HP dropdown membuka penuh selebar kartu form tanpa pernah keluar ke sisi kiri ketika label tombol berubah menjadi `Pilih Catatan (N dipilih)`, sedangkan di desktop tetap rata kanan `320px`, serta mengompilasi ulang [tw_compiled.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/tw_compiled.html) (**75,09 KB**).
+
+---
+
 # DOKUMEN REVISI SISTEM TAHAP 44 (revisi.md)
 ================================================================================
 STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)

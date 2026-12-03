@@ -39,6 +39,8 @@ ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
 - Komponen `view_bulanan` di-include sebelum `view_raport` di `index.html`.
 
 ### Log Pembaruan Resmi (Changelog)
+- **[Resolved] Penerapan Revisi Tahap 44.1: Fix Posisi Dropdown Pilih Catatan Harian Agar Selalu di Dalam Frame HP (2026-12-03 — GAS `@23`):**
+  - Memindahkan pembungkus `relative` `#wrapCapaianCatatanDropdown` ke baris penuh label + tombol dan menerapkan posisi `left-0 right-0 top-full mt-1.5 w-full max-w-full sm:left-auto sm:right-0 sm:w-80` pada `#capaianCatatanDropdownMenu` di `view_harian.html` + kompilasi ulang `tw_compiled.html` (75,09 KB).
 - **[Resolved] Penerapan Revisi Tahap 44: Penyempurnaan Input Al-Qur'an/Tajwid/Gharib, Template Catatan Harian, Dashboard Ranking & Auto-Distribusi Terbaru (2026-12-03 — GAS `@22`):**
   - **Baris Setoran Adaptif & Fix Tombol `+ Drill` (`view_harian.html`, `js_harian_capaian.html`, `js_bulanan.html`):** `Baris Setoran` hanya muncul pada `Wafa 1–5` (tersembunyi pada `Al-Qur'an`, `Tajwid`, `Gharib`, `-- Tanpa Wafa --`); tombol `+ Drill` pada Input Bulanan terkunci tersembunyi untuk level non-halaman.
   - **Juz 1–30 Maju + Surah/Ayat di `Al-Qur'an`, `Tajwid`, & `Gharib` (`js_core.html`, `view_harian.html`, `js_harian.html`, `js_harian_capaian.html`, `view_bulanan.html`, `js_bulanan.html`):** Menambah urutan normal `Juz 1–30` (`Al-Fatihah → An-Naas`, mengecualikan `Al-Fatihah` dari `Juz 30`, tanpa mengubah urutan hafalan `Tahfidz`), serta menyandingkan pilihan Surah/Ayat pada `Al-Qur'an/Tajwid` & `Al-Qur'an/Gharib` (`Materi | Surah Ayat: N`).
