@@ -21,10 +21,13 @@ function doGet(e) {
     var titleHeader = String((branding && branding.headerTitle) || "Monitoring Pembelajaran Al-Qur'an & Tahfidz").trim();
     var titleSchool = String((branding && (branding.namaSekolah || branding.headerSubtitle)) || '').trim();
     var pageTitle = titleSchool ? (titleHeader + ' - ' + titleSchool) : titleHeader;
+    var publicUsers = (typeof getPublicUserList === 'function') ? getPublicUserList() : [];
+    var safeUsersJson = JSON.stringify(publicUsers || []).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
 
     var tpl = HtmlService.createTemplateFromFile('index');
     tpl.branding = branding || {};
     tpl.pageTitle = pageTitle;
+    tpl.initialUsersJson = safeUsersJson;
 
     return tpl
       .evaluate()
@@ -884,9 +887,9 @@ function getBrandingSettings() {
     if (raw) {
       var parsed = JSON.parse(raw);
       return {
-        logoUtamaUrl: normalizeGoogleDriveImageUrlBackend(parsed.logoUtamaUrl) || 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz',
+        logoUtamaUrl: normalizeGoogleDriveImageUrlBackend(parsed.logoUtamaUrl) || 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0',
         logoSidebarUrl: normalizeGoogleDriveImageUrlBackend(parsed.logoSidebarUrl) || 'https://lh3.googleusercontent.com/d/1tBfEmEKCQAHQCDUzjU1xdueGnqHXLpeQ',
-        logoDokumenUrl: normalizeGoogleDriveImageUrlBackend(parsed.logoDokumenUrl || parsed.logoSekolahUrl) || 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz',
+        logoDokumenUrl: normalizeGoogleDriveImageUrlBackend(parsed.logoDokumenUrl || parsed.logoSekolahUrl) || 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0',
         logoWafaUrl: (parsed.logoWafaUrl && parsed.logoWafaUrl.indexOf('1484P7') === -1) ? normalizeGoogleDriveImageUrlBackend(parsed.logoWafaUrl) : 'https://lh3.googleusercontent.com/d/1dVXUFJPAsLKqM2ni8Tw1K-qKi1OKTWGi',
         logoPreloaderUrl: normalizeGoogleDriveImageUrlBackend(parsed.logoPreloaderUrl) || '',
         backgroundWatermarkUrl: normalizeGoogleDriveImageUrlBackend(parsed.backgroundWatermarkUrl) || '',
@@ -910,9 +913,9 @@ function getBrandingSettings() {
   }
 
   return {
-    logoUtamaUrl: 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz',
+    logoUtamaUrl: 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0',
     logoSidebarUrl: 'https://lh3.googleusercontent.com/d/1tBfEmEKCQAHQCDUzjU1xdueGnqHXLpeQ',
-    logoDokumenUrl: 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz',
+    logoDokumenUrl: 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0',
     logoWafaUrl: 'https://lh3.googleusercontent.com/d/1dVXUFJPAsLKqM2ni8Tw1K-qKi1OKTWGi',
     logoPreloaderUrl: '',
     backgroundWatermarkUrl: '',
@@ -939,9 +942,9 @@ function saveBrandingSettings(payload, authToken) {
     if (!payload) return { status: 'error', message: 'Data identitas branding kosong.' };
     var current = getBrandingSettings();
     var merged = {
-      logoUtamaUrl: normalizeGoogleDriveImageUrlBackend(payload.logoUtamaUrl || current.logoUtamaUrl || 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz'),
+      logoUtamaUrl: normalizeGoogleDriveImageUrlBackend(payload.logoUtamaUrl || current.logoUtamaUrl || 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0'),
       logoSidebarUrl: normalizeGoogleDriveImageUrlBackend(payload.logoSidebarUrl || current.logoSidebarUrl || 'https://lh3.googleusercontent.com/d/1tBfEmEKCQAHQCDUzjU1xdueGnqHXLpeQ'),
-      logoDokumenUrl: normalizeGoogleDriveImageUrlBackend(payload.logoDokumenUrl || payload.logoSekolahUrl || current.logoDokumenUrl || 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz'),
+      logoDokumenUrl: normalizeGoogleDriveImageUrlBackend(payload.logoDokumenUrl || payload.logoSekolahUrl || current.logoDokumenUrl || 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0'),
       logoWafaUrl: normalizeGoogleDriveImageUrlBackend(payload.logoWafaUrl || current.logoWafaUrl || 'https://lh3.googleusercontent.com/d/1dVXUFJPAsLKqM2ni8Tw1K-qKi1OKTWGi'),
       logoPreloaderUrl: normalizeGoogleDriveImageUrlBackend(payload.logoPreloaderUrl !== undefined ? payload.logoPreloaderUrl : (current.logoPreloaderUrl || '')),
       backgroundWatermarkUrl: normalizeGoogleDriveImageUrlBackend(
@@ -1970,9 +1973,66 @@ function getWafaInputModeBackend(jilid) {
 
 function getWafaCapaianLabelBackend(jilid) {
   var mode = getWafaInputModeBackend(jilid);
-  if (mode === 'materi') return 'Capaian Materi:';
+  if (mode === 'materi') return 'Capaian Surah dan Materi:';
   if (mode === 'ayat') return 'Capaian Ayat:';
   return 'Capaian Halaman:';
+}
+
+function formatRaportQuranPartBackend_(qText) {
+  var q = String(qText || '').trim();
+  if (!q) return '';
+  var clean = q.replace(/^Q\.?\s*S\.?\s*/i, '').trim();
+  var sPart = '';
+  var aPart = '';
+  var mAy = clean.match(/^(.+?)\s+ayat\s*[:\-]?\s*(.*)$/i);
+  if (mAy) {
+    sPart = mAy[1].trim();
+    aPart = mAy[2].trim();
+  } else {
+    var mCol = clean.match(/^([a-zA-Z'\-\s]+?)\s*[:]\s*(.+)$/);
+    if (mCol) {
+      sPart = mCol[1].trim();
+      aPart = mCol[2].trim();
+    } else {
+      var mNum = clean.match(/^([a-zA-Z'\-\s]+?)\s+(\d+(?:\s*-\s*\d+)?)$/);
+      if (mNum) {
+        sPart = mNum[1].trim();
+        aPart = mNum[2].trim();
+      } else {
+        sPart = clean;
+      }
+    }
+  }
+  if (sPart && aPart) return 'Q.S. ' + sPart + ' Ayat ' + aPart;
+  if (sPart) return 'Q.S. ' + sPart;
+  if (aPart) return 'Ayat ' + aPart;
+  return '';
+}
+
+function formatWafaRaportCapaianBackend(jilid, rawHal) {
+  var mode = getWafaInputModeBackend(jilid);
+  var raw = String(rawHal || '').trim();
+  if (mode === 'materi') {
+    if (!raw || raw === '-') return '-';
+    var pipeIdx = raw.indexOf('|');
+    var materiPart = '';
+    var quranRaw = '';
+    if (pipeIdx !== -1) {
+      materiPart = raw.substring(0, pipeIdx).trim();
+      quranRaw = raw.substring(pipeIdx + 1).trim();
+    } else if (typeof getSurahIndex114Backend === 'function' && getSurahIndex114Backend(raw) > 0 && !/^bab\s*\d+/i.test(raw)) {
+      quranRaw = raw;
+    } else {
+      materiPart = raw;
+    }
+    var qFmt = quranRaw ? formatRaportQuranPartBackend_(quranRaw) : '';
+    if (qFmt && materiPart) return qFmt + ' / ' + materiPart;
+    if (materiPart) return materiPart;
+    if (qFmt) return qFmt;
+    return '-';
+  }
+  if (mode === 'ayat') return raw || '-';
+  return raw || '44';
 }
 
 function formatCompactQuranPartBackend_(qText) {

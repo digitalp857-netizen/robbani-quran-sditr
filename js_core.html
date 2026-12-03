@@ -109,9 +109,9 @@
         surahMap: {},
         settings: {},
         branding: {
-            logoUtamaUrl: 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz',
+            logoUtamaUrl: 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0',
             logoSidebarUrl: 'https://lh3.googleusercontent.com/d/1tBfEmEKCQAHQCDUzjU1xdueGnqHXLpeQ',
-            logoDokumenUrl: 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz',
+            logoDokumenUrl: 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0',
             logoWafaUrl: 'https://lh3.googleusercontent.com/d/1dVXUFJPAsLKqM2ni8Tw1K-qKi1OKTWGi',
             loginBackgroundUrl: '',
             headerTitle: "Monitoring Pembelajaran Al-Qur'an & Tahfidz",
@@ -276,22 +276,35 @@
         var bodyEl = document.getElementById('appBody');
         var ssrLogo = bodyEl ? String(bodyEl.getAttribute('data-login-logo') || '').trim() : '';
         var ssrBg = bodyEl ? String(bodyEl.getAttribute('data-login-bg') || '').trim() : '';
-        var srcObj = b || ((typeof initialData !== 'undefined' && initialData.branding) ? initialData.branding : {});
+        var hasExplicitBranding = Boolean(b && typeof b === 'object');
+        var srcObj = hasExplicitBranding ? b : ((typeof initialData !== 'undefined' && initialData.branding) ? initialData.branding : {});
 
-        var rawLogo = String(srcObj.logoUtamaUrl || ssrLogo || 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz').trim();
-        var urlLogo = normalizeGoogleDriveImageUrl(rawLogo) || 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz';
+        var rawLogo = hasExplicitBranding
+            ? String(srcObj.logoUtamaUrl || ssrLogo || 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0').trim()
+            : String(ssrLogo || srcObj.logoUtamaUrl || 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0').trim();
+        var urlLogo = normalizeGoogleDriveImageUrl(rawLogo) || 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0';
         var loginLogoEl = document.getElementById('loginPageLogoImg');
-        if (loginLogoEl) {
+        if (loginLogoEl && loginLogoEl.getAttribute('src') !== urlLogo) {
             loginLogoEl.src = urlLogo;
         }
+        if (hasExplicitBranding && bodyEl) {
+            bodyEl.setAttribute('data-login-logo', urlLogo);
+        }
 
-        var rawBg = (srcObj && srcObj.loginBackgroundUrl !== undefined) ? String(srcObj.loginBackgroundUrl || '').trim() : ssrBg;
+        var rawBg = (hasExplicitBranding && srcObj.loginBackgroundUrl !== undefined)
+            ? String(srcObj.loginBackgroundUrl || '').trim()
+            : (ssrBg || String((srcObj && srcObj.loginBackgroundUrl) || '').trim());
         var urlBg = rawBg ? normalizeGoogleDriveImageUrl(rawBg) : '';
+        if (hasExplicitBranding && bodyEl) {
+            bodyEl.setAttribute('data-login-bg', urlBg);
+        }
         var loginBgEl = document.getElementById('loginPageBgImg');
         var loginScrimEl = document.getElementById('loginPageBgScrim');
         if (loginBgEl) {
             if (urlBg) {
-                loginBgEl.src = urlBg;
+                if (loginBgEl.getAttribute('src') !== urlBg) {
+                    loginBgEl.src = urlBg;
+                }
                 loginBgEl.style.display = '';
                 if (loginScrimEl) loginScrimEl.style.display = '';
             } else {
@@ -312,13 +325,13 @@
 
             // 2. Logo Header Menu Utama + Logo & Background Halaman Login
             var headerLogo = document.getElementById('headerSchoolLogo');
-            var urlUtama = normalizeGoogleDriveImageUrl(b.logoUtamaUrl) || 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz';
+            var urlUtama = normalizeGoogleDriveImageUrl(b.logoUtamaUrl) || 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0';
             if (headerLogo) headerLogo.src = urlUtama;
             applyLoginPageBranding(b);
 
             // 3. Logo Kop Dokumen / Rapor
             var kopLogoRobbani = document.getElementById('raportKopLogoRobbani');
-            var urlDokumen = normalizeGoogleDriveImageUrl(b.logoDokumenUrl || b.logoSekolahUrl) || 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz';
+            var urlDokumen = normalizeGoogleDriveImageUrl(b.logoDokumenUrl || b.logoSekolahUrl) || 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0';
             if (kopLogoRobbani) kopLogoRobbani.src = urlDokumen;
 
             var kopLogoWafa = document.getElementById('raportKopLogoWafa');
@@ -774,7 +787,7 @@
     }
 
     function populateAllMasterReadJuzSelects() {
-        ['jurnalWafaJuz', 'capaianWafaJuz', 'quickWafaJuz'].forEach(function (id) {
+        ['jurnalWafaJuz', 'capaianWafaJuz', 'quickWafaJuz', 'perSiswaWafaJuz', 'quickRaportWafaJuz'].forEach(function (id) {
             var el = document.getElementById(id);
             if (el) populateMasterReadJuzSelectElement(el, el.value || 'Juz 1');
         });
@@ -1008,9 +1021,61 @@
 
     function getWafaCapaianLabelClient(jilid) {
         var mode = getWafaInputModeClient(jilid);
-        if (mode === 'materi') return 'Capaian Materi:';
+        if (mode === 'materi') return 'Capaian Surah dan Materi:';
         if (mode === 'ayat') return 'Capaian Ayat:';
         return 'Capaian Halaman:';
+    }
+
+    function formatRaportQuranPartClient_(qText) {
+        var q = String(qText || '').trim();
+        if (!q) return '';
+        var clean = q.replace(/^Q\.?\s*S\.?\s*/i, '').trim();
+        var sPart = '';
+        var aPart = '';
+        var mAy = clean.match(/^(.+?)\s+ayat\s*[:\-]?\s*(.*)$/i);
+        if (mAy) {
+            sPart = mAy[1].trim();
+            aPart = mAy[2].trim();
+        } else {
+            var mCol = clean.match(/^([a-zA-Z'\-\s]+?)\s*[:]\s*(.+)$/);
+            if (mCol) {
+                sPart = mCol[1].trim();
+                aPart = mCol[2].trim();
+            } else {
+                var mNum = clean.match(/^([a-zA-Z'\-\s]+?)\s+(\d+(?:\s*-\s*\d+)?)$/);
+                if (mNum) {
+                    sPart = mNum[1].trim();
+                    aPart = mNum[2].trim();
+                } else {
+                    sPart = clean;
+                }
+            }
+        }
+        if (sPart && aPart) return 'Q.S. ' + sPart + ' Ayat ' + aPart;
+        if (sPart) return 'Q.S. ' + sPart;
+        if (aPart) return 'Ayat ' + aPart;
+        return '';
+    }
+
+    function formatWafaRaportCapaianClient(jilid, rawHal) {
+        var mode = getWafaInputModeClient(jilid);
+        var raw = String(rawHal || '').trim();
+        if (mode === 'materi') {
+            if (!raw || raw === '-') return '-';
+            var parsedMix = parseWafaMateriAndQuranValue(raw);
+            var qRaw = parsedMix.surah ? composeAlQuranAyatValue(parsedMix.surah, parsedMix.ayat) : '';
+            var qFmt = qRaw ? formatRaportQuranPartClient_(qRaw) : '';
+            if (!qFmt && raw.indexOf('|') !== -1) {
+                qFmt = formatRaportQuranPartClient_(raw.substring(raw.indexOf('|') + 1));
+            }
+            var mPart = parsedMix.materi || '';
+            if (qFmt && mPart) return qFmt + ' / ' + mPart;
+            if (mPart) return mPart;
+            if (qFmt) return qFmt;
+            return '-';
+        }
+        if (mode === 'ayat') return raw || '-';
+        return raw || '44';
     }
 
     function parseAlQuranAyatValue(rawVal) {
@@ -1944,6 +2009,11 @@
     function populateLoginDropdown(userList) {
         var selLogin = document.getElementById('loginUserSelect');
         if (!selLogin) return;
+        if (Array.isArray(userList) && userList.length > 0) {
+            try {
+                localStorage.setItem('ROBBANI_PUBLIC_USERS_CACHE', JSON.stringify(userList));
+            } catch (eCache) {}
+        }
         var prevVal = selLogin.value;
         var html = '<option value="">Pilih Pengguna</option>';
         (userList || []).forEach(function (u) {
@@ -1977,6 +2047,12 @@
         }
 
         applyLoginPageBranding();
+        try {
+            var selLoginSsr = document.getElementById('loginUserSelect');
+            if (selLoginSsr && selLoginSsr.options && selLoginSsr.options.length > 1 && !selLoginSsr.value && typeof restoreSavedLoginCredentials === 'function') {
+                restoreSavedLoginCredentials();
+            }
+        } catch (eRestore) {}
         applyRoleAccess();
         if (hasStoredSession) {
             closeModalLogin();

@@ -1618,7 +1618,9 @@ function buildSingleRaportPageHtml(studentData, set, logoRobbaniSrc, logoWafaSrc
             '<strong>Al-Qur\'an / Wafa:</strong><br>' +
             (studentData.wafaJilid || 'Wafa 2') + '<br>' +
             '<strong>' + wafaCapaianLabel + '</strong><br>' +
-            (studentData.wafaHalaman || (wafaCapaianLabel === 'Capaian Halaman:' ? '44' : '-')) +
+            ((typeof formatWafaRaportCapaianBackend === 'function')
+              ? formatWafaRaportCapaianBackend(studentData.wafaJilid, studentData.wafaHalaman)
+              : (studentData.wafaHalaman || (wafaCapaianLabel === 'Capaian Halaman:' ? '44' : '-'))) +
           '</td>' +
           '<td style="border: 1pt solid #000; padding: 5px; text-align: center; vertical-align: middle; font-size: ' + bodyFsCss + '; font-weight: bold;">' +
             (nWafa || '-') +
@@ -1739,9 +1741,9 @@ function getRaportWatermarkRawDataUri(authToken, customWmUrl) {
 
 function getRaportPdfAssetSources(settings) {
   var b = (typeof getBrandingSettings === 'function') ? getBrandingSettings() : {};
-  var urlLogoRobbani = (settings && (settings.logoDokumenDataUri || settings.logoDokumenUrl || settings.logoSekolahUrl)) || b.logoDokumenUrl || 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz';
+  var urlLogoRobbani = (settings && (settings.logoDokumenDataUri || settings.logoDokumenUrl || settings.logoSekolahUrl)) || b.logoDokumenUrl || 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0';
   if (urlLogoRobbani.indexOf('1tBfEmEKCQAHQCDUzjU1xdueGnqHXLpeQ') !== -1) {
-    urlLogoRobbani = 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz';
+    urlLogoRobbani = 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0';
   }
   var urlLogoWafa = (settings && (settings.logoWafaDataUri || settings.logoWafaUrl)) || b.logoWafaUrl || 'https://lh3.googleusercontent.com/d/1dVXUFJPAsLKqM2ni8Tw1K-qKi1OKTWGi';
   if (urlLogoWafa.indexOf('1484P7') !== -1 || !urlLogoWafa) {

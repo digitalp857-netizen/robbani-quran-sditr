@@ -860,7 +860,7 @@ function generateJurnalPDFServer(kelas, tglMulai, tglSelesai, settings, idGuru, 
     var namaSekolahJurnal = String(brandingJurnal.namaSekolah || brandingJurnal.headerSubtitle || 'SDIT Robbani').trim();
     var safeNamaSekolahJurnal = namaSekolahJurnal.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     var jabatanKepsekJurnal = /^kepala\b/i.test(namaSekolahJurnal) ? safeNamaSekolahJurnal : ('Kepala ' + safeNamaSekolahJurnal);
-    var urlLogoDokumenJurnal = brandingJurnal.logoDokumenUrl || 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz';
+    var urlLogoDokumenJurnal = brandingJurnal.logoDokumenUrl || 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0';
     var urlLogoWafaJurnal = brandingJurnal.logoWafaUrl || 'https://lh3.googleusercontent.com/d/1dVXUFJPAsLKqM2ni8Tw1K-qKi1OKTWGi';
     var makeLogoCacheKeyJurnal = function(prefix, rawUrl) {
       var s = String(rawUrl || '');
@@ -1021,7 +1021,7 @@ function generateCapaianPDFServer(kelas, tglMulai, tglSelesai, settings, idGuru,
     var namaSekolahCapaian = String(brandingCapaian.namaSekolah || brandingCapaian.headerSubtitle || 'SDIT Robbani').trim();
     var safeNamaSekolahCapaian = namaSekolahCapaian.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     var jabatanKepsekCapaian = /^kepala\b/i.test(namaSekolahCapaian) ? safeNamaSekolahCapaian : ('Kepala ' + safeNamaSekolahCapaian);
-    var urlLogoDokumenCapaian = brandingCapaian.logoDokumenUrl || 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz';
+    var urlLogoDokumenCapaian = brandingCapaian.logoDokumenUrl || 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0';
     var urlLogoWafaCapaian = brandingCapaian.logoWafaUrl || 'https://lh3.googleusercontent.com/d/1dVXUFJPAsLKqM2ni8Tw1K-qKi1OKTWGi';
     var makeLogoCacheKeyCapaian = function(prefix, rawUrl) {
       var s = String(rawUrl || '');

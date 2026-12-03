@@ -1461,7 +1461,7 @@ function generateStudentRecapPDFServer(bulan, guru, kelas, settings, semester, a
     var namaSekolah = String(branding.namaSekolah || branding.headerSubtitle || 'SDIT Robbani').trim();
     var safeNamaSekolah = namaSekolah.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     var jabatanKepsek = /^kepala\b/i.test(namaSekolah) ? safeNamaSekolah : ('Kepala ' + safeNamaSekolah);
-    var urlLogoDokumen = branding.logoDokumenUrl || 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz';
+    var urlLogoDokumen = branding.logoDokumenUrl || 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0';
     var urlLogoWafa = branding.logoWafaUrl || 'https://lh3.googleusercontent.com/d/1dVXUFJPAsLKqM2ni8Tw1K-qKi1OKTWGi';
     var makeLogoCacheKey = function(prefix, rawUrl) {
       var s = String(rawUrl || '');

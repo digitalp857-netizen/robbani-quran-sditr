@@ -261,7 +261,7 @@
                                 <option value="Al-Qur'an/Gharib">Al-Qur'an/Gharib</option>
                             </select>
                         </div>
-                        <div>
+                        <div id="wrapPerSiswaWafaText">
                             <div class="flex items-center justify-between mb-1">
                                 <label id="lblPerSiswaWafaHal" class="block text-[10px] font-bold text-gray-500 uppercase">Halaman</label>
                                 <button type="button" id="btnPerSiswaWafaDrill" onclick="toggleHalamanDrill('perSiswaWafaHal')"
@@ -273,22 +273,35 @@
                             <input type="text" id="perSiswaWafaHal" oninput="onPerSiswaInputChange()"
                                 placeholder="misal: 44"
                                 class="w-full border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-gray-50/50 font-bold text-center tabular-nums outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
-                            <div id="wrapPerSiswaWafaAlQuran" class="hidden grid grid-cols-12 gap-1.5">
-                                <select id="perSiswaWafaSurah" onchange="syncPerSiswaWafaAlQuranToHidden(); onPerSiswaInputChange();"
-                                    class="col-span-8 border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
-                                    <option value="">-- Pilih Surah --</option>
-                                </select>
-                                <input type="text" inputmode="numeric" id="perSiswaWafaAyat"
-                                    oninput="syncPerSiswaWafaAlQuranToHidden(); onPerSiswaInputChange();"
-                                    placeholder="Ayat"
-                                    class="col-span-4 border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-gray-50/50 font-bold text-center tabular-nums outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
-                            </div>
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Nilai Harian</label>
                             <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" id="perSiswaWafaHarian"
                                 oninput="recalcPerSiswaLive()" placeholder="87"
                                 class="w-full border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-white font-black text-center text-emerald-800 tabular-nums outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
+                        </div>
+                        <div id="wrapPerSiswaWafaAlQuran" class="hidden col-span-2 sm:col-span-3 grid grid-cols-12 gap-1.5">
+                            <div class="col-span-4 sm:col-span-3">
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Juz</label>
+                                <select id="perSiswaWafaJuz" onchange="onPerSiswaWafaJuzChange(); onPerSiswaInputChange();"
+                                    class="w-full border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
+                                    <option value="Juz 1">Juz 1</option>
+                                </select>
+                            </div>
+                            <div class="col-span-8 sm:col-span-6">
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Surah Al-Qur'an</label>
+                                <select id="perSiswaWafaSurah" onchange="syncPerSiswaWafaAlQuranToHidden(); onPerSiswaInputChange();"
+                                    class="w-full border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-gray-50/50 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
+                                    <option value="">-- Pilih Surah --</option>
+                                </select>
+                            </div>
+                            <div class="col-span-12 sm:col-span-3">
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Ayat</label>
+                                <input type="text" inputmode="numeric" id="perSiswaWafaAyat"
+                                    oninput="syncPerSiswaWafaAlQuranToHidden(); onPerSiswaInputChange();"
+                                    placeholder="misal: 1"
+                                    class="w-full border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-gray-50/50 font-bold text-center tabular-nums outline-none focus:ring-2 focus:ring-robbaniGreen min-h-[44px] md:min-h-[40px] lg:min-h-0">
+                            </div>
                         </div>
                     </div>
 
@@ -655,7 +668,7 @@
                                 <option value="Al-Qur'an/Gharib">Al-Qur'an/Gharib</option>
                             </select>
                         </div>
-                        <div>
+                        <div id="wrapQuickRaportWafaText">
                             <div class="flex items-center justify-between mb-0.5">
                                 <label id="lblQuickRaportWafaHal" class="block text-[10px] font-bold text-gray-500 uppercase">Halaman</label>
                                 <button type="button" id="btnQuickRaportWafaDrill" onclick="toggleHalamanDrill('quickRaportWafaHal')"
@@ -664,15 +677,6 @@
                             </div>
                             <input type="text" id="quickRaportWafaHal" value="" placeholder="Kosong = tetap"
                                 class="w-full border border-gray-200 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-bold text-center tabular-nums min-h-[42px] md:min-h-[38px] lg:min-h-0">
-                            <div id="wrapQuickRaportWafaAlQuran" class="hidden grid grid-cols-12 gap-1">
-                                <select id="quickRaportWafaSurah" onchange="syncQuickRaportWafaAlQuranToHidden()"
-                                    class="col-span-8 border border-gray-200 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-bold text-gray-800 outline-none min-h-[42px] md:min-h-[38px] lg:min-h-0">
-                                    <option value="">-- Pilih Surah --</option>
-                                </select>
-                                <input type="text" inputmode="numeric" id="quickRaportWafaAyat"
-                                    oninput="syncQuickRaportWafaAlQuranToHidden()" placeholder="Ayat"
-                                    class="col-span-4 border border-gray-200 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-bold text-center tabular-nums outline-none min-h-[42px] md:min-h-[38px] lg:min-h-0">
-                            </div>
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Nilai
@@ -680,6 +684,28 @@
                             <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" id="quickRaportWafaHarian" value=""
                                 placeholder="Kosong = tetap"
                                 class="w-full border border-gray-200 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-bold text-center tabular-nums min-h-[42px] md:min-h-[38px] lg:min-h-0">
+                        </div>
+                        <div id="wrapQuickRaportWafaAlQuran" class="hidden sm:col-span-3 grid grid-cols-12 gap-1.5">
+                            <div class="col-span-4 sm:col-span-3">
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Juz</label>
+                                <select id="quickRaportWafaJuz" onchange="onQuickRaportWafaJuzChange()"
+                                    class="w-full border border-gray-200 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-bold text-gray-800 outline-none min-h-[42px] md:min-h-[38px] lg:min-h-0">
+                                    <option value="Juz 1">Juz 1</option>
+                                </select>
+                            </div>
+                            <div class="col-span-8 sm:col-span-6">
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Surah Al-Qur'an</label>
+                                <select id="quickRaportWafaSurah" onchange="syncQuickRaportWafaAlQuranToHidden()"
+                                    class="w-full border border-gray-200 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-bold text-gray-800 outline-none min-h-[42px] md:min-h-[38px] lg:min-h-0">
+                                    <option value="">-- Pilih Surah --</option>
+                                </select>
+                            </div>
+                            <div class="col-span-12 sm:col-span-3">
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Ayat</label>
+                                <input type="text" inputmode="numeric" id="quickRaportWafaAyat"
+                                    oninput="syncQuickRaportWafaAlQuranToHidden()" placeholder="Ayat"
+                                    class="w-full border border-gray-200 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-bold text-center tabular-nums outline-none min-h-[42px] md:min-h-[38px] lg:min-h-0">
+                            </div>
                         </div>
                     </div>
 
@@ -1442,7 +1468,7 @@
                     <div id="raportDragLogoSekolah" class="raport-drag-item" data-layout-el="logoSekolah"
                         style="position: absolute; left: 0%; top: 4px; z-index: 20;">
                         <span class="raport-layout-label no-print">Logo SDIT</span>
-                        <img id="raportKopLogoRobbani" class="raport-kop-logo-sekolah" src="https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz"
+                        <img id="raportKopLogoRobbani" class="raport-kop-logo-sekolah" src="https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0"
                             referrerpolicy="no-referrer"
                             style="height: 74px; width: auto; max-width: none; display: block; pointer-events: none;" alt="SDIT Robbani">
                         <div class="raport-resize-handle no-print" data-resize-el="logoSekolah" title="Tarik untuk perbesar/perkecil Logo SDIT"></div>

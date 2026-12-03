@@ -6,7 +6,8 @@
   var _bHeaderSubtitle = String(_b.headerSubtitle || _bNamaSekolah).trim();
   var _bNamaAplikasi = String(_b.namaAplikasi || "Sistem Al-Qur'an Terpadu").trim();
   var _bSubAplikasi = String(_b.subAplikasi || "Harian & Bulanan").trim();
-  var _bLogoUtama = String(_b.logoUtamaUrl || "https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz").trim();
+  var _bLogoUtama = String(_b.logoUtamaUrl || "https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0").trim();
+  var _bInitialUsersJson = (typeof initialUsersJson !== 'undefined' && initialUsersJson) ? String(initialUsersJson) : '[]';
   var _bLogoSidebar = String(_b.logoSidebarUrl || "https://lh3.googleusercontent.com/d/1tBfEmEKCQAHQCDUzjU1xdueGnqHXLpeQ").trim();
   var _bLogoPreloader = String(_b.logoPreloaderUrl || "").trim();
   var _bWatermarkUrl = String(_b.backgroundWatermarkUrl || "").trim();
@@ -35,6 +36,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
+    <link rel="preload" as="image" href="<?= _bLogoUtama ?>" fetchpriority="high">
+    <? if (_bLoginBgUrl) { ?>
+    <link rel="preload" as="image" href="<?= _bLoginBgUrl ?>" fetchpriority="high">
+    <? } ?>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
 
@@ -463,6 +469,50 @@
 
     <!-- Komponen 7: Modal Interaktif & Toast Notification -->
     <?!= include('modals'); ?>
+    <script>
+        window.__ROBBANI_SSR_USERS__ = <?!= _bInitialUsersJson ?>;
+        (function () {
+            try {
+                var bodyEl = document.getElementById('appBody');
+                var ssrLogo = bodyEl ? String(bodyEl.getAttribute('data-login-logo') || '').trim() : '';
+                var ssrBg = bodyEl ? String(bodyEl.getAttribute('data-login-bg') || '').trim() : '';
+                var logoEl = document.getElementById('loginPageLogoImg');
+                if (logoEl && ssrLogo) logoEl.src = ssrLogo;
+                var bgEl = document.getElementById('loginPageBgImg');
+                var scrimEl = document.getElementById('loginPageBgScrim');
+                if (bgEl && ssrBg) {
+                    bgEl.src = ssrBg;
+                    bgEl.style.display = '';
+                    if (scrimEl) scrimEl.style.display = '';
+                }
+                var userList = Array.isArray(window.__ROBBANI_SSR_USERS__) ? window.__ROBBANI_SSR_USERS__ : [];
+                if (userList.length === 0) {
+                    try {
+                        var cachedU = localStorage.getItem('ROBBANI_PUBLIC_USERS_CACHE');
+                        if (cachedU) {
+                            var parsedU = JSON.parse(cachedU);
+                            if (Array.isArray(parsedU)) userList = parsedU;
+                        }
+                    } catch (eLs) {}
+                } else {
+                    try { localStorage.setItem('ROBBANI_PUBLIC_USERS_CACHE', JSON.stringify(userList)); } catch (eLs2) {}
+                }
+                var selLogin = document.getElementById('loginUserSelect');
+                if (selLogin && userList.length > 0) {
+                    var optHtml = '<option value="">Pilih Pengguna</option>';
+                    for (var i = 0; i < userList.length; i++) {
+                        var u = userList[i];
+                        if (!u || !u.idUser || !u.nama) continue;
+                        var badge = (u.role === 'admin') ? ' [Admin]' : ' [Guru]';
+                        var safeId = String(u.idUser).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                        var safeNm = String(u.nama).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                        optHtml += '<option value="' + safeId + '">' + safeNm + badge + '</option>';
+                    }
+                    selLogin.innerHTML = optHtml;
+                }
+            } catch (eSsr) {}
+        })();
+    </script>
 
     <!-- Komponen 8: Client-Side Modular Logic Controllers -->
     <?!= include('js_core'); ?>

@@ -180,6 +180,17 @@ function logoutUserServer(authToken) {
  */
 function getPublicUserList() {
   try {
+    var cacheVer = (typeof getAppCacheVersion === 'function') ? getAppCacheVersion() : '1';
+    var cacheKey = 'PUB_USERS_' + cacheVer;
+    try {
+      var cache = CacheService.getScriptCache();
+      var cachedRaw = cache.get(cacheKey);
+      if (cachedRaw) {
+        var parsed = JSON.parse(cachedRaw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (eCacheRead) {}
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ss.getSheetByName("Data_Pengguna");
     if (!sheet || sheet.getLastRow() <= 1) {
@@ -202,6 +213,13 @@ function getPublicUserList() {
         });
       }
     }
+
+    try {
+      var jsonStr = JSON.stringify(users);
+      if (jsonStr.length < 95000) {
+        CacheService.getScriptCache().put(cacheKey, jsonStr, 1800);
+      }
+    } catch (eCacheWrite) {}
 
     return users;
   } catch (err) {
