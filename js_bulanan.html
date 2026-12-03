@@ -1120,24 +1120,28 @@
         return val ? (val + ' Drill') : 'Drill';
     }
 
-    function syncDrillButtonVisual(btn, halValue) {
+    function syncDrillButtonVisual(btn, halValue, forceHidden) {
         if (!btn) return;
+        var shouldHide = (forceHidden !== undefined) ? Boolean(forceHidden) : btn.classList.contains('hidden');
         var hasDrill = /\bdrill\b/i.test(String(halValue || ''));
-        if (hasDrill) {
-            btn.className = 'btn-row-wafa-drill shrink-0 px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-emerald-600 text-white border border-emerald-600 hover:bg-emerald-700 transition active:scale-95 cursor-pointer shadow-2xs';
-        } else {
-            btn.className = 'btn-row-wafa-drill shrink-0 px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-white text-green-800 border border-green-300 hover:bg-green-100 transition active:scale-95 cursor-pointer shadow-2xs';
-        }
+        var baseCls = hasDrill
+            ? 'btn-row-wafa-drill shrink-0 px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-emerald-600 text-white border border-emerald-600 hover:bg-emerald-700 transition active:scale-95 cursor-pointer shadow-2xs'
+            : 'btn-row-wafa-drill shrink-0 px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-white text-green-800 border border-green-300 hover:bg-green-100 transition active:scale-95 cursor-pointer shadow-2xs';
+        btn.className = shouldHide ? (baseCls + ' hidden') : baseCls;
     }
 
     function syncQuickDrillButtonState() {
         var inQuick = document.getElementById('quickWafaHal');
         var btnQuick = document.getElementById('btnQuickWafaDrill');
+        var selQ = document.getElementById('quickWafaJilid');
         if (!btnQuick || !inQuick) return;
+        var qMode = (selQ && typeof getWafaInputModeClient === 'function') ? getWafaInputModeClient(selQ.value) : 'halaman';
+        var shouldHide = (qMode !== 'halaman');
         var hasDrill = /\bdrill\b/i.test(String(inQuick.value || ''));
-        btnQuick.className = hasDrill
+        var baseCls = hasDrill
             ? 'text-[10px] font-extrabold bg-emerald-600 border border-emerald-600 text-white px-2 py-0.5 rounded-lg hover:bg-emerald-700 transition active:scale-95 cursor-pointer shadow-2xs'
             : 'text-[10px] font-extrabold bg-white border border-green-300 text-green-800 px-2 py-0.5 rounded-lg hover:bg-green-100 transition active:scale-95 cursor-pointer shadow-2xs';
+        btnQuick.className = shouldHide ? (baseCls + ' hidden') : baseCls;
     }
 
     function toggleDrillTag(btn) {
@@ -1149,10 +1153,12 @@
 
     function syncRowWafaDrillButtonState(rowEl) {
         if (!rowEl) return;
+        var selJ = rowEl.querySelector('.input-wafa-jilid');
         var inHal = rowEl.querySelector('.input-wafa-hal');
         var btnDrill = rowEl.querySelector('.btn-row-wafa-drill');
+        var rMode = (selJ && typeof getWafaInputModeClient === 'function') ? getWafaInputModeClient(selJ.value) : 'halaman';
         if (inHal && btnDrill) {
-            syncDrillButtonVisual(btnDrill, inHal.value);
+            syncDrillButtonVisual(btnDrill, inHal.value, rMode !== 'halaman');
         }
     }
 
@@ -1162,12 +1168,23 @@
         var inHal = row.querySelector('.input-wafa-hal');
         if (!inHal) return;
         inHal.value = toggleDrillValueString(inHal.value);
-        syncDrillButtonVisual(btn, inHal.value);
+        syncRowWafaDrillButtonState(row);
     }
 
     function onRowWafaHalInput(inputEl) {
         var row = inputEl ? inputEl.closest('tr') : null;
         if (row) syncRowWafaDrillButtonState(row);
+    }
+
+    function onRowWafaJuzChange(selJuz) {
+        var row = selJuz ? selJuz.closest('tr') : null;
+        if (!row) return;
+        var selS = row.querySelector('.input-wafa-surah');
+        var juzVal = selJuz ? (selJuz.value || 'Juz 1') : 'Juz 1';
+        if (selS && typeof getReadSurahOptionsByJuzHtml === 'function') {
+            selS.innerHTML = getReadSurahOptionsByJuzHtml(juzVal, '', '-- Surah --');
+        }
+        syncRowWafaAlQuranToHidden(row);
     }
 
     function syncRowWafaModeUI(rowEl, rawValOverride) {
@@ -1179,6 +1196,7 @@
         var wrapAq = rowEl.querySelector('.wrap-row-wafa-alquran');
         var inHal = rowEl.querySelector('.input-wafa-hal');
         var btnDrill = rowEl.querySelector('.btn-row-wafa-drill');
+        var selJuz = rowEl.querySelector('.input-wafa-juz');
         var selS = rowEl.querySelector('.input-wafa-surah');
         var inpA = rowEl.querySelector('.input-wafa-ayat');
         var currentVal = (rawValOverride !== undefined) ? String(rawValOverride || '') : (inHal ? inHal.value : '');
@@ -1193,48 +1211,73 @@
                 wrapText.classList.add('items-center');
             }
             if (wrapAq) wrapAq.classList.remove('hidden');
+            if (btnDrill) btnDrill.classList.add('hidden');
             var parsed = (typeof parseAlQuranAyatValue === 'function') ? parseAlQuranAyatValue(currentVal) : { surah: '', ayat: '' };
-            if (selS) {
-                if (selS.options.length <= 1 && typeof getCachedAll114SurahOptionsHtml === 'function') {
-                    selS.innerHTML = getCachedAll114SurahOptionsHtml(parsed.surah || '');
-                }
+            var targetJuz = (parsed.surah && typeof findReadJuzForSurahClient === 'function') ? findReadJuzForSurahClient(parsed.surah) : 'Juz 1';
+            if (selJuz && typeof populateMasterReadJuzSelectElement === 'function') {
+                populateMasterReadJuzSelectElement(selJuz, targetJuz);
+            }
+            if (selS && typeof getReadSurahOptionsByJuzHtml === 'function') {
+                selS.innerHTML = getReadSurahOptionsByJuzHtml(targetJuz, parsed.surah || '', '-- Surah --');
                 if (parsed.surah) selS.value = parsed.surah;
             }
             if (inpA) inpA.value = parsed.ayat || '';
             if (inHal) inHal.value = (typeof composeAlQuranAyatValue === 'function') ? composeAlQuranAyatValue(parsed.surah, parsed.ayat) : currentVal;
+        } else if (mode === 'materi') {
+            if (wrapText) {
+                wrapText.classList.remove('hidden');
+                wrapText.classList.add('flex-col');
+                wrapText.classList.remove('items-center');
+            }
+            if (wrapAq) wrapAq.classList.remove('hidden');
+            if (btnDrill) btnDrill.classList.add('hidden');
+
+            var parsedMix = (typeof parseWafaMateriAndQuranValue === 'function')
+                ? parseWafaMateriAndQuranValue(currentVal)
+                : { materi: currentVal, surah: '', ayat: '' };
+            var targetJuzM = (parsedMix.surah && typeof findReadJuzForSurahClient === 'function') ? findReadJuzForSurahClient(parsedMix.surah) : 'Juz 1';
+            if (selJuz && typeof populateMasterReadJuzSelectElement === 'function') {
+                populateMasterReadJuzSelectElement(selJuz, targetJuzM);
+            }
+            if (selS && typeof getReadSurahOptionsByJuzHtml === 'function') {
+                selS.innerHTML = getReadSurahOptionsByJuzHtml(targetJuzM, parsedMix.surah || '', '-- Surah --');
+                if (parsedMix.surah) selS.value = parsedMix.surah;
+            }
+            if (inpA) inpA.value = parsedMix.ayat || '';
+            if (inHal) {
+                inHal.setAttribute('inputmode', 'text');
+                inHal.classList.remove('tabular-nums');
+                if (typeof syncWafaMateriDropdownForInput === 'function') {
+                    syncWafaMateriDropdownForInput(inHal, jilid, currentVal, {
+                        selectClass: 'w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-semibold text-gray-800',
+                        composeValue: function (mText) {
+                            var sVal = selS ? selS.value.trim() : '';
+                            var aVal = inpA ? inpA.value.trim() : '';
+                            return (typeof composeWafaMateriAndQuranValue === 'function') ? composeWafaMateriAndQuranValue(mText, sVal, aVal) : mText;
+                        },
+                        onChange: function () {
+                            syncRowWafaAlQuranToHidden(rowEl);
+                        }
+                    });
+                }
+                syncRowWafaAlQuranToHidden(rowEl);
+            }
         } else {
-            if (wrapText) wrapText.classList.remove('hidden');
+            if (wrapText) {
+                wrapText.classList.remove('hidden', 'flex-col');
+                wrapText.classList.add('items-center');
+            }
             if (wrapAq) wrapAq.classList.add('hidden');
             if (inHal) {
-                if (mode === 'materi') {
-                    if (wrapText) {
-                        wrapText.classList.add('flex-col');
-                        wrapText.classList.remove('items-center');
-                    }
-                    inHal.placeholder = 'Ketik materi khusus...';
-                    inHal.setAttribute('inputmode', 'text');
-                    inHal.classList.remove('tabular-nums');
-                    if (btnDrill) btnDrill.classList.add('hidden');
-                    if (typeof syncWafaMateriDropdownForInput === 'function') {
-                        syncWafaMateriDropdownForInput(inHal, jilid, currentVal, {
-                            selectClass: 'w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-semibold text-gray-800'
-                        });
-                    }
-                } else {
-                    if (wrapText) {
-                        wrapText.classList.remove('flex-col');
-                        wrapText.classList.add('items-center');
-                    }
-                    if (typeof syncWafaMateriDropdownForInput === 'function') {
-                        syncWafaMateriDropdownForInput(inHal, jilid, currentVal, {});
-                    }
-                    inHal.classList.remove('hidden');
-                    inHal.placeholder = 'Hal...';
-                    inHal.setAttribute('inputmode', 'numeric');
-                    inHal.classList.add('tabular-nums');
-                    if (btnDrill) btnDrill.classList.remove('hidden');
-                    if (rawValOverride !== undefined) inHal.value = currentVal;
+                if (typeof syncWafaMateriDropdownForInput === 'function') {
+                    syncWafaMateriDropdownForInput(inHal, jilid, currentVal, {});
                 }
+                inHal.classList.remove('hidden');
+                inHal.placeholder = 'Hal...';
+                inHal.setAttribute('inputmode', 'numeric');
+                inHal.classList.add('tabular-nums');
+                if (btnDrill) btnDrill.classList.remove('hidden');
+                if (rawValOverride !== undefined) inHal.value = currentVal;
             }
             syncRowWafaDrillButtonState(rowEl);
         }
@@ -1246,24 +1289,47 @@
     }
 
     function syncRowWafaAlQuranToHidden(el) {
-        var row = el ? el.closest('tr') : null;
+        var row = (el && el.tagName === 'TR') ? el : (el ? el.closest('tr') : null);
         if (!row) return;
+        var selJ = row.querySelector('.input-wafa-jilid');
+        var jilid = selJ ? selJ.value : '';
+        var mode = (typeof getWafaInputModeClient === 'function') ? getWafaInputModeClient(jilid) : 'halaman';
         var selS = row.querySelector('.input-wafa-surah');
         var inpA = row.querySelector('.input-wafa-ayat');
         var inHal = row.querySelector('.input-wafa-hal');
         if (!inHal) return;
         var surah = selS ? selS.value.trim() : '';
         var ayat = inpA ? inpA.value.trim() : '';
-        inHal.value = (typeof composeAlQuranAyatValue === 'function') ? composeAlQuranAyatValue(surah, ayat) : (surah + (ayat ? ' Ayat: ' + ayat : ''));
+        if (mode === 'materi') {
+            var mText = (typeof getWafaMateriCurrentTextClient === 'function') ? getWafaMateriCurrentTextClient(inHal) : '';
+            inHal.value = (typeof composeWafaMateriAndQuranValue === 'function')
+                ? composeWafaMateriAndQuranValue(mText, surah, ayat)
+                : (mText || '');
+        } else {
+            inHal.value = (typeof composeAlQuranAyatValue === 'function') ? composeAlQuranAyatValue(surah, ayat) : (surah + (ayat ? ' Ayat: ' + ayat : ''));
+        }
+    }
+
+    function onQuickWafaJuzChange(selectedSurah) {
+        var selJuz = document.getElementById('quickWafaJuz');
+        var selS = document.getElementById('quickWafaSurah');
+        var juzVal = selJuz ? (selJuz.value || 'Juz 1') : 'Juz 1';
+        if (selS && typeof getReadSurahOptionsByJuzHtml === 'function') {
+            selS.innerHTML = getReadSurahOptionsByJuzHtml(juzVal, selectedSurah || '', '-- Surah --');
+            if (selectedSurah) selS.value = selectedSurah;
+        }
+        syncQuickWafaAlQuranToHidden();
     }
 
     function syncQuickWafaModeUI(rawValOverride) {
         var selJ = document.getElementById('quickWafaJilid');
         var jilid = selJ ? selJ.value : 'Wafa 1';
         var mode = (typeof getWafaInputModeClient === 'function') ? getWafaInputModeClient(jilid) : 'halaman';
+        var wrapText = document.getElementById('wrapQuickWafaText');
         var inp = document.getElementById('quickWafaHal');
         var btnDrill = document.getElementById('btnQuickWafaDrill');
         var wrapAq = document.getElementById('wrapQuickWafaAlQuran');
+        var selJuz = document.getElementById('quickWafaJuz');
         var selS = document.getElementById('quickWafaSurah');
         var inpA = document.getElementById('quickWafaAyat');
         var currentVal = (rawValOverride !== undefined) ? String(rawValOverride || '') : (inp ? inp.value : '');
@@ -1272,55 +1338,91 @@
             if (inp && typeof syncWafaMateriDropdownForInput === 'function') {
                 syncWafaMateriDropdownForInput(inp, jilid, '', {});
             }
+            if (wrapText) wrapText.classList.add('hidden');
             if (inp) inp.classList.add('hidden');
             if (btnDrill) btnDrill.classList.add('hidden');
             if (wrapAq) wrapAq.classList.remove('hidden');
             var parsed = (typeof parseAlQuranAyatValue === 'function') ? parseAlQuranAyatValue(currentVal) : { surah: '', ayat: '' };
-            if (selS) {
-                if (selS.options.length <= 1 && typeof getCachedAll114SurahOptionsHtml === 'function') {
-                    selS.innerHTML = getCachedAll114SurahOptionsHtml(parsed.surah || '');
-                }
+            var targetJuz = (parsed.surah && typeof findReadJuzForSurahClient === 'function') ? findReadJuzForSurahClient(parsed.surah) : 'Juz 1';
+            if (selJuz && typeof populateMasterReadJuzSelectElement === 'function') {
+                populateMasterReadJuzSelectElement(selJuz, targetJuz);
+            }
+            if (selS && typeof getReadSurahOptionsByJuzHtml === 'function') {
+                selS.innerHTML = getReadSurahOptionsByJuzHtml(targetJuz, parsed.surah || '', '-- Surah --');
                 if (parsed.surah) selS.value = parsed.surah;
             }
             if (inpA) inpA.value = parsed.ayat || '';
             if (inp) inp.value = (typeof composeAlQuranAyatValue === 'function') ? composeAlQuranAyatValue(parsed.surah, parsed.ayat) : currentVal;
+        } else if (mode === 'materi') {
+            if (wrapText) wrapText.classList.remove('hidden');
+            if (wrapAq) wrapAq.classList.remove('hidden');
+            if (btnDrill) btnDrill.classList.add('hidden');
+            var parsedMix = (typeof parseWafaMateriAndQuranValue === 'function')
+                ? parseWafaMateriAndQuranValue(currentVal)
+                : { materi: currentVal, surah: '', ayat: '' };
+            var targetJuzM = (parsedMix.surah && typeof findReadJuzForSurahClient === 'function') ? findReadJuzForSurahClient(parsedMix.surah) : 'Juz 1';
+            if (selJuz && typeof populateMasterReadJuzSelectElement === 'function') {
+                populateMasterReadJuzSelectElement(selJuz, targetJuzM);
+            }
+            if (selS && typeof getReadSurahOptionsByJuzHtml === 'function') {
+                selS.innerHTML = getReadSurahOptionsByJuzHtml(targetJuzM, parsedMix.surah || '', '-- Surah --');
+                if (parsedMix.surah) selS.value = parsedMix.surah;
+            }
+            if (inpA) inpA.value = parsedMix.ayat || '';
+            if (inp) {
+                inp.setAttribute('inputmode', 'text');
+                inp.classList.remove('tabular-nums');
+                if (typeof syncWafaMateriDropdownForInput === 'function') {
+                    syncWafaMateriDropdownForInput(inp, jilid, currentVal, {
+                        selectClass: 'w-full border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-semibold text-gray-800',
+                        composeValue: function (mText) {
+                            var sVal = selS ? selS.value.trim() : '';
+                            var aVal = inpA ? inpA.value.trim() : '';
+                            return (typeof composeWafaMateriAndQuranValue === 'function') ? composeWafaMateriAndQuranValue(mText, sVal, aVal) : mText;
+                        },
+                        onChange: function () {
+                            syncQuickWafaAlQuranToHidden();
+                        }
+                    });
+                }
+                syncQuickWafaAlQuranToHidden();
+            }
         } else {
+            if (wrapText) wrapText.classList.remove('hidden');
             if (wrapAq) wrapAq.classList.add('hidden');
             if (inp) {
-                if (mode === 'materi') {
-                    if (btnDrill) btnDrill.classList.add('hidden');
-                    inp.placeholder = 'Ketik materi khusus...';
-                    inp.setAttribute('inputmode', 'text');
-                    inp.classList.remove('tabular-nums');
-                    if (typeof syncWafaMateriDropdownForInput === 'function') {
-                        syncWafaMateriDropdownForInput(inp, jilid, currentVal, {
-                            selectClass: 'border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-semibold text-gray-800'
-                        });
-                    }
-                } else {
-                    if (typeof syncWafaMateriDropdownForInput === 'function') {
-                        syncWafaMateriDropdownForInput(inp, jilid, currentVal, {});
-                    }
-                    inp.classList.remove('hidden');
-                    if (btnDrill) btnDrill.classList.remove('hidden');
-                    inp.placeholder = 'Halaman...';
-                    inp.setAttribute('inputmode', 'numeric');
-                    inp.classList.add('tabular-nums');
-                    if (rawValOverride !== undefined) inp.value = currentVal;
+                if (typeof syncWafaMateriDropdownForInput === 'function') {
+                    syncWafaMateriDropdownForInput(inp, jilid, currentVal, {});
                 }
+                inp.classList.remove('hidden');
+                if (btnDrill) btnDrill.classList.remove('hidden');
+                inp.placeholder = 'Halaman...';
+                inp.setAttribute('inputmode', 'numeric');
+                inp.classList.add('tabular-nums');
+                if (rawValOverride !== undefined) inp.value = currentVal;
             }
-            syncQuickDrillButtonState();
         }
+        syncQuickDrillButtonState();
     }
 
     function syncQuickWafaAlQuranToHidden() {
+        var selJ = document.getElementById('quickWafaJilid');
+        var jilid = selJ ? selJ.value : '';
+        var mode = (typeof getWafaInputModeClient === 'function') ? getWafaInputModeClient(jilid) : 'halaman';
         var selS = document.getElementById('quickWafaSurah');
         var inpA = document.getElementById('quickWafaAyat');
         var inp = document.getElementById('quickWafaHal');
         if (!inp) return;
         var surah = selS ? selS.value.trim() : '';
         var ayat = inpA ? inpA.value.trim() : '';
-        inp.value = (typeof composeAlQuranAyatValue === 'function') ? composeAlQuranAyatValue(surah, ayat) : (surah + (ayat ? ' Ayat: ' + ayat : ''));
+        if (mode === 'materi') {
+            var mText = (typeof getWafaMateriCurrentTextClient === 'function') ? getWafaMateriCurrentTextClient(inp) : '';
+            inp.value = (typeof composeWafaMateriAndQuranValue === 'function')
+                ? composeWafaMateriAndQuranValue(mText, surah, ayat)
+                : (mText || '');
+        } else {
+            inp.value = (typeof composeAlQuranAyatValue === 'function') ? composeAlQuranAyatValue(surah, ayat) : (surah + (ayat ? ' Ayat: ' + ayat : ''));
+        }
     }
 
     var activeInputRenderToken = 0;
@@ -1370,9 +1472,19 @@
             var wMode = (typeof getWafaInputModeClient === 'function') ? getWafaInputModeClient(wJilidNorm) : 'halaman';
             var isAyatMode = (wMode === 'ayat');
             var isMateriMode = (wMode === 'materi');
-            var parsedAq = (isAyatMode && typeof parseAlQuranAyatValue === 'function') ? parseAlQuranAyatValue(wHal) : { surah: '', ayat: '' };
-            var lazySurahOpts = (isAyatMode && typeof getCachedAll114SurahOptionsHtml === 'function')
-                ? getCachedAll114SurahOptionsHtml(parsedAq.surah || '')
+            var parsedAq = isAyatMode
+                ? ((typeof parseAlQuranAyatValue === 'function') ? parseAlQuranAyatValue(wHal) : { surah: '', ayat: '' })
+                : (isMateriMode
+                    ? ((typeof parseWafaMateriAndQuranValue === 'function') ? parseWafaMateriAndQuranValue(wHal) : { materi: wHal, surah: '', ayat: '' })
+                    : { surah: '', ayat: '' });
+            var rowAqJuz = ((isAyatMode || isMateriMode) && parsedAq.surah && typeof findReadJuzForSurahClient === 'function')
+                ? findReadJuzForSurahClient(parsedAq.surah)
+                : 'Juz 1';
+            var lazyWafaJuzOpts = ((isAyatMode || isMateriMode) && typeof getCachedReadJuzOptionsHtml === 'function')
+                ? getCachedReadJuzOptionsHtml(rowAqJuz)
+                : '<option value="Juz 1">Juz 1</option>';
+            var lazySurahOpts = ((isAyatMode || isMateriMode) && typeof getReadSurahOptionsByJuzHtml === 'function')
+                ? getReadSurahOptionsByJuzHtml(rowAqJuz, parsedAq.surah || '', '-- Surah --')
                 : '<option value="">-- Surah --</option>';
             var juzOptsRowHtml = (typeof getCachedJuzOptionsHtml === 'function')
                 ? getCachedJuzOptionsHtml(tJuz || 'Juz 30')
@@ -1403,15 +1515,18 @@
                 '<option value="Al-Qur\'an/Tajwid" ' + (wJilidNorm === 'Al-Qur\'an/Tajwid' ? 'selected' : '') + '>Al-Qur\'an/Tajwid</option>' +
                 '<option value="Al-Qur\'an/Gharib" ' + (wJilidNorm === 'Al-Qur\'an/Gharib' ? 'selected' : '') + '>Al-Qur\'an/Gharib</option>' +
                 '</select>' +
-                '<div class="wrap-row-wafa-text ' + (isAyatMode ? 'hidden ' : '') + 'flex items-center gap-1">' +
+                '<div class="wrap-row-wafa-text ' + (isAyatMode ? 'hidden ' : '') + 'flex ' + (isMateriMode ? 'flex-col' : 'items-center gap-1') + '">' +
                 '<input type="text" inputmode="' + (isMateriMode ? 'text' : 'numeric') + '"' + listAttr + ' oninput="onRowWafaHalInput(this)" class="input-wafa-hal w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium ' + (isMateriMode ? '' : 'tabular-nums') + '" value="' + escHal + '" placeholder="' + (isMateriMode ? 'Materi (mis: BAB 1)' : 'Hal...') + '">' +
-                '<button type="button" onclick="toggleRowWafaDrill(this)" class="' + rowDrillBtnClass + (isMateriMode ? ' hidden' : '') + '" title="Tambah atau hapus kata Drill pada halaman Wafa">+ Drill</button>' +
+                '<button type="button" onclick="toggleRowWafaDrill(this)" class="' + rowDrillBtnClass + ((isAyatMode || isMateriMode) ? ' hidden' : '') + '" title="Tambah atau hapus kata Drill pada halaman Wafa">+ Drill</button>' +
                 '</div>' +
-                '<div class="wrap-row-wafa-alquran ' + (isAyatMode ? '' : 'hidden ') + 'sm:col-span-2 grid grid-cols-[minmax(0,1fr)_64px] gap-1">' +
-                '<select onchange="syncRowWafaAlQuranToHidden(this)" class="input-wafa-surah w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">' +
+                '<div class="wrap-row-wafa-alquran ' + ((isAyatMode || isMateriMode) ? '' : 'hidden ') + 'sm:col-span-2 grid grid-cols-12 gap-1">' +
+                '<select onchange="onRowWafaJuzChange(this)" class="input-wafa-juz col-span-4 sm:col-span-3 w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">' +
+                lazyWafaJuzOpts +
+                '</select>' +
+                '<select onchange="syncRowWafaAlQuranToHidden(this)" class="input-wafa-surah col-span-5 sm:col-span-6 w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">' +
                 lazySurahOpts +
                 '</select>' +
-                '<input type="text" inputmode="numeric" oninput="syncRowWafaAlQuranToHidden(this)" class="input-wafa-ayat w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium text-center tabular-nums" value="' + escAqAyat + '" placeholder="Ayat">' +
+                '<input type="text" inputmode="numeric" oninput="syncRowWafaAlQuranToHidden(this)" class="input-wafa-ayat col-span-3 sm:col-span-3 w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium text-center tabular-nums" value="' + escAqAyat + '" placeholder="Ayat">' +
                 '</div>' +
                 '</div>' +
                 buildBulananStatusSelectHtml('input-wafa-stat', wStat) +
@@ -1553,18 +1668,9 @@
             var mAyat = remainder.match(/^(.*?)\s+(?:Ayat\s*)?(\d+(?:\s*-\s*\d+)?|Selesai)$/i);
             var surahVal = mAyat ? mAyat[1].replace(/[:\-]+$/, '').trim() : remainder;
             var ayatVal = mAyat ? mAyat[2].trim() : '';
-            if (inHal) inHal.value = remainder;
-            if (typeof syncQuickWafaModeUI === 'function') syncQuickWafaModeUI();
-            if (selSurah && surahVal) {
-                for (var sIdx = 0; sIdx < selSurah.options.length; sIdx++) {
-                    if (selSurah.options[sIdx].value.toLowerCase() === surahVal.toLowerCase()) {
-                        selSurah.value = selSurah.options[sIdx].value;
-                        break;
-                    }
-                }
-            }
-            if (inAyat) inAyat.value = ayatVal;
-            if (typeof syncQuickWafaAlQuranToHidden === 'function') syncQuickWafaAlQuranToHidden();
+            var composedAyat = (typeof composeAlQuranAyatValue === 'function') ? composeAlQuranAyatValue(surahVal, ayatVal) : remainder;
+            if (inHal) inHal.value = composedAyat;
+            if (typeof syncQuickWafaModeUI === 'function') syncQuickWafaModeUI(composedAyat);
         } else {
             if (inHal) inHal.value = remainder;
             if (typeof syncQuickWafaModeUI === 'function') syncQuickWafaModeUI(remainder);
@@ -1624,8 +1730,11 @@
 
     function applyQuickWafa(target) {
         var jilid = document.getElementById('quickWafaJilid').value;
-        if (typeof getWafaInputModeClient === 'function' && getWafaInputModeClient(jilid) === 'ayat') {
-            syncQuickWafaAlQuranToHidden();
+        if (typeof getWafaInputModeClient === 'function') {
+            var qMode = getWafaInputModeClient(jilid);
+            if (qMode === 'ayat' || qMode === 'materi') {
+                syncQuickWafaAlQuranToHidden();
+            }
         }
         var hal = document.getElementById('quickWafaHal').value;
         var stat = document.getElementById('quickWafaStatus').value;
@@ -1867,11 +1976,18 @@
 
         var studentsPayload = [];
         rows.forEach(function (r) {
+            var rowJilid = r.querySelector('.input-wafa-jilid') ? r.querySelector('.input-wafa-jilid').value : '';
+            if (typeof getWafaInputModeClient === 'function') {
+                var rwMode = getWafaInputModeClient(rowJilid);
+                if (rwMode === 'ayat' || rwMode === 'materi') {
+                    syncRowWafaAlQuranToHidden(r);
+                }
+            }
             studentsPayload.push({
                 idSiswa: r.getAttribute('data-siswa-id'),
                 namaSiswa: r.getAttribute('data-siswa-nama'),
                 kelas: r.getAttribute('data-siswa-kelas') || '',
-                wafaJilid: r.querySelector('.input-wafa-jilid') ? r.querySelector('.input-wafa-jilid').value : '',
+                wafaJilid: rowJilid,
                 wafaHalaman: r.querySelector('.input-wafa-hal') ? r.querySelector('.input-wafa-hal').value : '',
                 wafaStatus: r.querySelector('.input-wafa-stat') ? r.querySelector('.input-wafa-stat').value : '',
                 tahfidzJuz: r.querySelector('.input-tahfidz-juz') ? r.querySelector('.input-tahfidz-juz').value : '',

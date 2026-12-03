@@ -231,28 +231,146 @@
         else if (mode === 'tahfidz') { boxW.classList.add('hidden'); boxT.classList.remove('hidden'); }
     }
 
-    function pilihOpsiCatatanCapaian(mode) {
-        var inCat = document.getElementById('capaianCatatan');
-        var btnM = document.getElementById('btnCatatanManual');
-        var btnD = document.getElementById('btnCatatanDrill');
-        if (!inCat || !btnM || !btnD) return;
+    function getDailyNoteTemplatesClient() {
+        if (typeof initialData !== 'undefined' && initialData && Array.isArray(initialData.dailyNoteTemplates) && initialData.dailyNoteTemplates.length > 0) {
+            return initialData.dailyNoteTemplates;
+        }
+        return [
+            'Drill',
+            'Lancar tartil, makhraj huruf jelas',
+            'Perlu pengulangan pada bacaan panjang (mad)',
+            'Belum lancar, perlu bimbingan intensif',
+            'Suara pelan, perbaiki kejelasan huruf & harakat'
+        ];
+    }
 
-        if (mode === 'drill') {
-            inCat.value = 'Drill';
-            btnD.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-robbaniGreen shadow-2xs transition active:scale-95 cursor-pointer flex items-center gap-1';
-            btnM.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-gray-600 hover:text-gray-900 transition active:scale-95 cursor-pointer flex items-center gap-1';
-        } else {
-            if (inCat.value.trim().toLowerCase() === 'drill') inCat.value = '';
-            btnM.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-robbaniBlue shadow-2xs transition active:scale-95 cursor-pointer flex items-center gap-1';
-            btnD.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-gray-600 hover:text-gray-900 transition active:scale-95 cursor-pointer flex items-center gap-1';
+    function escapeHtmlCatatanClient_(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function parseCapaianCatatanParts_() {
+        var inCat = document.getElementById('capaianCatatan');
+        var raw = inCat ? String(inCat.value || '').trim() : '';
+        if (!raw) return [];
+        return raw.split(/\s*;\s*/).map(function (p) { return p.trim(); }).filter(function (p) { return p !== ''; });
+    }
+
+    function isTemplateCheckedInCapaianNote_(parts, tmpl) {
+        var target = String(tmpl || '').trim().toLowerCase();
+        if (!target) return false;
+        for (var i = 0; i < parts.length; i++) {
+            if (parts[i].toLowerCase() === target) return true;
+        }
+        return false;
+    }
+
+    function renderCapaianCatatanDropdownList() {
+        var container = document.getElementById('capaianCatatanChecklistContainer');
+        if (!container) return;
+        var list = getDailyNoteTemplatesClient();
+        var parts = parseCapaianCatatanParts_();
+        var checkedCount = 0;
+        var html = '';
+        for (var i = 0; i < list.length; i++) {
+            var tmpl = String(list[i] || '').trim();
+            if (!tmpl) continue;
+            var isChecked = isTemplateCheckedInCapaianNote_(parts, tmpl);
+            if (isChecked) checkedCount++;
+            var safeVal = escapeHtmlCatatanClient_(tmpl);
+            var safeAttr = safeVal.replace(/'/g, '&#39;');
+            html += '<label class="flex items-start gap-2 px-2 py-1.5 rounded-lg hover:bg-emerald-50/70 cursor-pointer transition text-xs font-medium text-gray-700 select-none">' +
+                '<input type="checkbox" class="capaian-catatan-chk mt-0.5 rounded border-gray-300 text-robbaniGreen focus:ring-robbaniGreen shrink-0" value="' + safeAttr + '"' + (isChecked ? ' checked' : '') + ' onchange="onCapaianCatatanChecklistToggle()">' +
+                '<span class="leading-snug">' + safeVal + '</span>' +
+                '</label>';
+        }
+        container.innerHTML = html || '<div class="text-[11px] text-gray-400 px-2 py-1.5">Belum ada template catatan di Pengaturan.</div>';
+        var lbl = document.getElementById('labelCapaianCatatanDropdown');
+        if (lbl) {
+            lbl.textContent = checkedCount > 0 ? ('Pilih Catatan (' + checkedCount + ' dipilih)') : 'Pilih Catatan';
         }
     }
 
-    function onCapaianCatatanManualInput() {
+    function syncCapaianCatatanChecklistFromInput() {
+        renderCapaianCatatanDropdownList();
+    }
+
+    function onCapaianCatatanChecklistToggle() {
         var inCat = document.getElementById('capaianCatatan');
-        if (!inCat) return;
-        var val = inCat.value.trim().toLowerCase();
-        pilihOpsiCatatanCapaian(val === 'drill' ? 'drill' : 'manual');
+        var container = document.getElementById('capaianCatatanChecklistContainer');
+        if (!inCat || !container) return;
+
+        var list = getDailyNoteTemplatesClient();
+        var knownMap = {};
+        for (var i = 0; i < list.length; i++) {
+            knownMap[String(list[i] || '').trim().toLowerCase()] = true;
+        }
+
+        // Pertahankan teks tambahan manual yang tidak termasuk daftar template
+        var currentParts = parseCapaianCatatanParts_();
+        var customParts = [];
+        for (var p = 0; p < currentParts.length; p++) {
+            if (!knownMap[currentParts[p].toLowerCase()]) {
+                customParts.push(currentParts[p]);
+            }
+        }
+
+        var checkedTemplates = [];
+        var chks = container.querySelectorAll('.capaian-catatan-chk');
+        for (var c = 0; c < chks.length; c++) {
+            if (chks[c].checked && chks[c].value) {
+                checkedTemplates.push(chks[c].value);
+            }
+        }
+
+        var combined = checkedTemplates.concat(customParts);
+        inCat.value = combined.join('; ');
+        var lbl = document.getElementById('labelCapaianCatatanDropdown');
+        if (lbl) {
+            lbl.textContent = checkedTemplates.length > 0 ? ('Pilih Catatan (' + checkedTemplates.length + ' dipilih)') : 'Pilih Catatan';
+        }
+    }
+
+    function clearCapaianCatatanChecklist() {
+        var inCat = document.getElementById('capaianCatatan');
+        if (inCat) inCat.value = '';
+        renderCapaianCatatanDropdownList();
+    }
+
+    function toggleCapaianCatatanDropdown(ev) {
+        if (ev) ev.stopPropagation();
+        var menu = document.getElementById('capaianCatatanDropdownMenu');
+        if (!menu) return;
+        renderCapaianCatatanDropdownList();
+        menu.classList.toggle('hidden');
+        if (!window._capaianCatatanOutsideListenerAdded) {
+            window._capaianCatatanOutsideListenerAdded = true;
+            document.addEventListener('click', function (e) {
+                var wrap = document.getElementById('wrapCapaianCatatanDropdown');
+                var m = document.getElementById('capaianCatatanDropdownMenu');
+                if (wrap && m && !m.classList.contains('hidden') && !wrap.contains(e.target)) {
+                    m.classList.add('hidden');
+                }
+            });
+        }
+    }
+
+    function pilihOpsiCatatanCapaian(mode) {
+        syncCapaianCatatanChecklistFromInput();
+    }
+
+    function onCapaianCatatanManualInput() {
+        syncCapaianCatatanChecklistFromInput();
+    }
+
+    function onCapaianWafaJuzChange(selectedSurah) {
+        var selJuz = document.getElementById('capaianWafaJuz');
+        var selS = document.getElementById('capaianWafaSurah');
+        var juzVal = selJuz ? (selJuz.value || 'Juz 1') : 'Juz 1';
+        if (selS && typeof getReadSurahOptionsByJuzHtml === 'function') {
+            selS.innerHTML = getReadSurahOptionsByJuzHtml(juzVal, selectedSurah || '', '-- Pilih Surah --');
+            if (selectedSurah) selS.value = selectedSurah;
+        }
+        syncCapaianWafaAlQuranToHidden();
     }
 
     function syncCapaianWafaModeUI(rawValOverride) {
@@ -260,22 +378,43 @@
         var jilid = selJ ? selJ.value : 'Wafa 1';
         var mode = (typeof getWafaInputModeClient === 'function') ? getWafaInputModeClient(jilid) : 'halaman';
         var wrapText = document.getElementById('wrapCapaianWafaText');
+        var wrapBaris = document.getElementById('wrapCapaianWafaBaris');
         var wrapAq = document.getElementById('wrapCapaianWafaAlQuran');
         var lbl = document.getElementById('lblCapaianWafaHalaman');
         var inp = document.getElementById('capaianWafaHalaman');
+        var selJuz = document.getElementById('capaianWafaJuz');
         var selS = document.getElementById('capaianWafaSurah');
         var inpA = document.getElementById('capaianWafaAyat');
         var currentVal = (rawValOverride !== undefined) ? String(rawValOverride || '') : (inp ? inp.value : '');
+
+        // Baris Setoran hanya tampil untuk Wafa 1-5
+        if (wrapBaris) {
+            if (mode === 'halaman' && Boolean(String(jilid || '').trim())) {
+                wrapBaris.classList.remove('hidden');
+            } else {
+                wrapBaris.classList.add('hidden');
+            }
+        }
 
         if (mode === 'ayat') {
             if (inp && typeof syncWafaMateriDropdownForInput === 'function') {
                 syncWafaMateriDropdownForInput(inp, jilid, '', {});
             }
-            if (wrapText) wrapText.classList.add('hidden');
-            if (wrapAq) wrapAq.classList.remove('hidden');
+            if (wrapText) {
+                wrapText.classList.remove('sm:col-span-2');
+                wrapText.classList.add('hidden');
+            }
+            if (wrapAq) {
+                wrapAq.classList.remove('hidden', 'sm:col-span-4');
+                wrapAq.classList.add('sm:col-span-2');
+            }
             var parsed = (typeof parseAlQuranAyatValue === 'function') ? parseAlQuranAyatValue(currentVal) : { surah: '', ayat: '' };
-            if (selS && typeof getCachedAll114SurahOptionsHtml === 'function') {
-                selS.innerHTML = getCachedAll114SurahOptionsHtml(parsed.surah || '');
+            var targetJuz = (parsed.surah && typeof findReadJuzForSurahClient === 'function') ? findReadJuzForSurahClient(parsed.surah) : 'Juz 1';
+            if (selJuz && typeof populateMasterReadJuzSelectElement === 'function') {
+                populateMasterReadJuzSelectElement(selJuz, targetJuz);
+            }
+            if (selS && typeof getReadSurahOptionsByJuzHtml === 'function') {
+                selS.innerHTML = getReadSurahOptionsByJuzHtml(targetJuz, parsed.surah || '', '-- Pilih Surah --');
                 if (parsed.surah) selS.value = parsed.surah;
             }
             if (inpA) inpA.value = parsed.ayat || '';
@@ -283,55 +422,97 @@
                 inp.classList.remove('mt-1.5');
                 inp.value = (typeof composeAlQuranAyatValue === 'function') ? composeAlQuranAyatValue(parsed.surah, parsed.ayat) : currentVal;
             }
+        } else if (mode === 'materi') {
+            if (wrapText) {
+                wrapText.classList.remove('hidden');
+                wrapText.classList.add('sm:col-span-2');
+            }
+            if (wrapAq) {
+                wrapAq.classList.remove('hidden', 'sm:col-span-2');
+                wrapAq.classList.add('sm:col-span-4');
+            }
+            var parsedMix = (typeof parseWafaMateriAndQuranValue === 'function')
+                ? parseWafaMateriAndQuranValue(currentVal)
+                : { materi: currentVal, surah: '', ayat: '' };
+            var targetJuzM = (parsedMix.surah && typeof findReadJuzForSurahClient === 'function') ? findReadJuzForSurahClient(parsedMix.surah) : 'Juz 1';
+            if (selJuz && typeof populateMasterReadJuzSelectElement === 'function') {
+                populateMasterReadJuzSelectElement(selJuz, targetJuzM);
+            }
+            if (selS && typeof getReadSurahOptionsByJuzHtml === 'function') {
+                selS.innerHTML = getReadSurahOptionsByJuzHtml(targetJuzM, parsedMix.surah || '', '-- Pilih Surah --');
+                if (parsedMix.surah) selS.value = parsedMix.surah;
+            }
+            if (inpA) inpA.value = parsedMix.ayat || '';
+            if (inp) {
+                if (lbl) lbl.textContent = 'Capaian Materi';
+                inp.setAttribute('inputmode', 'text');
+                inp.classList.remove('tabular-nums');
+                if (typeof syncWafaMateriDropdownForInput === 'function') {
+                    syncWafaMateriDropdownForInput(inp, jilid, currentVal, {
+                        isRequired: false,
+                        selectClass: 'w-full border border-gray-200 rounded-xl px-2.5 py-2 text-xs bg-white font-semibold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniGreen',
+                        composeValue: function (mText) {
+                            var sVal = selS ? selS.value.trim() : '';
+                            var aVal = inpA ? inpA.value.trim() : '';
+                            return (typeof composeWafaMateriAndQuranValue === 'function') ? composeWafaMateriAndQuranValue(mText, sVal, aVal) : mText;
+                        },
+                        onChange: function () {
+                            syncCapaianWafaAlQuranToHidden();
+                        }
+                    });
+                }
+                syncCapaianWafaAlQuranToHidden();
+            }
         } else {
-            if (wrapText) wrapText.classList.remove('hidden');
+            if (wrapText) {
+                wrapText.classList.remove('hidden', 'sm:col-span-2');
+            }
             if (wrapAq) wrapAq.classList.add('hidden');
             if (inp) {
-                if (mode === 'materi') {
-                    if (lbl) lbl.textContent = 'Capaian Materi';
-                    inp.placeholder = 'Ketik materi khusus...';
-                    inp.setAttribute('inputmode', 'text');
-                    inp.classList.remove('tabular-nums');
-                    inp.classList.add('mt-1.5');
-                    if (typeof syncWafaMateriDropdownForInput === 'function') {
-                        syncWafaMateriDropdownForInput(inp, jilid, currentVal, {
-                            isRequired: false,
-                            selectClass: 'w-full border border-gray-200 rounded-xl px-2.5 py-2 text-xs bg-white font-semibold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniGreen'
-                        });
-                    }
-                } else {
-                    if (typeof syncWafaMateriDropdownForInput === 'function') {
-                        syncWafaMateriDropdownForInput(inp, jilid, currentVal, {});
-                    }
-                    inp.classList.remove('hidden', 'mt-1.5');
-                    if (lbl) lbl.textContent = 'Halaman';
-                    inp.placeholder = 'misal: 18';
-                    inp.setAttribute('inputmode', 'numeric');
-                    inp.classList.add('tabular-nums');
-                    if (rawValOverride !== undefined) inp.value = currentVal;
+                if (typeof syncWafaMateriDropdownForInput === 'function') {
+                    syncWafaMateriDropdownForInput(inp, jilid, currentVal, {});
                 }
+                inp.classList.remove('hidden', 'mt-1.5');
+                if (lbl) lbl.textContent = 'Halaman';
+                inp.placeholder = 'misal: 18';
+                inp.setAttribute('inputmode', 'numeric');
+                inp.classList.add('tabular-nums');
+                if (rawValOverride !== undefined) inp.value = currentVal;
             }
         }
     }
 
     function syncCapaianWafaAlQuranToHidden() {
+        var selJ = document.getElementById('capaianWafaJilid');
+        var jilid = selJ ? selJ.value : '';
+        var mode = (typeof getWafaInputModeClient === 'function') ? getWafaInputModeClient(jilid) : 'halaman';
         var selS = document.getElementById('capaianWafaSurah');
         var inpA = document.getElementById('capaianWafaAyat');
         var inp = document.getElementById('capaianWafaHalaman');
         if (!inp) return;
         var surah = selS ? selS.value.trim() : '';
         var ayat = inpA ? inpA.value.trim() : '';
-        inp.value = (typeof composeAlQuranAyatValue === 'function') ? composeAlQuranAyatValue(surah, ayat) : (surah + (ayat ? ' Ayat: ' + ayat : ''));
+        if (mode === 'materi') {
+            var mText = (typeof getWafaMateriCurrentTextClient === 'function') ? getWafaMateriCurrentTextClient(inp) : '';
+            inp.value = (typeof composeWafaMateriAndQuranValue === 'function')
+                ? composeWafaMateriAndQuranValue(mText, surah, ayat)
+                : (mText || '');
+        } else {
+            inp.value = (typeof composeAlQuranAyatValue === 'function') ? composeAlQuranAyatValue(surah, ayat) : (surah + (ayat ? ' Ayat: ' + ayat : ''));
+        }
     }
 
     function resetFormCapaianInputs() {
         document.getElementById('capaianWafaHalaman').value = '';
+        var cAqJuz = document.getElementById('capaianWafaJuz'); if (cAqJuz) cAqJuz.value = 'Juz 1';
         var cAqS = document.getElementById('capaianWafaSurah'); if (cAqS) cAqS.value = '';
         var cAqA = document.getElementById('capaianWafaAyat'); if (cAqA) cAqA.value = '';
         syncCapaianWafaModeUI('');
         document.getElementById('capaianTahfidzAyat').value = '';
         document.getElementById('capaianCatatan').value = '';
-        pilihOpsiCatatanCapaian('manual');
+        syncCapaianCatatanChecklistFromInput();
+        var menuCat = document.getElementById('capaianCatatanDropdownMenu');
+        if (menuCat) menuCat.classList.add('hidden');
     }
 
     function setTahfidzHarianSelesai() {
@@ -512,8 +693,11 @@
         if (!idSiswa) { showToast('Pilih siswa terlebih dahulu.', 'error'); return; }
 
         var wJilid = document.getElementById('capaianWafaJilid').value;
-        if (typeof getWafaInputModeClient === 'function' && getWafaInputModeClient(wJilid) === 'ayat') {
-            syncCapaianWafaAlQuranToHidden();
+        if (typeof getWafaInputModeClient === 'function') {
+            var wModeCap = getWafaInputModeClient(wJilid);
+            if (wModeCap === 'ayat' || wModeCap === 'materi') {
+                syncCapaianWafaAlQuranToHidden();
+            }
         }
         var wHal = document.getElementById('capaianWafaHalaman').value.trim();
         var nWafa = document.getElementById('capaianNilaiWafa').value;
@@ -1011,7 +1195,7 @@
 
         var catVal = (row.catatan && row.catatan !== '-') ? row.catatan : '';
         document.getElementById('capaianCatatan').value = catVal;
-        pilihOpsiCatatanCapaian(catVal.toLowerCase() === 'drill' ? 'drill' : 'manual');
+        syncCapaianCatatanChecklistFromInput();
 
         document.getElementById('bannerEditCapaian').classList.remove('hidden');
         document.getElementById('textEditCapaianInfo').innerText = (row.namaSiswa || '') + ' (' + (row.tanggal || '') + ')';

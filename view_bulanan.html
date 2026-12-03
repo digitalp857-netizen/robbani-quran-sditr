@@ -631,17 +631,10 @@
                         <option value="Al-Qur'an/Tajwid">Al-Qur'an/Tajwid</option>
                         <option value="Al-Qur'an/Gharib">Al-Qur'an/Gharib</option>
                     </select>
-                    <input type="text" id="quickWafaHal" inputmode="numeric" oninput="syncQuickDrillButtonState()"
-                        placeholder="Halaman..."
-                        class="border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium tabular-nums">
-                    <div id="wrapQuickWafaAlQuran" class="hidden grid grid-cols-12 gap-1">
-                        <select id="quickWafaSurah" onchange="syncQuickWafaAlQuranToHidden()"
-                            class="col-span-8 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">
-                            <option value="">-- Surah --</option>
-                        </select>
-                        <input type="text" id="quickWafaAyat" inputmode="numeric" oninput="syncQuickWafaAlQuranToHidden()"
-                            placeholder="Ayat"
-                            class="col-span-4 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium text-center tabular-nums">
+                    <div id="wrapQuickWafaText" class="min-w-0">
+                        <input type="text" id="quickWafaHal" inputmode="numeric" oninput="syncQuickDrillButtonState()"
+                            placeholder="Halaman..."
+                            class="w-full border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium tabular-nums">
                     </div>
                     <select id="quickWafaStatus" onchange="syncBulananStatusSelectStyle(this)"
                         class="border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-bold text-emerald-700">
@@ -650,6 +643,19 @@
                         <option value="Belum Mencapai Target" class="font-bold text-red-600"
                             style="color: #dc2626; font-weight: 700;">Belum Mencapai Target</option>
                     </select>
+                    <div id="wrapQuickWafaAlQuran" class="hidden sm:col-span-3 grid grid-cols-12 gap-1.5">
+                        <select id="quickWafaJuz" onchange="onQuickWafaJuzChange()"
+                            class="col-span-4 sm:col-span-3 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">
+                            <option value="Juz 1">Juz 1</option>
+                        </select>
+                        <select id="quickWafaSurah" onchange="syncQuickWafaAlQuranToHidden()"
+                            class="col-span-5 sm:col-span-6 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">
+                            <option value="">-- Surah --</option>
+                        </select>
+                        <input type="text" id="quickWafaAyat" inputmode="numeric" oninput="syncQuickWafaAlQuranToHidden()"
+                            placeholder="Ayat"
+                            class="col-span-3 sm:col-span-3 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium text-center tabular-nums">
+                    </div>
                 </div>
                 <div class="flex items-center justify-end gap-1.5 pt-1">
                     <button type="button" onclick="applyQuickWafa('all')"

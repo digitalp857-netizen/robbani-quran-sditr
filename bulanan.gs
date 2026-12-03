@@ -387,6 +387,79 @@ function isClassMatchFilter(sKelasRaw, targetJenjangRombelRaw) {
 /* 1. DASHBOARD BULANAN CEPAT                                                 */
 /* ========================================================================== */
 
+function parseFlexibleDateEpochBulanan_(rawDateStr, fallbackIdStr) {
+  var s = String(rawDateStr || '').trim();
+  var idStr = String(fallbackIdStr || '').trim();
+  var y = 0, m = 0, d = 0, hh = 0, mm = 0, ss = 0;
+  var hasTime = false;
+
+  // Format ISO: YYYY-MM-DD [HH:mm[:ss]]
+  var mIso = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?:[T\s](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+  if (mIso) {
+    y = parseInt(mIso[1], 10);
+    m = parseInt(mIso[2], 10);
+    d = parseInt(mIso[3], 10);
+    if (mIso[4] !== undefined) {
+      hasTime = true;
+      hh = parseInt(mIso[4], 10) || 0;
+      mm = parseInt(mIso[5], 10) || 0;
+      ss = parseInt(mIso[6], 10) || 0;
+    }
+  } else {
+    // Format DD/MM/YYYY [HH:mm[:ss]] or DD-MM-YYYY
+    var mDmy = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+    if (mDmy) {
+      d = parseInt(mDmy[1], 10);
+      m = parseInt(mDmy[2], 10);
+      y = parseInt(mDmy[3], 10);
+      if (mDmy[4] !== undefined) {
+        hasTime = true;
+        hh = parseInt(mDmy[4], 10) || 0;
+        mm = parseInt(mDmy[5], 10) || 0;
+        ss = parseInt(mDmy[6], 10) || 0;
+      }
+    }
+  }
+
+  // Fallback waktu tepat (HHmmss) dari ID row (CAP-yyyyMMddHHmmss / LOG-yyyyMMddHHmmss) jika rawDateStr tanpa jam
+  if (y > 0 && !hasTime && idStr) {
+    var mId = idStr.match(/(?:CAP|LOG)-(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/i);
+    if (mId) {
+      var idY = parseInt(mId[1], 10), idM = parseInt(mId[2], 10), idD = parseInt(mId[3], 10);
+      if (idY === y && idM === m && idD === d) {
+        hh = parseInt(mId[4], 10) || 0;
+        mm = parseInt(mId[5], 10) || 0;
+        ss = parseInt(mId[6], 10) || 0;
+        hasTime = true;
+      }
+    }
+  }
+
+  if (y > 0 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+    return new Date(y, m - 1, d, hh, mm, ss).getTime();
+  }
+
+  if (s) {
+    var parsed = Date.parse(s);
+    if (!isNaN(parsed)) return parsed;
+  }
+
+  if (idStr) {
+    var mIdOnly = idStr.match(/(?:CAP|LOG)-(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/i);
+    if (mIdOnly) {
+      return new Date(
+        parseInt(mIdOnly[1], 10),
+        parseInt(mIdOnly[2], 10) - 1,
+        parseInt(mIdOnly[3], 10),
+        parseInt(mIdOnly[4], 10),
+        parseInt(mIdOnly[5], 10),
+        parseInt(mIdOnly[6], 10)
+      ).getTime();
+    }
+  }
+  return 0;
+}
+
 function getDashboardData(bulan, guru, jenjangRombel, semester) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -395,15 +468,17 @@ function getDashboardData(bulan, guru, jenjangRombel, semester) {
     var sheetSiswa = getSheetFromDict(sheetDict, ['Data_Siswa', 'Data Siswa', 'Data_siswa', 'Siswa']);
     var sheetGuru = getSheetFromDict(sheetDict, ['Data_Guru', 'Data Guru', 'Data_guru', 'Guru']);
     var sheetLog = getSheetFromDict(sheetDict, ['Log_Monitoring', 'Log Monitoring', 'Log_monitoring', 'Monitoring']);
+    var sheetCapaian = getSheetFromDict(sheetDict, ['Capaian', 'Data_Capaian', 'Capaian_Siswa']);
 
     var gLast = sheetGuru ? sheetGuru.getLastRow() : 0;
     var sLast = sheetSiswa ? sheetSiswa.getLastRow() : 0;
     var lLast = sheetLog ? sheetLog.getLastRow() : 0;
+    var cLast = sheetCapaian ? sheetCapaian.getLastRow() : 0;
 
     var cacheVer = (typeof getAppCacheVersion === 'function') ? getAppCacheVersion() : '1';
     var cacheKey = (typeof buildSafeCacheKey_ === 'function')
-      ? buildSafeCacheKey_('DASH_B_', [cacheVer, gLast, sLast, lLast, bulan, guru, jenjangRombel, semester])
-      : ('DASH_B_' + cacheVer + '_r' + gLast + '_' + sLast + '_' + lLast + '_' + String(bulan || '').toLowerCase());
+      ? buildSafeCacheKey_('DASH_B_', [cacheVer, gLast, sLast, lLast, cLast, bulan, guru, jenjangRombel, semester])
+      : ('DASH_B_' + cacheVer + '_r' + gLast + '_' + sLast + '_' + lLast + '_' + cLast + '_' + String(bulan || '').toLowerCase());
 
     if (typeof cacheGetChunked_ === 'function') {
       var cachedRes = cacheGetChunked_(cacheKey);
@@ -511,6 +586,39 @@ function getDashboardData(bulan, guru, jenjangRombel, semester) {
     var logMap = {};
     var submittedGroupKeys = {};
 
+    // Peta kunci kanonik siswa untuk menggabungkan record terbaru Harian & Bulanan secara independen
+    var distKeyByToken = {};
+    for (var ds = 0; ds < siswaList.length; ds++) {
+      var stDist = siswaList[ds];
+      var canonKey = stDist.id || ('n:' + stDist.nama.toLowerCase().trim());
+      if (stDist.id) distKeyByToken[stDist.id] = canonKey;
+      if (stDist.nama) distKeyByToken[stDist.nama.toLowerCase().trim()] = canonKey;
+    }
+    var latestDistWafa = {};
+    var latestDistTahfidz = {};
+
+    function updateLatestDistWafa_(sKey, epoch, seq, wafaJilidVal) {
+      var wv = String(wafaJilidVal || '').trim();
+      if (!sKey || !wv || wv === '-') return;
+      var cur = latestDistWafa[sKey];
+      if (!cur || epoch > cur.epoch || (epoch === cur.epoch && seq >= cur.seq)) {
+        latestDistWafa[sKey] = { epoch: epoch, seq: seq, wafaJilid: wv };
+      }
+    }
+
+    function updateLatestDistTahfidz_(sKey, epoch, seq, tJuzVal, tSurahVal) {
+      var tj = String(tJuzVal || '').trim();
+      var ts = String(tSurahVal || '').trim();
+      if (!sKey) return;
+      var hasSurah = (ts && ts !== '-' && !/^--\s*pilih/i.test(ts));
+      var hasJuz = (tj && tj !== '-' && /\d+/.test(tj));
+      if (!hasSurah && !hasJuz) return;
+      var cur = latestDistTahfidz[sKey];
+      if (!cur || epoch > cur.epoch || (epoch === cur.epoch && seq >= cur.seq)) {
+        latestDistTahfidz[sKey] = { epoch: epoch, seq: seq, tahfidzJuz: tj, tahfidzSurah: ts };
+      }
+    }
+
     if (sheetLog && sheetLog.getLastRow() > 1) {
       var lData = sheetLog.getRange(2, 1, sheetLog.getLastRow() - 1, 15).getDisplayValues();
       for (var l = 0; l < lData.length; l++) {
@@ -524,13 +632,22 @@ function getDashboardData(bulan, guru, jenjangRombel, semester) {
 
         var isStudentMatch = validStudentIds[rSiswaId] || validStudentIds[rSiswaNama];
 
-        if (isStudentMatch && monthAgg[rMonthKey]) {
-          var wStatTrend = String(row[10] || '').trim();
-          var tStatTrend = String(row[14] || '').trim();
+        if (isStudentMatch) {
+          if (monthAgg[rMonthKey]) {
+            var wStatTrend = String(row[10] || '').trim();
+            var tStatTrend = String(row[14] || '').trim();
 
-          if (isTargetReachedFast(wStatTrend)) monthAgg[rMonthKey].wafaReach++;
-          if (isTargetReachedFast(tStatTrend)) monthAgg[rMonthKey].tahfidzReach++;
-          monthAgg[rMonthKey].studentCount++;
+            if (isTargetReachedFast(wStatTrend)) monthAgg[rMonthKey].wafaReach++;
+            if (isTargetReachedFast(tStatTrend)) monthAgg[rMonthKey].tahfidzReach++;
+            monthAgg[rMonthKey].studentCount++;
+          }
+
+          var logDistKey = distKeyByToken[rSiswaId] || distKeyByToken[rSiswaNama];
+          if (logDistKey) {
+            var logEpoch = parseFlexibleDateEpochBulanan_(row[1], row[0]);
+            updateLatestDistWafa_(logDistKey, logEpoch, l, row[8]);
+            updateLatestDistTahfidz_(logDistKey, logEpoch, l, row[11], row[12]);
+          }
         }
 
         if (isMonthMatchFast(rBulanRaw, targetMonthKey)) {
@@ -550,6 +667,42 @@ function getDashboardData(bulan, guru, jenjangRombel, semester) {
 
           if (rSiswaId) logMap[rSiswaId] = itemLog;
           if (rSiswaNama) logMap[rSiswaNama] = itemLog;
+        }
+      }
+    }
+
+    // Gabungkan data terbaru dari Capaian Harian ke distribusi tingkat Wafa & Tahfidz
+    if (sheetCapaian && sheetCapaian.getLastRow() > 1) {
+      var cLastCol = Math.max(sheetCapaian.getLastColumn(), 10);
+      var cHeaders = sheetCapaian.getRange(1, 1, 1, cLastCol).getDisplayValues()[0];
+      var colCId = 0, colCTgl = 1, colCSiswa = 2, colCWJ = 3, colCTJ = 5, colCTS = 6;
+      for (var ch = 0; ch < cHeaders.length; ch++) {
+        var chNorm = String(cHeaders[ch] || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (chNorm === 'idcapaian' || chNorm === 'id') colCId = ch;
+        else if (chNorm === 'tanggal' || chNorm === 'timestamp') colCTgl = ch;
+        else if (chNorm === 'idsiswa' || chNorm === 'siswa') colCSiswa = ch;
+        else if (chNorm === 'wafajilid' || (chNorm.indexOf('wafa') !== -1 && chNorm.indexOf('jilid') !== -1)) colCWJ = ch;
+        else if (chNorm === 'tahfidzjuz' || (chNorm.indexOf('tahfidz') !== -1 && chNorm.indexOf('juz') !== -1)) colCTJ = ch;
+        else if (chNorm === 'tahfidzsurah' || (chNorm.indexOf('tahfidz') !== -1 && chNorm.indexOf('surah') !== -1)) colCTS = ch;
+      }
+      var cData = sheetCapaian.getRange(2, 1, sheetCapaian.getLastRow() - 1, cLastCol).getDisplayValues();
+      for (var cIdx = 0; cIdx < cData.length; cIdx++) {
+        var cRow = cData[cIdx];
+        var cSiswaRaw = String(cRow[colCSiswa] || '').trim();
+        var capDistKey = distKeyByToken[cSiswaRaw] || distKeyByToken[cSiswaRaw.toLowerCase()];
+        if (!capDistKey) continue;
+
+        var capEpoch = parseFlexibleDateEpochBulanan_(cRow[colCTgl], cRow[colCId]);
+        var capSeq = 1000000 + cIdx;
+        var cWJ = String(cRow[colCWJ] || '').trim();
+        if (cWJ && cWJ !== '-' && !/^--\s*pilih/i.test(cWJ) && !/^--\s*tanpa/i.test(cWJ)) {
+          updateLatestDistWafa_(capDistKey, capEpoch, capSeq, cWJ);
+        }
+        var cTJ = String(cRow[colCTJ] || '').trim();
+        var cTS = String(cRow[colCTS] || '').trim();
+        // Pastikan mode "Wafa Saja" harian (surah kosong) tidak menimpa Juz Tahfidz siswa
+        if (cTS && cTS !== '-' && !/^--\s*pilih/i.test(cTS)) {
+          updateLatestDistTahfidz_(capDistKey, capEpoch, capSeq, cTJ, cTS);
         }
       }
     }
@@ -577,7 +730,11 @@ function getDashboardData(bulan, guru, jenjangRombel, semester) {
       if (isWReached) countMencapaiWafa++;
       if (isTReached) countMencapaiTahfidz++;
 
-      var wJ = String(log.wafaJilid || '').toLowerCase();
+      var sCanonDistKey = s.id || ('n:' + s.nama.toLowerCase().trim());
+      var latestWDist = latestDistWafa[sCanonDistKey];
+      var latestTDist = latestDistTahfidz[sCanonDistKey];
+
+      var wJ = String((latestWDist && latestWDist.wafaJilid) || log.wafaJilid || '').toLowerCase();
       if (wJ.indexOf('1') !== -1) distWafaMap['Wafa 1']++;
       else if (wJ.indexOf('2') !== -1) distWafaMap['Wafa 2']++;
       else if (wJ.indexOf('3') !== -1) distWafaMap['Wafa 3']++;
@@ -587,11 +744,12 @@ function getDashboardData(bulan, guru, jenjangRombel, semester) {
       else if (wJ.indexOf('ghorib') !== -1 || wJ.indexOf('gharib') !== -1) distWafaMap["Al-Qur'an/Gharib"]++;
       else if (wJ.indexOf('qur') !== -1) distWafaMap["Al-Qur'an"]++;
 
-      var tJ = String(log.tahfidzJuz || '').trim();
+      var tJ = String((latestTDist && latestTDist.tahfidzJuz) || log.tahfidzJuz || '').trim();
+      var tSForDist = String((latestTDist && latestTDist.tahfidzSurah) || log.tahfidzSurah || '').trim();
       var jMatchDist = tJ.match(/(\d+)/);
       var jNumDist = jMatchDist ? parseInt(jMatchDist[1], 10) : 0;
-      if ((jNumDist < 1 || jNumDist > 30) && log.tahfidzSurah && typeof findJuzForSurahBackend === 'function') {
-        var foundJuzDist = findJuzForSurahBackend(log.tahfidzSurah);
+      if ((jNumDist < 1 || jNumDist > 30) && tSForDist && typeof findJuzForSurahBackend === 'function') {
+        var foundJuzDist = findJuzForSurahBackend(tSForDist);
         var fMatch = String(foundJuzDist || '').match(/(\d+)/);
         if (fMatch) jNumDist = parseInt(fMatch[1], 10);
       }

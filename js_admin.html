@@ -54,6 +54,7 @@
             { name: 'masterSiswa', btn: 'tabBtnMasterSiswa', content: 'tabContentMasterSiswa' },
             { name: 'raportSetting', btn: 'tabBtnRaportSetting', content: 'tabContentRaportSetting' },
             { name: 'downloadControl', btn: 'tabBtnDownloadControl', content: 'tabContentDownloadControl' },
+            { name: 'catatanHarian', btn: 'tabBtnCatatanHarian', content: 'tabContentCatatanHarian' },
             { name: 'audit', btn: 'tabBtnAudit', content: 'tabContentAudit' }
         ];
 
@@ -93,6 +94,8 @@
             runSystemAudit();
         } else if (tabName === 'downloadControl') {
             loadDownloadControlSettings();
+        } else if (tabName === 'catatanHarian') {
+            renderDailyNoteTemplatesAdminList(true);
         } else if (tabName === 'raportSetting') {
             loadRaportAdminSettings();
         }
@@ -4981,6 +4984,174 @@
             });
         } else if (confirm('Hapus target Jenjang ' + item.jenjang + ' bulan ' + item.bulan + '?')) {
             execDel();
+        }
+    }
+
+    /* ========================================================================== */
+    /* MANAJEMEN TEMPLATE CATATAN EVALUASI HARIAN (PENGATURAN TAB 9)              */
+    /* ========================================================================== */
+
+    var DEFAULT_DAILY_NOTE_TEMPLATES_CLIENT = [
+        'Drill',
+        'Lancar tartil, makhraj huruf jelas',
+        'Perlu pengulangan pada bacaan panjang (mad)',
+        'Belum lancar, perlu bimbingan intensif',
+        'Suara pelan, perbaiki kejelasan huruf & harakat'
+    ];
+    var workingDailyNoteTemplatesAdmin = null;
+
+    function getSourceDailyNoteTemplatesAdmin_() {
+        if (typeof initialData !== 'undefined' && initialData && Array.isArray(initialData.dailyNoteTemplates) && initialData.dailyNoteTemplates.length > 0) {
+            return initialData.dailyNoteTemplates.slice();
+        }
+        return DEFAULT_DAILY_NOTE_TEMPLATES_CLIENT.slice();
+    }
+
+    function escapeHtmlNoteAdmin_(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function renderDailyNoteTemplatesAdminList(forceReloadFromInitial) {
+        if (forceReloadFromInitial || !Array.isArray(workingDailyNoteTemplatesAdmin)) {
+            workingDailyNoteTemplatesAdmin = getSourceDailyNoteTemplatesAdmin_();
+        }
+        var container = document.getElementById('dailyNoteTemplatesAdminList');
+        var badge = document.getElementById('badgeDailyNoteTemplateCount');
+        if (badge) {
+            badge.textContent = workingDailyNoteTemplatesAdmin.length + ' Template';
+        }
+        if (!container) return;
+
+        if (workingDailyNoteTemplatesAdmin.length === 0) {
+            container.innerHTML = '<div class="text-center py-6 text-xs text-gray-400 border border-dashed border-gray-200 rounded-xl">Belum ada template catatan. Tambahkan di kolom di atas atau klik Reset Default.</div>';
+            return;
+        }
+
+        var html = '';
+        for (var i = 0; i < workingDailyNoteTemplatesAdmin.length; i++) {
+            var txt = String(workingDailyNoteTemplatesAdmin[i] || '');
+            html += '<div class="flex items-center gap-2 bg-slate-50/70 border border-gray-200/80 rounded-xl p-2">' +
+                '<span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 font-black text-[11px] flex items-center justify-center shrink-0">' + (i + 1) + '</span>' +
+                '<input type="text" value="' + escapeHtmlNoteAdmin_(txt) + '" oninput="updateDailyNoteTemplateItem(' + i + ', this.value)" class="flex-1 min-w-0 border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs bg-white font-medium text-gray-800 focus:ring-2 focus:ring-robbaniBlue outline-none">' +
+                '<button type="button" onclick="removeDailyNoteTemplateItem(' + i + ')" title="Hapus template" class="shrink-0 w-7 h-7 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 flex items-center justify-center text-xs transition active:scale-95 cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>' +
+                '</div>';
+        }
+        container.innerHTML = html;
+    }
+
+    function addDailyNoteTemplateItem() {
+        var inp = document.getElementById('inputNewDailyNoteTemplate');
+        var val = inp ? String(inp.value || '').replace(/[\r\n]+/g, ' ').trim() : '';
+        if (!val) {
+            showToast('Tulis teks template catatan terlebih dahulu.', 'warning');
+            if (inp) inp.focus();
+            return;
+        }
+        if (!Array.isArray(workingDailyNoteTemplatesAdmin)) {
+            workingDailyNoteTemplatesAdmin = getSourceDailyNoteTemplatesAdmin_();
+        }
+        var exists = workingDailyNoteTemplatesAdmin.some(function (t) {
+            return String(t || '').trim().toLowerCase() === val.toLowerCase();
+        });
+        if (exists) {
+            showToast('Template catatan tersebut sudah ada.', 'info');
+            return;
+        }
+        workingDailyNoteTemplatesAdmin.push(val);
+        if (inp) inp.value = '';
+        renderDailyNoteTemplatesAdminList(false);
+    }
+
+    function updateDailyNoteTemplateItem(idx, val) {
+        if (!Array.isArray(workingDailyNoteTemplatesAdmin)) {
+            workingDailyNoteTemplatesAdmin = getSourceDailyNoteTemplatesAdmin_();
+        }
+        if (idx >= 0 && idx < workingDailyNoteTemplatesAdmin.length) {
+            workingDailyNoteTemplatesAdmin[idx] = String(val || '').replace(/[\r\n]+/g, ' ').trim();
+        }
+    }
+
+    function removeDailyNoteTemplateItem(idx) {
+        if (!Array.isArray(workingDailyNoteTemplatesAdmin)) return;
+        if (workingDailyNoteTemplatesAdmin.length <= 1) {
+            showToast('Minimal harus tersisa 1 template catatan.', 'warning');
+            return;
+        }
+        workingDailyNoteTemplatesAdmin.splice(idx, 1);
+        renderDailyNoteTemplatesAdminList(false);
+    }
+
+    function resetDefaultDailyNoteTemplatesAdmin() {
+        workingDailyNoteTemplatesAdmin = DEFAULT_DAILY_NOTE_TEMPLATES_CLIENT.slice();
+        renderDailyNoteTemplatesAdminList(false);
+        showToast('Daftar dikembalikan ke default (klik Simpan untuk menerapkan permanen).', 'info');
+    }
+
+    function saveDailyNoteTemplatesAdmin() {
+        if (!Array.isArray(workingDailyNoteTemplatesAdmin)) {
+            workingDailyNoteTemplatesAdmin = getSourceDailyNoteTemplatesAdmin_();
+        }
+        var cleanList = [];
+        var seen = {};
+        for (var i = 0; i < workingDailyNoteTemplatesAdmin.length; i++) {
+            var t = String(workingDailyNoteTemplatesAdmin[i] || '').replace(/[\r\n]+/g, ' ').trim();
+            if (!t) continue;
+            var k = t.toLowerCase();
+            if (seen[k]) continue;
+            seen[k] = true;
+            cleanList.push(t);
+        }
+        if (cleanList.length === 0) {
+            showToast('Minimal harus ada 1 template catatan.', 'error');
+            return;
+        }
+
+        var btn = document.getElementById('btnSaveDailyNoteTemplates');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Menyimpan...</span>';
+        }
+
+        var onSavedSuccess = function (savedList) {
+            workingDailyNoteTemplatesAdmin = savedList.slice();
+            if (typeof initialData !== 'undefined' && initialData) {
+                initialData.dailyNoteTemplates = savedList.slice();
+            }
+            renderDailyNoteTemplatesAdminList(false);
+            if (typeof renderCapaianCatatanDropdownList === 'function') {
+                renderCapaianCatatanDropdownList();
+            }
+        };
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function (res) {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> <span>Simpan Template Catatan</span>';
+                    }
+                    if (res && res.status === 'success') {
+                        onSavedSuccess(Array.isArray(res.templates) ? res.templates : cleanList);
+                        showToast(res.message || 'Template catatan harian berhasil disimpan!', 'success');
+                    } else {
+                        showToast('Gagal menyimpan template: ' + (res ? res.message : ''), 'error');
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> <span>Simpan Template Catatan</span>';
+                    }
+                    showToast('Error server: ' + err.toString(), 'error');
+                })
+                .saveDailyNoteTemplates(cleanList, getAuthToken());
+        } else {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> <span>Simpan Template Catatan</span>';
+            }
+            onSavedSuccess(cleanList);
+            showToast('Template catatan disimpan (Mode Preview).', 'success');
         }
     }
 </script>

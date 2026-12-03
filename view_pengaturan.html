@@ -32,7 +32,7 @@
         <div class="flex items-center gap-2 self-start md:self-auto shrink-0">
             <div class="bg-white/10 border border-white/20 rounded-xl px-3 py-1.5 text-left md:text-right">
                 <span class="text-[9px] uppercase tracking-widest text-cyan-200 font-bold block">Status Sistem:</span>
-                <span class="text-xs font-black text-white">8 Modul Pengaturan Terpadu</span>
+                <span class="text-xs font-black text-white">9 Modul Pengaturan Terpadu</span>
             </div>
         </div>
     </div>
@@ -47,7 +47,7 @@
             <div
                 class="hidden md:flex mb-1.5 text-[10px] font-black uppercase tracking-wider text-gray-400 px-3 py-1 items-center justify-between">
                 <span>Modul Pengaturan</span>
-                <span class="text-[9px] bg-blue-100 text-robbaniBlue px-1.5 py-0.5 rounded-md font-bold">8 Menu</span>
+                <span class="text-[9px] bg-blue-100 text-robbaniBlue px-1.5 py-0.5 rounded-md font-bold">9 Menu</span>
             </div>
 
             <div class="flex flex-row md:flex-col gap-1.5 overflow-x-auto md:overflow-visible pb-0.5 md:pb-0 custom-scrollbar">
@@ -85,6 +85,11 @@
                     class="shrink-0 whitespace-nowrap md:w-full text-left px-3 md:px-3.5 py-2 md:py-2.5 rounded-xl border border-transparent flex items-center gap-2 md:gap-2.5 font-bold text-xs transition cursor-pointer">
                     <i class="fa-solid fa-toggle-on text-sm text-cyan-600 w-5 text-center shrink-0"></i>
                     <span class="truncate">Kontrol Unduhan</span>
+                </button>
+                <button id="tabBtnCatatanHarian" type="button" onclick="switchPengaturanTab('catatanHarian')"
+                    class="shrink-0 whitespace-nowrap md:w-full text-left px-3 md:px-3.5 py-2 md:py-2.5 rounded-xl border border-transparent flex items-center gap-2 md:gap-2.5 font-bold text-xs transition cursor-pointer">
+                    <i class="fa-solid fa-list-check text-sm text-emerald-600 w-5 text-center shrink-0"></i>
+                    <span class="truncate">Template Catatan Harian</span>
                 </button>
                 <button id="tabBtnAudit" type="button" onclick="switchPengaturanTab('audit')"
                     class="shrink-0 whitespace-nowrap md:w-full text-left px-3 md:px-3.5 py-2 md:py-2.5 rounded-xl border border-transparent flex items-center gap-2 md:gap-2.5 font-bold text-xs transition cursor-pointer">
@@ -1557,6 +1562,65 @@
                             class="bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold px-3.5 py-2 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
                             <i class="fa-solid fa-trash-can"></i>
                             <span>Hapus Data Dummy</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================================================================= -->
+            <!-- TAB KONTEN 9: TEMPLATE CATATAN EVALUASI HARIAN                    -->
+            <!-- ================================================================= -->
+            <div id="tabContentCatatanHarian" class="space-y-4 hidden">
+                <div
+                    class="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3.5 sm:p-4 text-xs text-emerald-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-start gap-2.5 min-w-0">
+                        <i class="fa-solid fa-list-check text-emerald-600 text-sm mt-0.5 shrink-0"></i>
+                        <div>
+                            <span class="font-bold block">Template Catatan &amp; Evaluasi Capaian Harian</span>
+                            <span class="text-emerald-900/90 text-[11px]">Daftar catatan di bawah akan tampil pada dropdown ceklis multi-pilih di menu <strong>Input Capaian Harian</strong> (guru tetap dapat memilih lebih dari 1 catatan atau menulis catatan sendiri secara manual).</span>
+                        </div>
+                    </div>
+                    <span id="badgeDailyNoteTemplateCount"
+                        class="shrink-0 self-start sm:self-center text-[11px] font-black bg-white border border-emerald-200 text-emerald-700 px-3 py-1 rounded-xl shadow-2xs">
+                        0 Template
+                    </span>
+                </div>
+
+                <!-- Tambah Template Baru -->
+                <div class="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+                    <label for="inputNewDailyNoteTemplate"
+                        class="text-xs font-bold text-slate-700 block">Tambah Pilihan Catatan Baru</label>
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        <input type="text" id="inputNewDailyNoteTemplate"
+                            placeholder="misal: Perlu muraja'ah mandiri di rumah"
+                            onkeydown="if(event.key==='Enter'){event.preventDefault();addDailyNoteTemplateItem();}"
+                            class="flex-1 min-w-0 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-medium text-gray-800">
+                        <button type="button" onclick="addDailyNoteTemplateItem()"
+                            class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition active:scale-95 shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer shrink-0">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Tambah Catatan</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Daftar Template Catatan Aktif -->
+                <div class="bg-white border border-gray-200/90 rounded-2xl p-3.5 sm:p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-gray-100">
+                        <span class="text-xs font-extrabold text-gray-800">Daftar Template Catatan Aktif</span>
+                        <button type="button" onclick="resetDefaultDailyNoteTemplatesAdmin()"
+                            class="text-[11px] font-bold text-gray-600 hover:text-robbaniBlue bg-gray-100 hover:bg-blue-50 px-2.5 py-1 rounded-lg transition cursor-pointer flex items-center gap-1">
+                            <i class="fa-solid fa-rotate-left text-[10px]"></i>
+                            <span>Reset Default</span>
+                        </button>
+                    </div>
+                    <div id="dailyNoteTemplatesAdminList" class="space-y-2">
+                        <!-- Diisi dinamis oleh renderDailyNoteTemplatesAdminList() -->
+                    </div>
+                    <div class="pt-3 border-t border-gray-100 flex items-center justify-end">
+                        <button type="button" id="btnSaveDailyNoteTemplates" onclick="saveDailyNoteTemplatesAdmin()"
+                            class="w-full sm:w-auto bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold text-xs px-5 py-2.5 rounded-xl shadow-xs transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Simpan Template Catatan</span>
                         </button>
                     </div>
                 </div>

@@ -446,6 +446,15 @@
         'Juz 21', 'Juz 22', 'Juz 23', 'Juz 24', 'Juz 25'
     ];
 
+    var MASTER_QURAN_READ_JUZ_ORDER = [
+        'Juz 1', 'Juz 2', 'Juz 3', 'Juz 4', 'Juz 5',
+        'Juz 6', 'Juz 7', 'Juz 8', 'Juz 9', 'Juz 10',
+        'Juz 11', 'Juz 12', 'Juz 13', 'Juz 14', 'Juz 15',
+        'Juz 16', 'Juz 17', 'Juz 18', 'Juz 19', 'Juz 20',
+        'Juz 21', 'Juz 22', 'Juz 23', 'Juz 24', 'Juz 25',
+        'Juz 26', 'Juz 27', 'Juz 28', 'Juz 29', 'Juz 30'
+    ];
+
     var MASTER_QURAN_30_JUZ_MAP = {
         'Juz 30': [
             'Al-Fatihah', 'An-Naas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Lahab', 'An-Nashr',
@@ -546,6 +555,7 @@
     var MASTER_MATERI_TAJWID = [];
     var MASTER_MATERI_GHARIB = [];
     var _cachedJuzOptionsBaseHtml = '';
+    var _cachedReadJuzOptionsBaseHtml = '';
     var _cachedAll114SurahBaseHtml = '';
 
     function normalizeSurahKeyClient(str) {
@@ -680,6 +690,94 @@
         if (capEl) populateMasterJuzSelectElement(capEl, capEl.value || 'Juz 30', '', '<option value="">-- Tanpa Tahfidz --</option>');
         var kelEl = document.getElementById('kelompokFilterJuz');
         if (kelEl) populateMasterJuzSelectElement(kelEl, kelEl.value || 'Semua', '-- Semua Juz --');
+
+        populateAllMasterReadJuzSelects();
+    }
+
+    function getQuranReadSurahsByJuzClient(juzName) {
+        var j = String(juzName || 'Juz 1').trim();
+        var list = (MASTER_QURAN_30_JUZ_MAP[j] || MASTER_QURAN_30_JUZ_MAP['Juz 1'] || []).slice();
+        var mNum = j.match(/\d+/);
+        var jNum = mNum ? parseInt(mNum[0], 10) : 1;
+        if (jNum >= 26 && jNum <= 30) {
+            list.reverse();
+            if (jNum === 30) {
+                list = list.filter(function (s) {
+                    return normalizeSurahKeyClient(s) !== 'alfatihah';
+                });
+            }
+        }
+        return list;
+    }
+
+    function findReadJuzForSurahClient(surahName) {
+        var targetKey = normalizeSurahKeyClient(surahName);
+        if (!targetKey) return 'Juz 1';
+        for (var j = 0; j < MASTER_QURAN_READ_JUZ_ORDER.length; j++) {
+            var jName = MASTER_QURAN_READ_JUZ_ORDER[j];
+            var list = getQuranReadSurahsByJuzClient(jName);
+            for (var s = 0; s < list.length; s++) {
+                if (normalizeSurahKeyClient(list[s]) === targetKey) return jName;
+            }
+        }
+        return 'Juz 1';
+    }
+
+    function getCachedReadJuzOptionsHtml(selectedJuz) {
+        if (!_cachedReadJuzOptionsBaseHtml) {
+            var tmp = '';
+            for (var i = 0; i < MASTER_QURAN_READ_JUZ_ORDER.length; i++) {
+                var j = MASTER_QURAN_READ_JUZ_ORDER[i];
+                tmp += '<option value="' + j + '">' + j + '</option>';
+            }
+            _cachedReadJuzOptionsBaseHtml = tmp;
+        }
+        var html = _cachedReadJuzOptionsBaseHtml;
+        if (selectedJuz) {
+            var target = 'value="' + escapeHtmlAttrMaster(selectedJuz) + '"';
+            html = html.replace(target, target + ' selected');
+        }
+        return html;
+    }
+
+    function getReadSurahOptionsByJuzHtml(juzName, selectedSurah, placeholderLabel) {
+        var list = getQuranReadSurahsByJuzClient(juzName);
+        var prefix = '<option value="">' + escapeHtmlAttrMaster(placeholderLabel || '-- Pilih Surah --') + '</option>';
+        var parsedSel = selectedSurah ? parseAlQuranAyatValue(selectedSurah).surah : '';
+        var targetKey = parsedSel ? normalizeSurahKeyClient(parsedSel) : '';
+        var html = '';
+        var matched = false;
+        for (var i = 0; i < list.length; i++) {
+            var s = list[i];
+            var esc = escapeHtmlAttrMaster(s);
+            var isSel = (targetKey && normalizeSurahKeyClient(s) === targetKey);
+            if (isSel) matched = true;
+            html += '<option value="' + esc + '"' + (isSel ? ' selected' : '') + '>' + esc + '</option>';
+        }
+        if (parsedSel && !matched) {
+            var custEsc = escapeHtmlAttrMaster(parsedSel);
+            html = '<option value="' + custEsc + '" selected>' + custEsc + '</option>' + html;
+        }
+        return prefix + html;
+    }
+
+    function populateMasterReadJuzSelectElement(selEl, selectedVal) {
+        if (!selEl) return;
+        var curVal = (selectedVal !== undefined && selectedVal !== null && selectedVal !== '') ? selectedVal : (selEl.value || 'Juz 1');
+        selEl.innerHTML = getCachedReadJuzOptionsHtml(curVal);
+        for (var i = 0; i < selEl.options.length; i++) {
+            if (selEl.options[i].value === curVal) {
+                selEl.value = curVal;
+                break;
+            }
+        }
+    }
+
+    function populateAllMasterReadJuzSelects() {
+        ['jurnalWafaJuz', 'capaianWafaJuz', 'quickWafaJuz'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) populateMasterReadJuzSelectElement(el, el.value || 'Juz 1');
+        });
     }
 
     function getWafaInputModeClient(jilid) {
@@ -720,7 +818,7 @@
     }
 
     function getWafaMateriIndexClient(jilid, rawVal) {
-        var val = String(rawVal || '').trim();
+        var val = String(rawVal || '').split('|')[0].trim();
         if (!val) return 0;
         var isGharib = /gh[ao]rib/i.test(String(jilid || ''));
         var list = getWafaMateriListClient(jilid);
@@ -742,16 +840,34 @@
         return 0;
     }
 
+    function getWafaMateriCurrentTextClient(inp) {
+        if (!inp) return '';
+        var sel = inp._wafaMateriSelect;
+        var customInp = inp._wafaMateriCustomInput;
+        if (sel && !sel.classList.contains('hidden')) {
+            if (sel.value === '__CUSTOM__') {
+                return customInp ? String(customInp.value || '').trim() : '';
+            }
+            return String(sel.value || '').trim();
+        }
+        return parseWafaMateriAndQuranValue(inp.value).materi;
+    }
+
     function syncWafaMateriDropdownForInput(inp, jilid, rawVal, opts) {
         if (!inp || !inp.parentNode) return false;
         opts = opts || {};
         var mode = getWafaInputModeClient(jilid);
         var sel = inp._wafaMateriSelect || null;
+        var customInp = inp._wafaMateriCustomInput || null;
 
         if (mode !== 'materi') {
             if (sel) {
                 sel.classList.add('hidden');
                 sel.required = false;
+            }
+            if (customInp) {
+                customInp.classList.add('hidden');
+                customInp.required = false;
             }
             inp.removeAttribute('list');
             return false;
@@ -760,6 +876,7 @@
         var list = getWafaMateriListClient(jilid);
         var isGharib = /gh[ao]rib/i.test(String(jilid || ''));
         var defaultCls = 'w-full border border-gray-200 rounded-xl px-2.5 py-2 text-xs bg-white font-semibold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue';
+        var customCls = opts.customClass || opts.selectClass || defaultCls;
 
         if (!sel) {
             sel = document.createElement('select');
@@ -767,34 +884,63 @@
             sel._linkedInput = inp;
             inp._wafaMateriSelect = sel;
             inp.parentNode.insertBefore(sel, inp);
+
+            customInp = document.createElement('input');
+            customInp.type = 'text';
+            customInp.className = customCls + ' wafa-materi-custom mt-1.5 hidden';
+            customInp.placeholder = opts.customPlaceholder || 'Tulis materi sendiri...';
+            customInp._linkedInput = inp;
+            inp._wafaMateriCustomInput = customInp;
+            inp.parentNode.insertBefore(customInp, inp);
+
             sel.addEventListener('change', function () {
                 var targetInp = sel._linkedInput;
+                var cInp = targetInp ? targetInp._wafaMateriCustomInput : null;
                 var cfg = sel._materiCfg || {};
                 if (!targetInp) return;
                 if (sel.value === '__CUSTOM__') {
-                    targetInp.classList.remove('hidden');
-                    if (cfg.isRequired) {
-                        targetInp.required = true;
-                        sel.required = false;
+                    if (cInp) {
+                        cInp.classList.remove('hidden');
+                        cInp.required = !!cfg.isRequired;
                     }
-                    try { targetInp.focus(); } catch (e) {}
+                    sel.required = false;
+                    var rawM = cInp ? cInp.value : '';
+                    targetInp.value = (typeof cfg.composeValue === 'function') ? cfg.composeValue(rawM) : rawM;
+                    if (cInp) {
+                        try { cInp.focus(); } catch (e) {}
+                    }
                 } else {
-                    targetInp.value = sel.value;
-                    targetInp.classList.add('hidden');
-                    if (cfg.isRequired) {
-                        targetInp.required = false;
-                        sel.required = true;
+                    if (cInp) {
+                        cInp.classList.add('hidden');
+                        cInp.required = false;
                     }
+                    sel.required = !!cfg.isRequired;
+                    targetInp.value = (typeof cfg.composeValue === 'function') ? cfg.composeValue(sel.value) : sel.value;
                 }
                 try {
                     targetInp.dispatchEvent(new Event('input', { bubbles: true }));
                 } catch (eEv) {}
                 if (typeof cfg.onChange === 'function') {
-                    cfg.onChange(targetInp.value, sel.value);
+                    cfg.onChange(targetInp.value, (sel.value === '__CUSTOM__' ? (cInp ? cInp.value : '') : sel.value));
                 }
             });
-        } else if (opts.selectClass) {
-            sel.className = opts.selectClass + ' wafa-materi-select';
+
+            customInp.addEventListener('input', function () {
+                var targetInp = customInp._linkedInput;
+                var linkedSel = targetInp ? targetInp._wafaMateriSelect : null;
+                var cfg = (linkedSel && linkedSel._materiCfg) ? linkedSel._materiCfg : {};
+                if (!targetInp) return;
+                targetInp.value = (typeof cfg.composeValue === 'function') ? cfg.composeValue(customInp.value) : customInp.value;
+                try {
+                    targetInp.dispatchEvent(new Event('input', { bubbles: true }));
+                } catch (eEv) {}
+                if (typeof cfg.onChange === 'function') {
+                    cfg.onChange(targetInp.value, customInp.value);
+                }
+            });
+        } else {
+            if (opts.selectClass) sel.className = opts.selectClass + ' wafa-materi-select';
+            if (customInp) customInp.className = customCls + ' wafa-materi-custom mt-1.5 hidden';
         }
         sel._materiCfg = opts;
 
@@ -807,12 +953,20 @@
         optHtml += '<option value="__CUSTOM__">Tulis Sendiri...</option>';
         sel.innerHTML = optHtml;
         sel.classList.remove('hidden');
+        inp.classList.add('hidden');
+        inp.required = false;
         inp.removeAttribute('list');
 
         var val = String(rawVal !== undefined ? rawVal : (inp.value || '')).trim();
+        var parsedMateri = parseWafaMateriAndQuranValue(val);
+        var materiOnly = parsedMateri.materi || '';
+        if (materiOnly && (/^\s*\d+(?:\s*[-–]\s*\d+)?(?:\s*drill)?\s*$/i.test(materiOnly) || /^\s*drill\s*$/i.test(materiOnly))) {
+            materiOnly = '';
+            val = composeWafaMateriAndQuranValue('', parsedMateri.surah, parsedMateri.ayat);
+        }
         var matched = '';
-        if (val) {
-            var lowV = val.toLowerCase();
+        if (materiOnly) {
+            var lowV = materiOnly.toLowerCase();
             for (var k = 0; k < list.length; k++) {
                 if (list[k].toLowerCase() === lowV) {
                     matched = list[k];
@@ -823,28 +977,31 @@
 
         if (matched) {
             sel.value = matched;
-            inp.value = matched;
-            inp.classList.add('hidden');
-            if (opts.isRequired) {
-                inp.required = false;
-                sel.required = true;
+            if (customInp) {
+                customInp.value = '';
+                customInp.classList.add('hidden');
+                customInp.required = false;
             }
-        } else if (val !== '') {
-            sel.value = '__CUSTOM__';
+            if (opts.isRequired) sel.required = true;
             inp.value = val;
-            inp.classList.remove('hidden');
-            if (opts.isRequired) {
-                inp.required = true;
-                sel.required = false;
+        } else if (materiOnly !== '') {
+            sel.value = '__CUSTOM__';
+            if (customInp) {
+                customInp.value = materiOnly;
+                customInp.classList.remove('hidden');
+                if (opts.isRequired) customInp.required = true;
             }
+            if (opts.isRequired) sel.required = false;
+            inp.value = val;
         } else {
             sel.value = '';
-            inp.value = '';
-            inp.classList.add('hidden');
-            if (opts.isRequired) {
-                inp.required = false;
-                sel.required = true;
+            if (customInp) {
+                customInp.value = '';
+                customInp.classList.add('hidden');
+                customInp.required = false;
             }
+            if (opts.isRequired) sel.required = true;
+            inp.value = val;
         }
         return true;
     }
@@ -859,6 +1016,10 @@
     function parseAlQuranAyatValue(rawVal) {
         var s = String(rawVal || '').trim();
         if (!s || s === '-') return { surah: '', ayat: '' };
+        if (s.indexOf('|') !== -1) {
+            s = s.substring(s.indexOf('|') + 1).trim();
+            if (!s) return { surah: '', ayat: '' };
+        }
         var clean = s.replace(/^Q\.?\s*S\.?\s*/i, '').trim();
         var surahPart = '';
         var ayatPart = '';
@@ -906,6 +1067,51 @@
         return s || ('Ayat: ' + a);
     }
 
+    function parseWafaMateriAndQuranValue(rawVal) {
+        var s = String(rawVal || '').trim();
+        if (!s || s === '-') return { materi: '', surah: '', ayat: '' };
+        var pipeIdx = s.indexOf('|');
+        if (pipeIdx !== -1) {
+            var leftMateri = s.substring(0, pipeIdx).trim();
+            var rightQuran = s.substring(pipeIdx + 1).trim();
+            var pq = parseAlQuranAyatValue(rightQuran);
+            return {
+                materi: leftMateri,
+                surah: pq.surah || '',
+                ayat: pq.ayat || ''
+            };
+        }
+        // Cek apakah string tanpa "|" murni berisi Surah (+ Ayat) Al-Qur'an 114 surah
+        var parsedSingle = parseAlQuranAyatValue(s);
+        var matched114 = false;
+        if (parsedSingle.surah) {
+            var pKey = normalizeSurahKeyClient(parsedSingle.surah);
+            for (var i = 0; i < MASTER_QURAN_114_SURAH.length; i++) {
+                if (normalizeSurahKeyClient(MASTER_QURAN_114_SURAH[i]) === pKey) {
+                    matched114 = true;
+                    break;
+                }
+            }
+        }
+        if (matched114 && !/^bab\s*\d+/i.test(s)) {
+            return {
+                materi: '',
+                surah: parsedSingle.surah,
+                ayat: parsedSingle.ayat || ''
+            };
+        }
+        return { materi: s, surah: '', ayat: '' };
+    }
+
+    function composeWafaMateriAndQuranValue(materiText, surah, ayat) {
+        var m = String(materiText || '').trim();
+        var q = composeAlQuranAyatValue(surah, ayat);
+        if (m && q) return m + ' | ' + q;
+        if (m) return m;
+        if (q) return q;
+        return '';
+    }
+
     function isFreeTextWafaCapaianClient(jilid, rawVal) {
         var mode = getWafaInputModeClient(jilid);
         if (mode === 'materi' || mode === 'ayat') return true;
@@ -917,7 +1123,8 @@
         var val = String(rawVal || '').trim();
         if (!val) return '-';
         var mode = getWafaInputModeClient(jilid);
-        if (mode === 'ayat' || mode === 'materi') return val;
+        if (mode === 'materi') return val.replace(/\s*\|\s*/g, ' • ');
+        if (mode === 'ayat') return val;
         if (/^hal\.?\s*/i.test(val) || isFreeTextWafaCapaianClient(jilid, val)) return val;
         return 'Hal. ' + val;
     }
@@ -1123,6 +1330,12 @@
         applyRoleAccess();
         if (typeof syncAllClassDropdownsForRoleOrTeacher === 'function') {
             syncAllClassDropdownsForRoleOrTeacher();
+        }
+        if (typeof renderCapaianCatatanDropdownList === 'function') {
+            renderCapaianCatatanDropdownList();
+        }
+        if (typeof renderDailyNoteTemplatesAdminList === 'function') {
+            renderDailyNoteTemplatesAdminList();
         }
     }
 

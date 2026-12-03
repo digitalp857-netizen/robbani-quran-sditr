@@ -503,6 +503,9 @@ function getInitialData() {
       // J. Pemetaan Guru -> Daftar Kelas Unik yang Diampu berdasarkan Data_Siswa
       var guruKelasMap = buildGuruKelasMapBackend(ss, guruList, kelasList);
 
+      // K. Template Catatan Harian Dinamis
+      var dailyNoteTemplates = (typeof getDailyNoteTemplates === 'function') ? getDailyNoteTemplates() : [];
+
       baseData = {
         guru: guruList,
         kelas: kelasList,
@@ -513,7 +516,8 @@ function getInitialData() {
         branding: branding,
         userList: userList,
         raportSettings: raportSettings,
-        raportTargets: raportTargetsRes.targets || {}
+        raportTargets: raportTargetsRes.targets || {},
+        dailyNoteTemplates: dailyNoteTemplates
       };
 
       cachePutChunked_(cacheKey, baseData, 1800); // Cache 30 menit (Chunked)
@@ -544,7 +548,8 @@ function getInitialData() {
       branding: baseData.branding || getBrandingSettings(),
       userList: baseData.userList || [],
       raportSettings: baseData.raportSettings || {},
-      raportTargets: baseData.raportTargets || {}
+      raportTargets: baseData.raportTargets || {},
+      dailyNoteTemplates: baseData.dailyNoteTemplates || ((typeof getDailyNoteTemplates === 'function') ? getDailyNoteTemplates() : [])
     };
   } catch (err) {
     Logger.log('Error getInitialData: ' + err.toString());
@@ -651,6 +656,76 @@ function saveAppSettings(payload, authToken) {
     props.setProperty('ROBBANI_APP_SETTINGS', JSON.stringify(clean));
     if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
     return { status: 'success', message: 'Pengaturan pejabat penandatangan berhasil disimpan!', settings: clean };
+  } catch (err) {
+    return { status: 'error', message: err.toString() };
+  }
+}
+
+/* ========================================================================== */
+/* TEMPLATE CATATAN EVALUASI HARIAN (DINAMIS DARI PENGATURAN)                 */
+/* ========================================================================== */
+
+var DEFAULT_DAILY_NOTE_TEMPLATES = [
+  'Drill',
+  'Lancar tartil, makhraj huruf jelas',
+  'Perlu pengulangan pada bacaan panjang (mad)',
+  'Belum lancar, perlu bimbingan intensif',
+  'Suara pelan, perbaiki kejelasan huruf & harakat'
+];
+
+function sanitizeDailyNoteTemplatesServer_(rawList) {
+  var source = Array.isArray(rawList) ? rawList : [];
+  var out = [];
+  var seen = {};
+  for (var i = 0; i < source.length; i++) {
+    var txt = String(source[i] || '').replace(/[\r\n]+/g, ' ').trim();
+    if (!txt) continue;
+    var key = txt.toLowerCase();
+    if (seen[key]) continue;
+    seen[key] = true;
+    out.push(txt);
+    if (out.length >= 50) break;
+  }
+  return out;
+}
+
+function getDailyNoteTemplates() {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var raw = props.getProperty('ROBBANI_DAILY_NOTE_TEMPLATES');
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return sanitizeDailyNoteTemplatesServer_(parsed);
+      }
+    }
+  } catch (e) {
+    Logger.log('Error getDailyNoteTemplates: ' + e.toString());
+  }
+  return DEFAULT_DAILY_NOTE_TEMPLATES.slice();
+}
+
+function saveDailyNoteTemplates(templatesList, authToken) {
+  try {
+    var payloadObj = (templatesList && !Array.isArray(templatesList) && typeof templatesList === 'object') ? templatesList : null;
+    var auth = verifyAuthSessionServer(authToken, ['admin'], payloadObj);
+    if (!auth.ok) return auth.errorRes;
+
+    var rawArr = Array.isArray(templatesList)
+      ? templatesList
+      : (payloadObj && Array.isArray(payloadObj.templates) ? payloadObj.templates : null);
+    if (!rawArr) {
+      return { status: 'error', message: 'Daftar template catatan harian tidak valid.' };
+    }
+
+    var cleanList = sanitizeDailyNoteTemplatesServer_(rawArr);
+    if (cleanList.length === 0) {
+      return { status: 'error', message: 'Minimal harus ada 1 template catatan harian.' };
+    }
+
+    PropertiesService.getScriptProperties().setProperty('ROBBANI_DAILY_NOTE_TEMPLATES', JSON.stringify(cleanList));
+    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
+    return { status: 'success', message: 'Template catatan harian berhasil disimpan!', templates: cleanList };
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }
@@ -1864,7 +1939,7 @@ var MASTER_WAFA_GHARIB_MATERI = [
 ];
 
 function getWafaMateriIndexBackend(jilid, rawVal) {
-  var val = String(rawVal || '').trim();
+  var val = String(rawVal || '').split('|')[0].trim();
   if (!val) return 0;
   var isGharib = /gh[ao]rib/i.test(String(jilid || ''));
   var list = isGharib ? MASTER_WAFA_GHARIB_MATERI : MASTER_WAFA_TAJWID_MATERI;
@@ -1900,13 +1975,42 @@ function getWafaCapaianLabelBackend(jilid) {
   return 'Capaian Halaman:';
 }
 
+function formatCompactQuranPartBackend_(qText) {
+  var q = String(qText || '').trim();
+  if (!q) return '';
+  var m = q.match(/^(.+?)\s+ayat\s*[:\-]?\s*(.+)$/i);
+  if (m) {
+    return m[1].trim() + ' (' + m[2].trim() + ')';
+  }
+  return q;
+}
+
+function formatWafaMateriRankingDisplayBackend(jilid, rawHal) {
+  var j = String(jilid || '').trim();
+  var raw = String(rawHal || '').trim();
+  if (!raw || raw === '-') return j || '-';
+  var parts = raw.split('|');
+  var materiPart = String(parts[0] || '').trim();
+  var quranPart = parts.length > 1 ? formatCompactQuranPartBackend_(parts.slice(1).join('|')) : '';
+  if (materiPart && !quranPart) {
+    if (/\bayat\s*[:\-]?/i.test(materiPart) && !/bab\s*\d+/i.test(materiPart)) {
+      return formatCompactQuranPartBackend_(materiPart);
+    }
+    return materiPart;
+  }
+  if (!materiPart && quranPart) return quranPart;
+  if (materiPart && quranPart) return materiPart + ' • ' + quranPart;
+  return j || '-';
+}
+
 function formatWafaDisplayBackend(jilid, hal) {
   var j = String(jilid || '').trim();
   var h = String(hal || '').trim();
   if (!j) return '-';
   if (!h || h === '-') return j;
   var mode = getWafaInputModeBackend(j);
-  if (mode === 'ayat' || mode === 'materi') return j + ' • ' + h;
+  if (mode === 'materi') return j + ' • ' + h.replace(/\s*\|\s*/g, ' • ');
+  if (mode === 'ayat') return j + ' • ' + h;
   if (/^hal\.?\s*/i.test(h) || isFreeTextWafaCapaianBackend(j, h)) return j + ' ' + h;
   return j + ' Hal. ' + h;
 }

@@ -468,12 +468,23 @@ function getDailyDashboardData(idGuru, idKelas, authToken) {
         wHalDisplay += ' (Drill)';
       }
 
+      var wDispRank = 'Wafa 1 Hal. 1';
+      if (cap.wafaJilid) {
+        if (wMode === 'materi' && typeof formatWafaMateriRankingDisplayBackend === 'function') {
+          wDispRank = formatWafaMateriRankingDisplayBackend(cap.wafaJilid, wHalDisplay);
+        } else if (typeof formatWafaDisplayBackend === 'function') {
+          wDispRank = formatWafaDisplayBackend(cap.wafaJilid, wHalDisplay);
+        } else {
+          wDispRank = cap.wafaJilid + ' Hal. ' + wHalDisplay;
+        }
+      }
+
       wafaRanking.push({
         id: s.id,
         nama: s.nama,
         kelas: s.kelas,
         score: wScore,
-        display: (cap.wafaJilid ? ((typeof formatWafaDisplayBackend === 'function') ? formatWafaDisplayBackend(cap.wafaJilid, wHalDisplay) : (cap.wafaJilid + ' Hal. ' + wHalDisplay)) : 'Wafa 1 Hal. 1')
+        display: wDispRank
       });
 
       var tSurahClean = String(cap.tahfidzSurah || '').trim();

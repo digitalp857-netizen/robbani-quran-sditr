@@ -409,18 +409,25 @@
                                 class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-medium tabular-nums"
                                 required>
                         </div>
-                        <div id="wrapJurnalWafaAlQuran" class="hidden sm:col-span-2 grid grid-cols-1 sm:grid-cols-12 gap-2">
-                            <div class="sm:col-span-8">
-                                <label class="text-[10px] text-gray-500 font-semibold block mb-0.5">Pilih Surah (Al-Qur'an)</label>
+                        <div id="wrapJurnalWafaAlQuran" class="hidden sm:col-span-2 grid grid-cols-12 gap-2">
+                            <div class="col-span-4 sm:col-span-3">
+                                <label class="text-[10px] text-gray-500 font-semibold block mb-0.5">Juz</label>
+                                <select id="jurnalWafaJuz" onchange="onJurnalWafaJuzChange()"
+                                    class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-medium">
+                                    <option value="Juz 1">Juz 1</option>
+                                </select>
+                            </div>
+                            <div class="col-span-8 sm:col-span-6">
+                                <label class="text-[10px] text-gray-500 font-semibold block mb-0.5">Surah Al-Qur'an</label>
                                 <select id="jurnalWafaSurah" onchange="syncJurnalWafaAlQuranToHidden()"
                                     class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-medium">
                                     <option value="">-- Pilih Surah --</option>
                                 </select>
                             </div>
-                            <div class="sm:col-span-4">
+                            <div class="col-span-12 sm:col-span-3">
                                 <label class="text-[10px] text-gray-500 font-semibold block mb-0.5">Ayat</label>
                                 <input type="text" id="jurnalWafaAyat" inputmode="numeric" oninput="syncJurnalWafaAlQuranToHidden()"
-                                    placeholder="misal: 12"
+                                    placeholder="1-15"
                                     class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-medium tabular-nums text-center">
                             </div>
                         </div>
@@ -679,22 +686,7 @@
                         <input type="text" id="capaianWafaHalaman" inputmode="numeric" placeholder="misal: 18"
                             class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-medium tabular-nums">
                     </div>
-                    <div id="wrapCapaianWafaAlQuran" class="hidden col-span-2 grid grid-cols-12 gap-2">
-                        <div class="col-span-8">
-                            <label class="text-[10px] text-gray-500 font-semibold block mb-0.5">Pilih Surah (Al-Qur'an)</label>
-                            <select id="capaianWafaSurah" onchange="syncCapaianWafaAlQuranToHidden()"
-                                class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-medium">
-                                <option value="">-- Pilih Surah --</option>
-                            </select>
-                        </div>
-                        <div class="col-span-4">
-                            <label class="text-[10px] text-gray-500 font-semibold block mb-0.5">Ayat</label>
-                            <input type="text" id="capaianWafaAyat" inputmode="numeric" oninput="syncCapaianWafaAlQuranToHidden()"
-                                placeholder="12"
-                                class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-medium tabular-nums text-center">
-                        </div>
-                    </div>
-                    <div>
+                    <div id="wrapCapaianWafaBaris">
                         <label class="text-[10px] text-gray-500 font-semibold block mb-0.5">Baris Setoran</label>
                         <select id="capaianWafaBaris"
                             class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-medium">
@@ -718,6 +710,28 @@
                             <option value="B-">B- (Cukup)</option>
                             <option value="C">C (Bimbingan)</option>
                         </select>
+                    </div>
+                    <div id="wrapCapaianWafaAlQuran" class="hidden col-span-2 sm:col-span-4 grid grid-cols-12 gap-2">
+                        <div class="col-span-4 sm:col-span-3">
+                            <label class="text-[10px] text-gray-500 font-semibold block mb-0.5">Juz</label>
+                            <select id="capaianWafaJuz" onchange="onCapaianWafaJuzChange()"
+                                class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-medium">
+                                <option value="Juz 1">Juz 1</option>
+                            </select>
+                        </div>
+                        <div class="col-span-8 sm:col-span-6">
+                            <label class="text-[10px] text-gray-500 font-semibold block mb-0.5">Surah Al-Qur'an</label>
+                            <select id="capaianWafaSurah" onchange="syncCapaianWafaAlQuranToHidden()"
+                                class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-medium">
+                                <option value="">-- Pilih Surah --</option>
+                            </select>
+                        </div>
+                        <div class="col-span-12 sm:col-span-3">
+                            <label class="text-[10px] text-gray-500 font-semibold block mb-0.5">Ayat</label>
+                            <input type="text" id="capaianWafaAyat" inputmode="numeric" oninput="syncCapaianWafaAlQuranToHidden()"
+                                placeholder="12"
+                                class="w-full border border-gray-200 rounded-lg p-2 text-xs bg-white font-medium tabular-nums text-center">
+                        </div>
                     </div>
                 </div>
             </div>
@@ -777,21 +791,28 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                     <label for="capaianCatatan" class="block text-xs font-semibold text-gray-600">Catatan &amp; Evaluasi
                         Kelancaran</label>
-                    <div class="inline-flex items-center gap-1 p-0.5 bg-gray-100 rounded-xl border border-gray-200">
-                        <button type="button" id="btnCatatanManual" onclick="pilihOpsiCatatanCapaian('manual')"
-                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-robbaniBlue shadow-2xs transition active:scale-95 cursor-pointer flex items-center gap-1">
-                            <i class="fa-solid fa-pen text-[9px]"></i>
-                            <span>Menulis Sendiri</span>
+                    <div id="wrapCapaianCatatanDropdown" class="relative">
+                        <button type="button" id="btnToggleCapaianCatatanDropdown" onclick="toggleCapaianCatatanDropdown(event)"
+                            class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white border border-gray-200 text-gray-700 hover:border-robbaniGreen hover:text-robbaniGreen shadow-2xs transition active:scale-95 cursor-pointer inline-flex items-center gap-1.5">
+                            <i class="fa-solid fa-list-check text-robbaniGreen text-[10px]"></i>
+                            <span id="labelCapaianCatatanDropdown">Pilih Catatan</span>
+                            <i class="fa-solid fa-chevron-down text-[9px] text-gray-400"></i>
                         </button>
-                        <button type="button" id="btnCatatanDrill" onclick="pilihOpsiCatatanCapaian('drill')"
-                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-gray-600 hover:text-gray-900 transition active:scale-95 cursor-pointer flex items-center gap-1">
-                            <i class="fa-solid fa-repeat text-[9px]"></i>
-                            <span>Drill</span>
-                        </button>
+                        <div id="capaianCatatanDropdownMenu"
+                            class="hidden absolute right-0 mt-1.5 w-72 sm:w-80 max-w-[calc(100vw-3rem)] bg-white border border-gray-200 rounded-xl shadow-lg p-2.5 z-30 space-y-1.5">
+                            <div class="flex items-center justify-between px-1 pb-1 border-b border-gray-100">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-gray-500">Pilih Catatan (Bisa &gt; 1)</span>
+                                <button type="button" onclick="clearCapaianCatatanChecklist()"
+                                    class="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer">Reset</button>
+                            </div>
+                            <div id="capaianCatatanChecklistContainer" class="max-h-48 overflow-y-auto space-y-1 pr-0.5">
+                                <!-- Diisi dinamis oleh renderCapaianCatatanDropdownList() -->
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <input type="text" id="capaianCatatan" oninput="onCapaianCatatanManualInput()"
-                    placeholder="misal: Lancar tartil, makhraj huruf jelas..."
+                    placeholder="misal: Lancar tartil, makhraj huruf jelas... (bisa ketik sendiri atau pilih catatan)"
                     class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white focus:ring-2 focus:ring-robbaniGreen outline-none font-medium text-gray-800">
             </div>
 
