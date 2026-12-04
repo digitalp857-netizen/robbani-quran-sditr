@@ -460,16 +460,25 @@
 
         <!-- Tabel Rekapitulasi WAFA -->
         <div class="bg-white/95 backdrop-blur-sm rounded-2xl card-shadow overflow-hidden border border-emerald-100">
-            <div
-                class="bg-robbaniGreenDark px-3.5 sm:px-5 py-2.5 sm:py-3 text-white font-bold text-xs sm:text-sm flex items-center justify-between gap-2 shadow-xs">
-                <span class="flex items-center gap-2 truncate">
-                    <i class="fa-solid fa-book-open shrink-0"></i> <span id="titleRekapWafa">Rekapitulasi Kelas -
+            <div onclick="toggleDashboardRekapCard('wafa')"
+                class="bg-robbaniGreenDark px-3.5 sm:px-5 py-2.5 sm:py-3 text-white font-bold text-xs sm:text-sm flex items-center justify-between gap-2 shadow-xs cursor-pointer select-none">
+                <span class="flex items-center gap-2 min-w-0 truncate">
+                    <i class="fa-solid fa-book-open shrink-0"></i> <span id="titleRekapWafa" class="truncate">Rekapitulasi Kelas -
                         WAFA</span>
                 </span>
-                <span
-                    class="text-[11px] font-bold text-green-100 bg-white/15 px-2.5 py-0.5 rounded-full border border-white/20">
-                    Program Wafa
-                </span>
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <span
+                        class="text-[11px] font-bold text-green-100 bg-white/15 px-2.5 py-0.5 rounded-full border border-white/20">
+                        Program Wafa
+                    </span>
+                    <button type="button" id="btnToggleRekapWafa"
+                        onclick="event.stopPropagation(); toggleDashboardRekapCard('wafa')"
+                        aria-expanded="true" aria-controls="wrapTableRekapWafa"
+                        title="Sembunyikan tabel Wafa"
+                        class="w-7 h-7 rounded-lg bg-white/20 hover:bg-white/30 border border-white/30 text-white flex items-center justify-center shrink-0 transition active:scale-95 cursor-pointer shadow-2xs">
+                        <i id="iconToggleRekapWafa" class="fa-solid fa-chevron-up text-[11px] transition-transform duration-200"></i>
+                    </button>
+                </div>
             </div>
             <div id="wrapTableRekapWafa" class="overflow-x-auto sm:overflow-visible">
                 <table class="w-full text-left text-xs border-collapse block sm:table">
@@ -498,16 +507,25 @@
 
         <!-- Tabel Rekapitulasi TAHFIDZ -->
         <div class="bg-white/95 backdrop-blur-sm rounded-2xl card-shadow overflow-hidden border border-blue-100">
-            <div
-                class="bg-robbaniBlue px-3.5 sm:px-5 py-2.5 sm:py-3 text-white font-bold text-xs sm:text-sm flex items-center justify-between gap-2 shadow-xs">
-                <span class="flex items-center gap-2 truncate">
-                    <i class="fa-solid fa-quran shrink-0"></i> <span id="titleRekapTahfidz">Rekapitulasi Kelas -
+            <div onclick="toggleDashboardRekapCard('tahfidz')"
+                class="bg-robbaniBlue px-3.5 sm:px-5 py-2.5 sm:py-3 text-white font-bold text-xs sm:text-sm flex items-center justify-between gap-2 shadow-xs cursor-pointer select-none">
+                <span class="flex items-center gap-2 min-w-0 truncate">
+                    <i class="fa-solid fa-quran shrink-0"></i> <span id="titleRekapTahfidz" class="truncate">Rekapitulasi Kelas -
                         TAHFIDZ</span>
                 </span>
-                <span
-                    class="text-[11px] font-bold text-blue-100 bg-white/15 px-2.5 py-0.5 rounded-full border border-white/20">
-                    Program Tahfidz
-                </span>
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <span
+                        class="text-[11px] font-bold text-blue-100 bg-white/15 px-2.5 py-0.5 rounded-full border border-white/20">
+                        Program Tahfidz
+                    </span>
+                    <button type="button" id="btnToggleRekapTahfidz"
+                        onclick="event.stopPropagation(); toggleDashboardRekapCard('tahfidz')"
+                        aria-expanded="true" aria-controls="wrapTableRekapTahfidz"
+                        title="Sembunyikan tabel Tahfidz"
+                        class="w-7 h-7 rounded-lg bg-white/20 hover:bg-white/30 border border-white/30 text-white flex items-center justify-center shrink-0 transition active:scale-95 cursor-pointer shadow-2xs">
+                        <i id="iconToggleRekapTahfidz" class="fa-solid fa-chevron-up text-[11px] transition-transform duration-200"></i>
+                    </button>
+                </div>
             </div>
             <div id="wrapTableRekapTahfidz" class="overflow-x-auto sm:overflow-visible">
                 <table class="w-full text-left text-xs border-collapse block sm:table">

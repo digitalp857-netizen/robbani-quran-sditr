@@ -39,6 +39,8 @@ ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
 - Komponen `view_bulanan` di-include sebelum `view_raport` di `index.html`.
 
 ### Log Pembaruan Resmi (Changelog)
+- **[Resolved] Penerapan Revisi Tahap 48: Tombol Toggle Minimalis Buka-Tutup Independen Kartu Rekapitulasi Wafa & Tahfidz (2026-12-04 — GAS `@28`):**
+  - Menambahkan tombol ikon panah minimalis `#btnToggleRekapWafa` & `#btnToggleRekapTahfidz` (default terbuka, tanpa tulisan buka/tutup, rotasi panah 180° + tooltip + header dapat diklik dengan `stopPropagation`) via `toggleDashboardRekapCard()` pada `view_bulanan.html` & `js_bulanan.html`, serta rekompilasi `tw_compiled.html` (`76,53 KB` termasuk `.rotate-180`).
 - **[Resolved] Penerapan Revisi Tahap 47.1: Fix Posisi Popover Filter Tampilan Rekapitulasi, Capaian & Kelompok Belajar Agar Selalu Terbuka ke Bawah di Dalam Frame (2026-12-04 — GAS `@27`):**
   - Menambahkan `top-full`, `left-0 right-auto lg:right-0 lg:left-auto`, `w-full`, serta `max-w-[calc(100vw-2rem)]` pada `#dashKelasPopover`, `#rekapKelasPopover`, `#rekapCapaianPopover` (`view_bulanan.html`) dan `#kelompokKelasPopover`, `#kelompokSurahPopover` (`view_kelompok.html`) beserta kompilasi ulang `tw_compiled.html` (`76,26 KB`) sehingga popover tidak pernah melesat ke atas header atau terpotong samping di perangkat mana pun.
 - **[Resolved] Penerapan Revisi Tahap 47: Header Lega Tanpa Tanggal, Label Filter 1-Baris Responsif, Default Cetak Rapor Kelompok Binaan, Pencarian & Filter Checklist Capaian Bulanan (2026-12-04 — GAS `@26`):**

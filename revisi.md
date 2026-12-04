@@ -1,3 +1,20 @@
+# DOKUMEN REVISI SISTEM TAHAP 48 (revisi.md)
+================================================================================
+STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
+Tanggal Penyelesaian: 2026-12-04
+Rilis GAS Web App: Versi `@28`
+Modul: Tombol Toggle Minimalis Buka-Tutup Independen Kartu Rekapitulasi Wafa & Tahfidz ([view_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_bulanan.html), [js_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_bulanan.html), [tw_compiled.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/tw_compiled.html))
+================================================================================
+
+### 1. Kebutuhan & Hasil Implementasi Tahap 48:
+1. **Tombol Toggle Minimalis Independen per Kartu ([view_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_bulanan.html#L461-L525), [js_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_bulanan.html#L530-L547)):**
+   - Menambahkan tombol ikon panah minimalis `#btnToggleRekapWafa` (`#iconToggleRekapWafa`) pada header kartu hijau **Rekapitulasi Kelas – WAFA** dan `#btnToggleRekapTahfidz` (`#iconToggleRekapTahfidz`) pada header kartu biru **Rekapitulasi Kelas – TAHFIDZ** tanpa teks "Buka/Tutup" (`28×28 px`, `bg-white/20 hover:bg-white/30 border border-white/30`, ikon chevron berputar 180° halus).
+   - Default kedua tabel tetap **terbuka** (`#wrapTableRekapWafa` & `#wrapTableRekapTahfidz` tanpa `hidden`), seluruh bilah header kartu dapat diklik (`cursor-pointer`) dengan `event.stopPropagation()` pada tombol agar bebas *double-toggle*, dilengkapi `aria-expanded` & `title` tooltip, serta mendukung kedua mode (`Per Kelas / Pengajar` & `Per Jenjang & Kelompok Guru`) di HP, tablet, laptop, & PC.
+2. **Kompilasi Ulang CSS ([tw_compiled.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/tw_compiled.html)):**
+   - Rekompilasi offline menyertakan `.rotate-180`, `.bg-white/30`, dan `.border-white/30` (`78.369 byte` / `76,53 KB`).
+
+---
+
 # DOKUMEN REVISI SISTEM TAHAP 47.1 (revisi.md)
 ================================================================================
 STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)

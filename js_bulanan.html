@@ -527,6 +527,25 @@
         }
     }
 
+    function toggleDashboardRekapCard(program) {
+        var isTahfidz = (String(program || '').toLowerCase() === 'tahfidz');
+        var wrap = document.getElementById(isTahfidz ? 'wrapTableRekapTahfidz' : 'wrapTableRekapWafa');
+        var btn = document.getElementById(isTahfidz ? 'btnToggleRekapTahfidz' : 'btnToggleRekapWafa');
+        var icon = document.getElementById(isTahfidz ? 'iconToggleRekapTahfidz' : 'iconToggleRekapWafa');
+        if (!wrap) return;
+
+        var willHide = !wrap.classList.contains('hidden');
+        wrap.classList.toggle('hidden', willHide);
+
+        if (icon) {
+            icon.classList.toggle('rotate-180', willHide);
+        }
+        if (btn) {
+            btn.setAttribute('aria-expanded', willHide ? 'false' : 'true');
+            btn.setAttribute('title', (willHide ? 'Tampilkan' : 'Sembunyikan') + ' tabel ' + (isTahfidz ? 'Tahfidz' : 'Wafa'));
+        }
+    }
+
     function renderSingleJenjangKelompokBlock(progData, cfg) {
         var wrap = document.getElementById(cfg.wrapId);
         var tbl = wrap ? wrap.querySelector('table') : null;
