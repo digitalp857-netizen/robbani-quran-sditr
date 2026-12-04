@@ -1,3 +1,20 @@
+# DOKUMEN REVISI SISTEM TAHAP 47.1 (revisi.md)
+================================================================================
+STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
+Tanggal Penyelesaian: 2026-12-04
+Rilis GAS Web App: Versi `@27`
+Modul: Fix Posisi Popover Filter Tampilan Rekapitulasi, Capaian & Kelompok Belajar Agar Selalu Terbuka ke Bawah di Dalam Frame ([view_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_bulanan.html), [view_kelompok.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_kelompok.html), [tw_compiled.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/tw_compiled.html))
+================================================================================
+
+### 1. Kebutuhan & Hasil Implementasi Tahap 47.1:
+1. **Perbaikan Popover Terbuka ke Atas Keluar Frame ([view_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_bulanan.html#L78-L991)):**
+   - Menambahkan class eksplisit `top-full` pada `#dashKelasPopover`, `#rekapKelasPopover`, dan `#rekapCapaianPopover` agar di dalam container `flex-col justify-end` tidak pernah terdorong naik ke atas menembus header pada perangkat mana pun (HP, tablet, laptop, PC, web, PWA Windows, maupun APK).
+   - Menyesuaikan perataan horizontal menjadi `left-0 right-auto lg:right-0 lg:left-auto w-full sm:w-96 max-w-[calc(100vw-2rem)]` (untuk `Tampilan Rekapitulasi`) dan `w-full sm:w-[440px] max-w-[calc(100vw-2rem)]` (untuk `Filter Capaian`) agar di HP tidak keluar tepi kanan dan di tablet mode 2-kolom (`640px–1023px`) tidak menjulur keluar kiri.
+2. **Konsistensi Popover Daftar Kelompok ([view_kelompok.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_kelompok.html#L36-L93)) & Kompilasi Ulang CSS ([tw_compiled.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/tw_compiled.html)):**
+   - Menambahkan `top-full` dan `max-w-[calc(100vw-2rem)]` pada `#kelompokKelasPopover` serta `#kelompokSurahPopover`, lalu mengompilasi ulang Tailwind CSS (`78.086 byte` / `76,26 KB`).
+
+---
+
 # DOKUMEN REVISI SISTEM TAHAP 47 (revisi.md)
 ================================================================================
 STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
