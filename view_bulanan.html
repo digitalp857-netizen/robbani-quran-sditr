@@ -709,9 +709,9 @@
                         title="Ubah atau batalkan status Selesai pada ayat Tahfidz">+
                         Selesai</button>
                 </span>
-                <div class="grid grid-cols-4 gap-1.5">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-1.5">
                     <select id="quickTahfidzJuz" onchange="onQuickBulananTahfidzJuzChange()"
-                        class="border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">
+                        class="w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">
                         <option value="Juz 30" selected>Juz 30</option>
                         <option value="Juz 29">Juz 29</option>
                         <option value="Juz 28">Juz 28</option>
@@ -719,7 +719,7 @@
                         <option value="Juz 26">Juz 26</option>
                     </select>
                     <select id="quickTahfidzSurah" onchange="onQuickBulananTahfidzSurahChange()"
-                        class="border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">
+                        class="w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">
                         <option value="An-Naba'">An-Naba'</option>
                         <option value="An-Nazi'at">An-Nazi'at</option>
                         <option value="'Abasa">'Abasa</option>
@@ -761,9 +761,9 @@
                     <input type="text" id="quickTahfidzAyat" inputmode="tel"
                         oninput="syncQuickTahfidzSelesaiButtonState()" onchange="onQuickTahfidzAyatChange()"
                         placeholder="Ayat..."
-                        class="border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium tabular-nums">
+                        class="w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium tabular-nums">
                     <select id="quickTahfidzStatus" onchange="syncBulananStatusSelectStyle(this)"
-                        class="border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-bold text-emerald-700">
+                        class="w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-bold text-emerald-700">
                         <option value="Mencapai Target" class="font-bold text-emerald-700"
                             style="color: #047857; font-weight: 700;">Mencapai Target</option>
                         <option value="Belum Mencapai Target" class="font-bold text-red-600"
@@ -797,10 +797,10 @@
                 <span id="studentCountBadge" class="font-extrabold text-gray-700 tabular-nums">0 Siswa</span>
             </div>
 
-            <div class="overflow-x-auto sm:overflow-visible">
-                <table class="w-full text-left text-xs border-collapse block sm:table">
+            <div class="overflow-x-auto xl:overflow-visible">
+                <table class="w-full text-left text-xs border-collapse block lg:table">
                     <thead
-                        class="hidden sm:table-header-group bg-gray-50 border-b text-gray-600 font-bold uppercase text-[10px] tracking-wider">
+                        class="hidden lg:table-header-group bg-gray-50 border-b text-gray-600 font-bold uppercase text-[10px] tracking-wider">
                         <tr>
                             <th class="p-3 w-10 text-center">Pilih</th>
                             <th class="p-3 w-48">Nama Siswa</th>
@@ -809,9 +809,9 @@
                         </tr>
                     </thead>
                     <tbody id="tbodyInputSiswa"
-                        class="block sm:table-row-group divide-y sm:divide-y-0 p-2.5 sm:p-0 text-gray-700">
+                        class="block lg:table-row-group divide-y lg:divide-y-0 p-2.5 lg:p-0 text-gray-700">
                         <tr>
-                            <td colspan="4" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">
+                            <td colspan="4" class="p-6 text-center text-gray-400 font-medium block lg:table-cell">
                                 Silakan pilih Guru, Kelas, dan Bulan terlebih dahulu.</td>
                         </tr>
                     </tbody>
@@ -1338,21 +1338,21 @@
                     class="text-robbaniBlue hover:text-robbaniBlueDark font-extrabold cursor-pointer transition">Reset
                     Filter</button>
             </div>
-            <div class="overflow-x-auto sm:overflow-visible">
+            <div class="overflow-x-auto lg:overflow-visible">
                 <table id="tableStudentRecap"
-                    class="w-full text-left text-xs border-collapse block sm:table print:table print-table-custom">
+                    class="w-full text-left text-[11px] lg:text-xs border-collapse block sm:table print:table print-table-custom">
                     <thead
-                        class="hidden sm:table-header-group print:table-header-group bg-gray-50 border-b text-gray-600 font-bold uppercase text-[10px] tracking-wider">
+                        class="hidden sm:table-header-group print:table-header-group bg-gray-50 border-b text-gray-600 font-bold uppercase text-[9px] lg:text-[10px] tracking-normal lg:tracking-wider">
                         <tr>
-                            <th class="p-2.5 w-10 text-center">No</th>
-                            <th class="p-2.5 w-48">Nama Siswa</th>
-                            <th class="p-2.5 text-center w-20">Kelas</th>
-                            <th class="p-2.5">Guru Pengajar</th>
-                            <th class="p-2.5 text-center w-20">Bulan</th>
-                            <th class="p-2.5">Capaian Wafa</th>
-                            <th class="p-2.5 text-center w-24">Status Wafa</th>
-                            <th class="p-2.5">Capaian Tahfidz</th>
-                            <th class="p-2.5 text-center w-24">Status Tahfidz</th>
+                            <th class="p-1.5 lg:p-2.5 w-7 lg:w-10 text-center">No</th>
+                            <th class="p-1.5 lg:p-2.5 sm:w-28 lg:w-48">Nama Siswa</th>
+                            <th class="p-1.5 lg:p-2.5 text-center sm:w-14 lg:w-20">Kelas</th>
+                            <th class="p-1.5 lg:p-2.5">Guru Pengajar</th>
+                            <th class="p-1.5 lg:p-2.5 text-center sm:w-14 lg:w-20">Bulan</th>
+                            <th class="p-1.5 lg:p-2.5">Capaian Wafa</th>
+                            <th class="p-1.5 lg:p-2.5 text-center sm:w-16 lg:w-24">Status Wafa</th>
+                            <th class="p-1.5 lg:p-2.5">Capaian Tahfidz</th>
+                            <th class="p-1.5 lg:p-2.5 text-center sm:w-16 lg:w-24">Status Tahfidz</th>
                         </tr>
                     </thead>
                     <tbody id="tbodyStudentRecap"

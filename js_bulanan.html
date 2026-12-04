@@ -873,7 +873,7 @@
         } else {
             var tbody = document.getElementById('tbodyInputSiswa');
             if (tbody) {
-                tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">Silakan pilih Guru, Jenjang, dan Bulan terlebih dahulu.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-400 font-medium block lg:table-cell">Silakan pilih Guru, Jenjang, dan Bulan terlebih dahulu.</td></tr>';
             }
             var qCont = document.getElementById('quickFillContainer');
             if (qCont) qCont.classList.add('hidden');
@@ -887,7 +887,7 @@
     function loadStudentsForInput(idGuru, idKelas, bulan) {
         var tbody = document.getElementById('tbodyInputSiswa');
         if (tbody) {
-            tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-400 font-medium block sm:table-cell"><i class="fa-solid fa-spinner fa-spin text-robbaniBlue"></i> Memuat data siswa kelompok...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-400 font-medium block lg:table-cell"><i class="fa-solid fa-spinner fa-spin text-robbaniBlue"></i> Memuat data siswa kelompok...</td></tr>';
         }
 
         if (typeof google !== 'undefined' && google.script && google.script.run) {
@@ -1114,7 +1114,7 @@
     function buildBulananStatusSelectHtml(clsName, statVal) {
         var isNotReached = String(statVal || '').indexOf('Belum') !== -1;
         var textColorCls = isNotReached ? 'text-red-600' : 'text-emerald-700';
-        return '<select onchange="syncBulananStatusSelectStyle(this)" class="' + clsName + ' w-full border border-gray-200 rounded-lg p-1.5 text-xs font-bold bg-white ' + textColorCls + '">' +
+        return '<select onchange="syncBulananStatusSelectStyle(this)" class="' + clsName + ' w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs font-bold bg-white ' + textColorCls + '">' +
             '<option value="Mencapai Target" class="font-bold text-emerald-700" style="color: #047857; font-weight: 700;" ' + (!isNotReached ? 'selected' : '') + '>Mencapai Target</option>' +
             '<option value="Belum Mencapai Target" class="font-bold text-red-600" style="color: #dc2626; font-weight: 700;" ' + (isNotReached ? 'selected' : '') + '>Belum Mencapai Target</option>' +
             '</select>';
@@ -1450,7 +1450,7 @@
         var tbody = document.getElementById('tbodyInputSiswa');
         if (!tbody) return;
         if (!students || students.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-400 font-medium block sm:table-cell">Tidak ada siswa terdaftar pada kelompok ini.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-400 font-medium block lg:table-cell">Tidak ada siswa terdaftar pada kelompok ini.</td></tr>';
             return;
         }
 
@@ -1512,19 +1512,20 @@
             var escAqAyat = escapeHtmlAttrMaster ? escapeHtmlAttrMaster(parsedAq.ayat || '') : String(parsedAq.ayat || '').replace(/"/g, '&quot;');
             var listAttr = isMateriMode ? (' list="' + (/gh[ao]rib/i.test(wJilidNorm) ? 'datalistMateriGharib' : 'datalistMateriTajwid') + '"') : '';
 
-            return '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row p-3.5 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b" ' + (isMateriMode ? 'data-need-materi-ui="1" ' : '') + 'data-siswa-id="' + s.idSiswa + '" data-siswa-nama="' + s.namaSiswa + '" data-siswa-kelas="' + sKelasAttr + '">' +
-                '<td class="p-2.5 sm:p-3 text-left sm:text-center block sm:table-cell">' +
+            return '<tr class="border-b border-gray-100 hover:bg-slate-50 block md:grid md:grid-cols-2 md:gap-2.5 lg:table-row p-3.5 lg:p-0 mb-3 lg:mb-0 bg-white rounded-2xl lg:rounded-none card-shadow lg:shadow-none border border-gray-100 lg:border-b" ' + (isMateriMode ? 'data-need-materi-ui="1" ' : '') + 'data-siswa-id="' + s.idSiswa + '" data-siswa-nama="' + s.namaSiswa + '" data-siswa-kelas="' + sKelasAttr + '">' +
+                '<td class="p-2 lg:p-3 text-left lg:text-center block md:col-span-2 lg:table-cell">' +
                 '<div class="flex items-center gap-2.5">' +
                 '<input type="checkbox" onchange="updateSelectedStudentBadge()" class="check-student-row w-4 h-4 rounded text-robbaniBlue cursor-pointer shrink-0">' +
-                '<span class="sm:hidden font-bold text-xs sm:text-sm text-gray-900">' + s.namaSiswa + kelasPillHtml + '</span>' +
+                '<span class="lg:hidden font-bold text-xs sm:text-sm text-gray-900">' + s.namaSiswa + kelasPillHtml + '</span>' +
                 '</div>' +
                 '</td>' +
-                '<td class="p-2.5 sm:p-3 font-bold text-gray-900 hidden sm:table-cell">' +
+                '<td class="p-2.5 lg:p-3 font-bold text-gray-900 hidden lg:table-cell">' +
                 '<span>' + s.namaSiswa + '</span>' + kelasPillHtml +
                 '</td>' +
-                '<td class="p-2.5 sm:p-3 bg-green-50/40 sm:border-x border-gray-100 block sm:table-cell space-y-1.5 rounded-xl sm:rounded-none my-2 sm:my-0 p-3">' +
+                '<td class="p-3 bg-green-50/40 lg:border-x border-gray-100 block lg:table-cell space-y-1.5 rounded-xl lg:rounded-none my-2 md:my-0 lg:my-0">' +
+                '<div class="lg:hidden text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">Program Wafa</div>' +
                 '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">' +
-                '<select onchange="onRowWafaJilidChange(this)" class="input-wafa-jilid border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">' +
+                '<select onchange="onRowWafaJilidChange(this)" class="input-wafa-jilid w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">' +
                 '<option value="Wafa 1" ' + (wJilidNorm === 'Wafa 1' ? 'selected' : '') + '>Wafa 1</option>' +
                 '<option value="Wafa 2" ' + (wJilidNorm === 'Wafa 2' ? 'selected' : '') + '>Wafa 2</option>' +
                 '<option value="Wafa 3" ' + (wJilidNorm === 'Wafa 3' ? 'selected' : '') + '>Wafa 3</option>' +
@@ -1534,7 +1535,7 @@
                 '<option value="Al-Qur\'an/Tajwid" ' + (wJilidNorm === 'Al-Qur\'an/Tajwid' ? 'selected' : '') + '>Al-Qur\'an/Tajwid</option>' +
                 '<option value="Al-Qur\'an/Gharib" ' + (wJilidNorm === 'Al-Qur\'an/Gharib' ? 'selected' : '') + '>Al-Qur\'an/Gharib</option>' +
                 '</select>' +
-                '<div class="wrap-row-wafa-text ' + (isAyatMode ? 'hidden ' : '') + 'flex ' + (isMateriMode ? 'flex-col' : 'items-center gap-1') + '">' +
+                '<div class="wrap-row-wafa-text min-w-0 ' + (isAyatMode ? 'hidden ' : '') + 'flex ' + (isMateriMode ? 'flex-col' : 'items-center gap-1') + '">' +
                 '<input type="text" inputmode="' + (isMateriMode ? 'text' : 'numeric') + '"' + listAttr + ' oninput="onRowWafaHalInput(this)" class="input-wafa-hal w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium ' + (isMateriMode ? '' : 'tabular-nums') + '" value="' + escHal + '" placeholder="' + (isMateriMode ? 'Materi (mis: BAB 1)' : 'Hal...') + '">' +
                 '<button type="button" onclick="toggleRowWafaDrill(this)" class="' + rowDrillBtnClass + ((isAyatMode || isMateriMode) ? ' hidden' : '') + '" title="Tambah atau hapus kata Drill pada halaman Wafa">+ Drill</button>' +
                 '</div>' +
@@ -1550,15 +1551,16 @@
                 '</div>' +
                 buildBulananStatusSelectHtml('input-wafa-stat', wStat) +
                 '</td>' +
-                '<td class="p-2.5 sm:p-3 bg-blue-50/30 block sm:table-cell space-y-1.5 rounded-xl sm:rounded-none my-2 sm:my-0 p-3">' +
-                '<div class="grid grid-cols-2 sm:grid-cols-[76px_minmax(90px,1fr)_minmax(118px,1.15fr)] gap-1.5">' +
-                '<select onchange="onRowTahfidzJuzChange(this)" class="input-tahfidz-juz border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">' +
+                '<td class="p-3 bg-blue-50/30 block lg:table-cell space-y-1.5 rounded-xl lg:rounded-none my-2 md:my-0 lg:my-0">' +
+                '<div class="lg:hidden text-[10px] font-extrabold uppercase tracking-wider text-blue-800">Program Tahfidz</div>' +
+                '<div class="grid grid-cols-2 lg:grid-cols-[76px_minmax(90px,1fr)_minmax(118px,1.15fr)] gap-1.5">' +
+                '<select onchange="onRowTahfidzJuzChange(this)" class="input-tahfidz-juz w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">' +
                 juzOptsRowHtml +
                 '</select>' +
-                '<select onchange="onRowTahfidzSurahChange(this)" class="input-tahfidz-surah border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">' +
+                '<select onchange="onRowTahfidzSurahChange(this)" class="input-tahfidz-surah w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium">' +
                 surahOptionsHtml +
                 '</select>' +
-                '<div class="col-span-2 sm:col-span-1 flex items-center gap-1">' +
+                '<div class="col-span-2 lg:col-span-1 min-w-0 flex items-center gap-1">' +
                 '<input type="text" inputmode="tel" oninput="onRowTahfidzAyatInput(this)" onchange="onRowTahfidzAyatChange(this)" class="input-tahfidz-ayat w-full min-w-0 border border-gray-200 rounded-lg p-1.5 text-xs bg-white font-medium tabular-nums" value="' + tAyat + '" placeholder="Ayat...">' +
                 '<button type="button" onclick="toggleRowTahfidzSelesai(this)" class="' + rowSelesaiBtnClass + '" title="Ubah atau batalkan kata Selesai pada ayat Tahfidz">+ Selesai</button>' +
                 '</div>' +
@@ -2515,23 +2517,23 @@
             var isTReach = checkTargetReachedFlexible(s.tahfidzStatus);
 
             var badgeW = isWReach
-                ? '<span class="bg-green-100 text-green-800 text-[10px] font-bold px-2 py-0.5 rounded-full">Mencapai</span>'
-                : '<span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">Belum</span>';
+                ? '<span class="inline-flex items-center whitespace-nowrap bg-green-100 text-green-800 text-[10px] font-bold px-1.5 lg:px-2 py-0.5 rounded-full">Mencapai</span>'
+                : '<span class="inline-flex items-center whitespace-nowrap bg-amber-100 text-amber-800 text-[10px] font-bold px-1.5 lg:px-2 py-0.5 rounded-full">Belum</span>';
 
             var badgeT = isTReach
-                ? '<span class="bg-blue-100 text-blue-800 text-[10px] font-bold px-2 py-0.5 rounded-full">Mencapai</span>'
-                : '<span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">Belum</span>';
+                ? '<span class="inline-flex items-center whitespace-nowrap bg-blue-100 text-blue-800 text-[10px] font-bold px-1.5 lg:px-2 py-0.5 rounded-full">Mencapai</span>'
+                : '<span class="inline-flex items-center whitespace-nowrap bg-amber-100 text-amber-800 text-[10px] font-bold px-1.5 lg:px-2 py-0.5 rounded-full">Belum</span>';
 
             html += '<tr class="border-b border-gray-100 hover:bg-slate-50 block sm:table-row print:table-row p-3.5 sm:p-0 mb-3 sm:mb-0 bg-white rounded-2xl sm:rounded-none card-shadow sm:shadow-none border border-gray-100 sm:border-b">' +
-                '<td class="p-2 text-center text-gray-500 hidden sm:table-cell font-bold">' + (globalIdx + 1) + '</td>' +
-                '<td class="p-2.5 sm:p-2 font-bold text-gray-900 block sm:table-cell">' + (s.namaSiswa || '-') + '</td>' +
-                '<td class="p-2 text-center text-gray-700 hidden sm:table-cell font-semibold">' + (s.namaKelas || '-') + '</td>' +
-                '<td class="p-2.5 sm:p-2 text-gray-600 block sm:table-cell text-xs">' + (s.namaGuru || '-') + '</td>' +
-                '<td class="p-2 text-center text-gray-600 hidden sm:table-cell font-medium">' + (s.bulan || '-') + '</td>' +
-                '<td class="p-2.5 sm:p-2 text-emerald-800 font-bold block sm:table-cell text-xs">' + (s.wafaCapaian || '-') + '</td>' +
-                '<td class="p-2 text-center hidden sm:table-cell">' + badgeW + '</td>' +
-                '<td class="p-2.5 sm:p-2 text-blue-800 font-bold block sm:table-cell text-xs">' + (s.tahfidzCapaian || '-') + '</td>' +
-                '<td class="p-2 text-center hidden sm:table-cell">' + badgeT + '</td>' +
+                '<td class="sm:px-1.5 sm:py-2 lg:p-2 text-center text-gray-500 hidden sm:table-cell font-bold">' + (globalIdx + 1) + '</td>' +
+                '<td class="p-2.5 sm:px-1.5 sm:py-2 lg:p-2 font-bold text-gray-900 block sm:table-cell">' + (s.namaSiswa || '-') + '</td>' +
+                '<td class="sm:px-1.5 sm:py-2 lg:p-2 text-center text-gray-700 hidden sm:table-cell font-semibold whitespace-nowrap">' + (s.namaKelas || '-') + '</td>' +
+                '<td class="p-2.5 sm:px-1.5 sm:py-2 lg:p-2 text-gray-600 block sm:table-cell text-[11px] lg:text-xs">' + (s.namaGuru || '-') + '</td>' +
+                '<td class="sm:px-1.5 sm:py-2 lg:p-2 text-center text-gray-600 hidden sm:table-cell font-medium">' + (s.bulan || '-') + '</td>' +
+                '<td class="p-2.5 sm:px-1.5 sm:py-2 lg:p-2 text-emerald-800 font-bold block sm:table-cell text-[11px] lg:text-xs">' + (s.wafaCapaian || '-') + '</td>' +
+                '<td class="sm:px-1.5 sm:py-2 lg:p-2 text-center hidden sm:table-cell whitespace-nowrap">' + badgeW + '</td>' +
+                '<td class="p-2.5 sm:px-1.5 sm:py-2 lg:p-2 text-blue-800 font-bold block sm:table-cell text-[11px] lg:text-xs">' + (s.tahfidzCapaian || '-') + '</td>' +
+                '<td class="sm:px-1.5 sm:py-2 lg:p-2 text-center hidden sm:table-cell whitespace-nowrap">' + badgeT + '</td>' +
                 '</tr>';
         });
 

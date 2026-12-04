@@ -1168,8 +1168,8 @@
                 '<th class="p-2.5 w-16 text-center">Harian</th>' +
                 rPartCols +
                 '<th class="p-2.5 w-16 text-center bg-robbaniBlue font-black text-white">Rapor</th>' +
-                '<th class="p-2.5 w-24 text-center">Status</th>' +
-                '<th class="p-2.5 w-20 text-center">Aksi</th>';
+                '<th class="p-2.5 w-24 text-center whitespace-nowrap">Status</th>' +
+                '<th class="p-2.5 w-20 text-center whitespace-nowrap">Aksi</th>';
         }
 
         var qGrid = document.getElementById('quickRaportTahfidzNilaiGrid');
@@ -3766,8 +3766,8 @@
         currentRaportStudents.forEach(function (s, idx) {
             var isComplete = Boolean(s.wafaHarian !== '' && s.wafaFashahah !== '' && s.wafaTajwid !== '' && s.wafaKelancaran !== '' && s.wafaIrama !== '');
             var badgeStatus = isComplete
-                ? '<span class="bg-emerald-100 text-emerald-900 border border-emerald-300 font-extrabold text-[10px] px-2 py-0.5 rounded-full">Lengkap</span>'
-                : '<span class="bg-rose-100 text-rose-800 border border-rose-300 font-black text-[10px] px-2 py-0.5 rounded-full">Belum Diisi</span>';
+                ? '<span class="inline-flex items-center justify-center whitespace-nowrap bg-emerald-100 text-emerald-900 border border-emerald-300 font-extrabold text-[10px] px-2 py-0.5 rounded-full">Lengkap</span>'
+                : '<span class="inline-flex items-center justify-center whitespace-nowrap bg-rose-100 text-rose-800 border border-rose-300 font-black text-[10px] px-2 py-0.5 rounded-full">Belum Diisi</span>';
 
             var nW = s.nilaiRaporWafa || hitungWafaClient(s.wafaHarian, s.wafaFashahah, s.wafaTajwid, s.wafaKelancaran, s.wafaIrama, s.wafaTeoriTajwid, s.wafaTeoriGharib);
             var teoriTdHtml = showTeori
@@ -3800,9 +3800,9 @@
                 '<td class="p-2.5 text-center">' + (s.wafaIrama || '<span class="text-rose-400">-</span>') + '</td>' +
                 teoriTdHtml +
                 '<td class="p-2.5 text-center bg-robbaniBlue text-white font-black text-xs">' + nW + '</td>' +
-                '<td class="p-2.5 text-center">' + badgeStatus + '</td>' +
-                '<td class="p-2.5 text-center">' +
-                '<button type="button" onclick="jumpToStudentInput(' + idx + ')" class="bg-blue-50 hover:bg-blue-100 text-robbaniBlue border border-blue-200 font-bold text-[11px] px-2.5 py-1 rounded-lg transition active:scale-95 shadow-2xs cursor-pointer inline-flex items-center gap-1">' +
+                '<td class="p-2.5 text-center whitespace-nowrap">' + badgeStatus + '</td>' +
+                '<td class="p-2.5 text-center whitespace-nowrap">' +
+                '<button type="button" onclick="jumpToStudentInput(' + idx + ')" class="bg-blue-50 hover:bg-blue-100 text-robbaniBlue border border-blue-200 font-bold text-[11px] px-2.5 py-1 rounded-lg transition active:scale-95 shadow-2xs cursor-pointer inline-flex items-center gap-1 whitespace-nowrap">' +
                 '<i class="fa-solid fa-pen-to-square text-[10px]"></i>' +
                 '<span>Isi Nilai</span>' +
                 '</button>' +
@@ -3831,8 +3831,8 @@
             var uArr = getStudentTahfidzUlanganList(s, partCount);
             var isComplete = Boolean(s.tahfidzHarian !== '' && uArr.length > 0 && uArr.every(function (v) { return v !== ''; }));
             var badgeStatus = isComplete
-                ? '<span class="bg-emerald-100 text-emerald-900 border border-emerald-300 font-extrabold text-[10px] px-2 py-0.5 rounded-full">Lengkap</span>'
-                : '<span class="bg-rose-100 text-rose-800 border border-rose-300 font-black text-[10px] px-2 py-0.5 rounded-full">Belum Diisi</span>';
+                ? '<span class="inline-flex items-center justify-center whitespace-nowrap bg-emerald-100 text-emerald-900 border border-emerald-300 font-extrabold text-[10px] px-2 py-0.5 rounded-full">Lengkap</span>'
+                : '<span class="inline-flex items-center justify-center whitespace-nowrap bg-rose-100 text-rose-800 border border-rose-300 font-black text-[10px] px-2 py-0.5 rounded-full">Belum Diisi</span>';
 
             var nT = s.nilaiRaporTahfidz || hitungTahfidzClient(s.tahfidzHarian, uArr);
             var uCellsHtml = '';
@@ -3853,9 +3853,9 @@
                 '<td class="p-2.5 text-center font-bold text-blue-800">' + (s.tahfidzHarian || '<span class="text-rose-400">-</span>') + '</td>' +
                 uCellsHtml +
                 '<td class="p-2.5 text-center bg-robbaniBlue text-white font-black text-xs">' + nT + '</td>' +
-                '<td class="p-2.5 text-center">' + badgeStatus + '</td>' +
-                '<td class="p-2.5 text-center">' +
-                '<button type="button" onclick="jumpToStudentInput(' + idx + ')" class="bg-blue-50 hover:bg-blue-100 text-robbaniBlue border border-blue-200 font-bold text-[11px] px-2.5 py-1 rounded-lg transition active:scale-95 shadow-2xs cursor-pointer inline-flex items-center gap-1">' +
+                '<td class="p-2.5 text-center whitespace-nowrap">' + badgeStatus + '</td>' +
+                '<td class="p-2.5 text-center whitespace-nowrap">' +
+                '<button type="button" onclick="jumpToStudentInput(' + idx + ')" class="bg-blue-50 hover:bg-blue-100 text-robbaniBlue border border-blue-200 font-bold text-[11px] px-2.5 py-1 rounded-lg transition active:scale-95 shadow-2xs cursor-pointer inline-flex items-center gap-1 whitespace-nowrap">' +
                 '<i class="fa-solid fa-pen-to-square text-[10px]"></i>' +
                 '<span>Isi Nilai</span>' +
                 '</button>' +

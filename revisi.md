@@ -1,3 +1,22 @@
+# DOKUMEN REVISI SISTEM TAHAP 49 (revisi.md)
+================================================================================
+STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
+Tanggal Penyelesaian: 2026-12-04
+Rilis GAS Web App: Versi `@29`
+Modul: Perbaikan Layout Tablet Portrait Input & Rekap Capaian Bulanan + Badge 1-Baris Rekap Nilai Rapor ([view_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_bulanan.html), [js_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_bulanan.html), [view_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_raport.html), [js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html), [tw_compiled.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/tw_compiled.html))
+================================================================================
+
+### 1. Kebutuhan & Hasil Implementasi Tahap 49:
+1. **Input Capaian Bulanan Rapi di Tablet Portrait (`< 1024px`, tanpa mengubah Landscape/Laptop/PC) ([view_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_bulanan.html#L712-L819), [js_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_bulanan.html#L1450-L1575)):**
+   - Memindahkan breakpoint tabel 4 kolom Input Capaian Bulanan dari `sm:` ke `lg:` (`>= 1024px`) agar di HP tetap kartu 1 kolom, di Tablet Portrait (`640px–1023px`) tampil sebagai kartu siswa dengan 2 kotak berdampingan 50%–50% (`Program Wafa` & `Program Tahfidz`), serta di Tablet Landscape, Laptop, & PC tetap tabel 4 kolom seperti sebelumnya.
+   - Mengubah Quick Fill Tahfidz menjadi `grid-cols-2 lg:grid-cols-4` dengan `w-full min-w-0`, menambahkan `w-full min-w-0` pada `.input-wafa-jilid`, `.input-tahfidz-juz`, `.input-tahfidz-surah`, dan `buildBulananStatusSelectHtml()`.
+2. **Rekap Capaian Bulanan Pas & Tidak Terpotong di Tablet Portrait ([view_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_bulanan.html#L1341-L1366), [js_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_bulanan.html#L2512-L2540)):**
+   - Menyesuaikan padding & proporsi kolom khusus Tablet Portrait (`sm:px-1.5 sm:py-2 lg:p-2.5`, `sm:w-28/14/16`, `text-[11px] lg:text-xs`, badge `inline-flex items-center whitespace-nowrap`) dan mengubah `sm:overflow-visible` → `lg:overflow-visible` sehingga kolom `STATUS TAHFIDZ` masuk utuh dalam frame Tablet Portrait.
+3. **Badge `Belum Diisi` / `Lengkap` & Tombol `Isi Nilai` 1-Baris di Rekap Input Nilai Rapor ([view_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_raport.html#L1159-L1218), [js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html#L3768-L3865)):**
+   - Menambahkan `inline-flex items-center justify-center whitespace-nowrap` pada badge `Belum Diisi` & `Lengkap`, `whitespace-nowrap` pada kolom & header `Status`/`Aksi` (statis maupun dinamis) serta tombol `Isi Nilai`, dan `flex-wrap gap-1.5` pada header tabel rekap rapor.
+
+---
+
 # DOKUMEN REVISI SISTEM TAHAP 48 (revisi.md)
 ================================================================================
 STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)

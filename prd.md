@@ -39,6 +39,10 @@ ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
 - Komponen `view_bulanan` di-include sebelum `view_raport` di `index.html`.
 
 ### Log Pembaruan Resmi (Changelog)
+- **[Resolved] Penerapan Revisi Tahap 49: Perbaikan Layout Tablet Portrait Input & Rekap Capaian Bulanan + Badge 1-Baris Rekap Nilai Rapor (2026-12-04 — GAS `@29`):**
+  - Memindahkan breakpoint tabel 4 kolom Input Capaian Bulanan ke `lg:` dengan kartu 2-kolom (`md:grid-cols-2`) di Tablet Portrait + Quick Fill Tahfidz `grid-cols-2 lg:grid-cols-4` (`view_bulanan.html`, `js_bulanan.html`) tanpa mengubah tampilan Tablet Landscape/Laptop/PC.
+  - Merampingkan proporsi kolom Tablet Portrait pada `#tableStudentRecap` (`sm:px-1.5 lg:p-2`, `sm:w-28/14/16`, `lg:overflow-visible`) agar 9 kolom Rekap Capaian Bulanan tidak terpotong di tepi kanan.
+  - Menambahkan `inline-flex items-center justify-center whitespace-nowrap` pada badge `Belum Diisi`/`Lengkap`, tombol `Isi Nilai`, dan kolom `Status`/`Aksi` di Rekap Input Nilai Rapor (`view_raport.html`, `js_raport.html`) beserta kompilasi ulang `tw_compiled.html` (`77,80 KB`).
 - **[Resolved] Penerapan Revisi Tahap 48: Tombol Toggle Minimalis Buka-Tutup Independen Kartu Rekapitulasi Wafa & Tahfidz (2026-12-04 — GAS `@28`):**
   - Menambahkan tombol ikon panah minimalis `#btnToggleRekapWafa` & `#btnToggleRekapTahfidz` (default terbuka, tanpa tulisan buka/tutup, rotasi panah 180° + tooltip + header dapat diklik dengan `stopPropagation`) via `toggleDashboardRekapCard()` pada `view_bulanan.html` & `js_bulanan.html`, serta rekompilasi `tw_compiled.html` (`76,53 KB` termasuk `.rotate-180`).
 - **[Resolved] Penerapan Revisi Tahap 47.1: Fix Posisi Popover Filter Tampilan Rekapitulasi, Capaian & Kelompok Belajar Agar Selalu Terbuka ke Bawah di Dalam Frame (2026-12-04 — GAS `@27`):**
