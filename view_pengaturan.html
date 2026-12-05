@@ -50,7 +50,8 @@
                 <span class="text-[9px] bg-blue-100 text-robbaniBlue px-1.5 py-0.5 rounded-md font-bold">9 Menu</span>
             </div>
 
-            <div class="flex flex-row md:flex-col gap-1.5 overflow-x-auto md:overflow-visible pb-0.5 md:pb-0 custom-scrollbar">
+            <div
+                class="flex flex-row md:flex-col gap-1.5 overflow-x-auto md:overflow-visible pb-0.5 md:pb-0 custom-scrollbar">
                 <button id="tabBtnBranding" type="button" onclick="switchPengaturanTab('branding')"
                     class="shrink-0 whitespace-nowrap md:w-full text-left px-3 md:px-3.5 py-2 md:py-2.5 rounded-xl border border-transparent flex items-center gap-2 md:gap-2.5 font-bold text-xs transition cursor-pointer">
                     <i class="fa-solid fa-palette text-sm text-indigo-500 w-5 text-center shrink-0"></i>
@@ -342,8 +343,8 @@
                                                 <span id="valWatermarkZoom"
                                                     class="text-emerald-700 tabular-nums">105%</span>
                                             </div>
-                                            <input type="range" id="settingWatermarkZoom" min="50" max="220"
-                                                value="105" oninput="handleWatermarkCropChange()"
+                                            <input type="range" id="settingWatermarkZoom" min="50" max="220" value="105"
+                                                oninput="handleWatermarkCropChange()"
                                                 class="w-full accent-emerald-600 cursor-pointer">
                                         </div>
                                         <div>
@@ -353,8 +354,8 @@
                                                 <span id="valWatermarkOpacity"
                                                     class="text-emerald-700 tabular-nums">9%</span>
                                             </div>
-                                            <input type="range" id="settingWatermarkOpacity" min="3" max="35"
-                                                value="9" oninput="handleWatermarkCropChange()"
+                                            <input type="range" id="settingWatermarkOpacity" min="3" max="35" value="9"
+                                                oninput="handleWatermarkCropChange()"
                                                 class="w-full accent-emerald-600 cursor-pointer">
                                         </div>
                                     </div>
@@ -377,7 +378,8 @@
 
                             <div class="space-y-2.5">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <label for="settingLoginBackgroundUrl" class="block text-[11px] font-bold text-slate-700">
+                                    <label for="settingLoginBackgroundUrl"
+                                        class="block text-[11px] font-bold text-slate-700">
                                         URL Gambar Background Halaman Login (Opsional)
                                     </label>
                                     <span id="loginBgConvertStatus"
@@ -401,7 +403,8 @@
                                         onerror="this.style.display='none';">
                                     <div class="relative z-10 w-36 sm:w-44 rounded-2xl bg-white/75 border border-white/85 px-3 py-3 text-center shadow-sm"
                                         style="backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);">
-                                        <div class="w-6 h-6 rounded-md bg-robbaniBlue/15 mx-auto mb-1 flex items-center justify-center text-robbaniBlue text-[10px]">
+                                        <div
+                                            class="w-6 h-6 rounded-md bg-robbaniBlue/15 mx-auto mb-1 flex items-center justify-center text-robbaniBlue text-[10px]">
                                             <i class="fa-solid fa-image"></i>
                                         </div>
                                         <p id="previewLoginBgLabel" class="text-[10px] font-extrabold text-[#0b3b60]">
@@ -412,7 +415,9 @@
                                         </p>
                                     </div>
                                 </div>
-                                <span class="text-[10px] text-gray-400 block">Gunakan gambar desain halaman login Anda (format rasio landscape 16:9 disarankan). Tempel link Google Drive biasa dan sistem otomatis mengonversinya. Kosongkan untuk latar gradasi bawaan.</span>
+                                <span class="text-[10px] text-gray-400 block">Gunakan gambar desain halaman login Anda
+                                    (format rasio landscape 16:9 disarankan). Tempel link Google Drive biasa dan sistem
+                                    otomatis mengonversinya. Kosongkan untuk latar gradasi bawaan.</span>
                             </div>
                         </div>
                     </div>
@@ -438,8 +443,7 @@
                                 <div>
                                     <label class="block text-[11px] font-bold text-slate-700 mb-1">Sub-judul Header Atas
                                         *</label>
-                                    <input type="text" id="settingHeaderSubtitle"
-                                        placeholder="SDIT ROBBANI BANJARBARU"
+                                    <input type="text" id="settingHeaderSubtitle" placeholder="SDIT ROBBANI BANJARBARU"
                                         class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white focus:ring-2 focus:ring-robbaniBlue outline-none font-semibold text-gray-800"
                                         required>
                                 </div>
@@ -765,27 +769,70 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2">
-                        <div class="min-w-[140px]">
+                        <div class="w-full sm:w-auto sm:min-w-[140px]">
                             <select id="masterSiswaFilterKelas" onchange="loadMasterSiswaPage(1)"
-                                class="w-full border border-gray-200 rounded-xl px-3 py-1.5 text-xs bg-white focus:ring-2 focus:ring-robbaniBlue outline-none font-bold text-gray-800">
+                                class="w-full min-w-0 border border-gray-200 rounded-xl px-3 py-1.5 text-xs bg-white focus:ring-2 focus:ring-robbaniBlue outline-none font-bold text-gray-800">
                                 <option value="semua">-- Semua Rombel --</option>
                             </select>
                         </div>
-                        <div class="min-w-[160px]">
+                        <div class="w-full sm:w-auto sm:min-w-[160px]">
                             <input type="text" id="masterSiswaSearchInput" placeholder="Cari nama / NISN..."
                                 onkeyup="debounceMasterSiswaSearch()"
-                                class="w-full border border-gray-200 rounded-xl px-3 py-1.5 text-xs bg-white focus:ring-2 focus:ring-robbaniBlue outline-none font-medium text-gray-800">
+                                class="w-full min-w-0 border border-gray-200 rounded-xl px-3 py-1.5 text-xs bg-white focus:ring-2 focus:ring-robbaniBlue outline-none font-medium text-gray-800">
                         </div>
+                        <button type="button" onclick="openModalTahunAjaranBaru()"
+                            class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl transition active:scale-95 shadow-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                            title="Luluskan Kelas 6, Naik Kelas Acak & Tambah Siswa Baru">
+                            <i class="fa-solid fa-graduation-cap text-xs"></i>
+                            <span>Tahun Ajaran Baru</span>
+                        </button>
                         <button type="button" onclick="openModalTambahSiswa()"
-                            class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl transition active:scale-95 shadow-xs flex items-center gap-1 cursor-pointer shrink-0">
+                            class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl transition active:scale-95 shadow-xs inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap">
                             <i class="fa-solid fa-user-plus text-xs"></i>
                             <span>Tambah Siswa</span>
                         </button>
                         <button type="button" onclick="openModalImportSiswaExcel()"
-                            class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl transition active:scale-95 shadow-xs flex items-center gap-1.5 cursor-pointer shrink-0"
+                            class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl transition active:scale-95 shadow-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                             title="Impor Data Siswa Massal via Excel (.xlsx) atau Salin-Tempel">
                             <i class="fa-solid fa-file-excel text-xs"></i>
                             <span>Impor Excel Massal</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bilah Aksi Massal Checkbox Pindah Kelas / Arsip -->
+                <div id="barBulkActionSiswa"
+                    class="hidden bg-indigo-50/90 border border-indigo-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5 shadow-2xs">
+                    <div class="flex items-center gap-2">
+                        <span id="labelBulkSelectedSiswaCount"
+                            class="inline-flex items-center whitespace-nowrap bg-indigo-600 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-lg">0 siswa dipilih</span>
+                        <span class="text-[11px] text-indigo-900 font-semibold hidden sm:inline">Pilih aksi massal untuk siswa tercentang:</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                        <div class="min-w-[140px] flex-1 sm:flex-initial">
+                            <select id="bulkMoveTargetKelas"
+                                class="w-full min-w-0 border border-indigo-200 rounded-xl px-2.5 py-1.5 text-xs bg-white focus:ring-2 focus:ring-indigo-500 outline-none font-bold text-gray-800">
+                                <option value="">-- Pilih Kelas Tujuan --</option>
+                            </select>
+                        </div>
+                        <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-950 bg-white border border-indigo-200 px-2.5 py-1.5 rounded-xl cursor-pointer select-none whitespace-nowrap">
+                            <input type="checkbox" id="bulkMoveResetGuru" class="rounded text-indigo-600 focus:ring-indigo-500">
+                            <span>Kosongkan Guru</span>
+                        </label>
+                        <button type="button" id="btnBulkMoveSiswa" onclick="executeBulkMoveSelectedSiswa()"
+                            class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl transition active:scale-95 shadow-2xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                            <i class="fa-solid fa-right-left text-[11px]"></i>
+                            <span>Pindah Kelas</span>
+                        </button>
+                        <button type="button" id="btnBulkArchiveSiswa" onclick="executeBulkArchiveSelectedSiswa()"
+                            class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl transition active:scale-95 shadow-2xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                            title="Arsipkan siswa terpilih ke Data_Alumni (Lulus / Mutasi Pindah)">
+                            <i class="fa-solid fa-box-archive text-[11px]"></i>
+                            <span>Arsipkan</span>
+                        </button>
+                        <button type="button" onclick="clearSelectedMasterSiswa()"
+                            class="px-2.5 py-1.5 rounded-xl border border-gray-300 bg-white hover:bg-gray-100 text-gray-700 text-xs font-bold transition cursor-pointer whitespace-nowrap">
+                            Batal
                         </button>
                     </div>
                 </div>
@@ -794,6 +841,12 @@
                     <table class="w-full text-left text-xs border-collapse">
                         <thead class="bg-gray-50 border-b text-gray-600 uppercase text-[10px] font-bold">
                             <tr>
+                                <th class="p-3 text-center w-10">
+                                    <input type="checkbox" id="cbSelectAllMasterSiswa"
+                                        onchange="toggleSelectAllMasterSiswa(this.checked)"
+                                        title="Pilih Semua di Halaman Ini"
+                                        class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                                </th>
                                 <th class="p-3 text-center w-12">No</th>
                                 <th class="p-3 w-28">NIS / NISN</th>
                                 <th class="p-3">Nama Siswa</th>
@@ -804,7 +857,7 @@
                         </thead>
                         <tbody id="tbodyMasterSiswaList" class="divide-y divide-gray-100 text-gray-700 text-[11px]">
                             <tr>
-                                <td colspan="6" class="p-6 text-center text-gray-400 font-medium">Memuat data siswa...
+                                <td colspan="7" class="p-6 text-center text-gray-400 font-medium">Memuat data siswa...
                                 </td>
                             </tr>
                         </tbody>
@@ -917,7 +970,8 @@
                                 <i class="fa-solid fa-image text-emerald-600"></i>
                                 <span>Tampilan Footer, Watermark &amp; Ukuran Font Rapor F4</span>
                             </div>
-                            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            <span
+                                class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                                 Khusus Lembar Rapor Saja
                             </span>
                         </div>
@@ -925,7 +979,8 @@
                         <!-- Pengaturan Gambar Footer Bawah Rapor F4 -->
                         <div class="bg-white/90 border border-emerald-200/80 rounded-xl p-3.5 space-y-2.5">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <label for="settingRaportFooterUrl" class="block text-[11px] font-extrabold text-slate-800">
+                                <label for="settingRaportFooterUrl"
+                                    class="block text-[11px] font-extrabold text-slate-800">
                                     URL Gambar Footer Bawah Rapor F4 (Opsional)
                                 </label>
                                 <span id="raportFooterConvertStatus"
@@ -946,13 +1001,14 @@
                                 </button>
                             </div>
 
-                            <div class="border border-slate-200 rounded-xl bg-slate-50/70 overflow-hidden min-h-[48px] flex items-center justify-center">
-                                <img id="previewRaportFooterImg" src="" alt=""
-                                    referrerpolicy="no-referrer"
-                                    style="display:none; width:100%; height:auto;"
-                                    onerror="this.style.display='none';">
-                                <p id="previewRaportFooterEmpty" class="text-[10px] text-slate-500 px-3 py-2.5 text-center">
-                                    Footer kosong (tidak memakai banner sekolah lama). Tempel URL gambar jika ingin menampilkan banner footer di posisi persis sisi bawah kertas F4.
+                            <div
+                                class="border border-slate-200 rounded-xl bg-slate-50/70 overflow-hidden min-h-[48px] flex items-center justify-center">
+                                <img id="previewRaportFooterImg" src="" alt="" referrerpolicy="no-referrer"
+                                    style="display:none; width:100%; height:auto;" onerror="this.style.display='none';">
+                                <p id="previewRaportFooterEmpty"
+                                    class="text-[10px] text-slate-500 px-3 py-2.5 text-center">
+                                    Footer kosong (tidak memakai banner sekolah lama). Tempel URL gambar jika ingin
+                                    menampilkan banner footer di posisi persis sisi bawah kertas F4.
                                 </p>
                             </div>
                         </div>
@@ -960,7 +1016,8 @@
                         <!-- Pengaturan Gambar Watermark Tengah Rapor F4 -->
                         <div class="bg-white/90 border border-emerald-200/80 rounded-xl p-3.5 space-y-2.5">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <label for="settingRaportWatermarkUrl" class="block text-[11px] font-extrabold text-slate-800">
+                                <label for="settingRaportWatermarkUrl"
+                                    class="block text-[11px] font-extrabold text-slate-800">
                                     URL Gambar Watermark Tengah Rapor F4 (Opsional)
                                 </label>
                                 <span id="raportWatermarkConvertStatus"
@@ -987,13 +1044,15 @@
                                 </div>
                             </div>
 
-                            <div class="border border-slate-200 rounded-xl bg-slate-50/70 overflow-hidden min-h-[56px] flex items-center justify-center p-2">
-                                <img id="previewRaportWatermarkImg" src="" alt=""
-                                    referrerpolicy="no-referrer"
+                            <div
+                                class="border border-slate-200 rounded-xl bg-slate-50/70 overflow-hidden min-h-[56px] flex items-center justify-center p-2">
+                                <img id="previewRaportWatermarkImg" src="" alt="" referrerpolicy="no-referrer"
                                     style="display:none; max-height:96px; width:auto; opacity:0.35;"
                                     onerror="this.style.display='none';">
-                                <p id="previewRaportWatermarkEmpty" class="text-[10px] text-slate-500 px-3 py-2.5 text-center">
-                                    Watermark dinonaktifkan (tidak ditampilkan pada pratinjau, cetak browser, maupun PDF F4).
+                                <p id="previewRaportWatermarkEmpty"
+                                    class="text-[10px] text-slate-500 px-3 py-2.5 text-center">
+                                    Watermark dinonaktifkan (tidak ditampilkan pada pratinjau, cetak browser, maupun PDF
+                                    F4).
                                 </p>
                             </div>
                         </div>
@@ -1001,18 +1060,23 @@
                         <!-- Pengaturan Ukuran Font Isi Rapor Cetak -->
                         <div class="bg-white/90 border border-emerald-200/80 rounded-xl p-3.5 space-y-2">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <label for="settingRaportBodyFontPt" class="block text-[11px] font-extrabold text-slate-800">
+                                <label for="settingRaportBodyFontPt"
+                                    class="block text-[11px] font-extrabold text-slate-800">
                                     Ukuran Font Isi Rapor Cetak (pt)
                                 </label>
-                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                                <span
+                                    class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
                                     Standar: 12 pt (Rentang 8.5 – 14 pt)
                                 </span>
                             </div>
                             <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
-                                <input type="number" id="settingRaportBodyFontPt" min="8.5" max="14" step="0.5" value="12"
+                                <input type="number" id="settingRaportBodyFontPt" min="8.5" max="14" step="0.5"
+                                    value="12"
                                     class="w-full sm:w-32 border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-bold text-gray-800 text-center tabular-nums">
                                 <p class="text-[10.5px] text-slate-600 leading-relaxed">
-                                    Berlaku serempak untuk Pratinjau, Print Browser, dan Unduh PDF F4. Nilai lebih kecil (mis. 10.5–11 pt) membantu agar isi catatan panjang tetap muat 1 lembar F4. Dapat juga diatur langsung lewat Editor Tata Letak di Tab Cetak Rapor.
+                                    Berlaku serempak untuk Pratinjau, Print Browser, dan Unduh PDF F4. Nilai lebih kecil
+                                    (mis. 10.5–11 pt) membantu agar isi catatan panjang tetap muat 1 lembar F4. Dapat
+                                    juga diatur langsung lewat Editor Tata Letak di Tab Cetak Rapor.
                                 </p>
                             </div>
                         </div>
@@ -1023,42 +1087,54 @@
                                 <span class="block text-[11px] font-extrabold text-slate-800">
                                     Pengaturan Spasi &amp; Jarak Vertikal Rapor F4
                                 </span>
-                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                <span
+                                    class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                                     Tersinkron ke Preview, Print &amp; PDF F4
                                 </span>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                                 <div>
-                                    <label for="settingRaportKopTopPx" class="block text-[10.5px] font-bold text-slate-700 mb-1">
+                                    <label for="settingRaportKopTopPx"
+                                        class="block text-[10.5px] font-bold text-slate-700 mb-1">
                                         1. Turun Kop Logo &amp; Judul (px)
                                     </label>
                                     <input type="number" id="settingRaportKopTopPx" min="0" max="120" step="2" value="0"
                                         class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-bold text-gray-800 text-center tabular-nums">
-                                    <span class="text-[9.5px] text-slate-500 mt-0.5 block">Standar: 0 px (0 – 120)</span>
+                                    <span class="text-[9.5px] text-slate-500 mt-0.5 block">Standar: 0 px (0 –
+                                        120)</span>
                                 </div>
                                 <div>
-                                    <label for="settingRaportKopGapPx" class="block text-[10.5px] font-bold text-slate-700 mb-1">
+                                    <label for="settingRaportKopGapPx"
+                                        class="block text-[10.5px] font-bold text-slate-700 mb-1">
                                         2. Jarak Bawah Kop / Isi (px)
                                     </label>
-                                    <input type="number" id="settingRaportKopGapPx" min="0" max="120" step="2" value="14"
+                                    <input type="number" id="settingRaportKopGapPx" min="0" max="120" step="2"
+                                        value="14"
                                         class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-bold text-gray-800 text-center tabular-nums">
-                                    <span class="text-[9.5px] text-slate-500 mt-0.5 block">Standar: 14 px (0 – 120)</span>
+                                    <span class="text-[9.5px] text-slate-500 mt-0.5 block">Standar: 14 px (0 –
+                                        120)</span>
                                 </div>
                                 <div>
-                                    <label for="settingRaportLineHeight" class="block text-[10.5px] font-bold text-slate-700 mb-1">
+                                    <label for="settingRaportLineHeight"
+                                        class="block text-[10.5px] font-bold text-slate-700 mb-1">
                                         Spasi Antar Baris Teks
                                     </label>
-                                    <input type="number" id="settingRaportLineHeight" min="1.0" max="1.8" step="0.05" value="1.35"
+                                    <input type="number" id="settingRaportLineHeight" min="1.0" max="1.8" step="0.05"
+                                        value="1.35"
                                         class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-bold text-gray-800 text-center tabular-nums">
-                                    <span class="text-[9.5px] text-slate-500 mt-0.5 block">Standar: 1.35 (1.0 – 1.8)</span>
+                                    <span class="text-[9.5px] text-slate-500 mt-0.5 block">Standar: 1.35 (1.0 –
+                                        1.8)</span>
                                 </div>
                                 <div>
-                                    <label for="settingRaportSigneeGapPx" class="block text-[10.5px] font-bold text-slate-700 mb-1">
+                                    <label for="settingRaportSigneeGapPx"
+                                        class="block text-[10.5px] font-bold text-slate-700 mb-1">
                                         3. Turun Nama Pejabat TTD (px)
                                     </label>
-                                    <input type="number" id="settingRaportSigneeGapPx" min="30" max="150" step="4" value="64"
+                                    <input type="number" id="settingRaportSigneeGapPx" min="30" max="150" step="4"
+                                        value="64"
                                         class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-bold text-gray-800 text-center tabular-nums">
-                                    <span class="text-[9.5px] text-slate-500 mt-0.5 block">Standar: 64 px (30 – 150)</span>
+                                    <span class="text-[9.5px] text-slate-500 mt-0.5 block">Standar: 64 px (30 –
+                                        150)</span>
                                 </div>
                             </div>
                         </div>
@@ -1113,10 +1189,14 @@
                         </div>
 
                         <p class="text-[10.5px] text-sky-900/90 leading-relaxed">
-                            Buat lebih dari 1 variasi template catatan untuk memudahkan guru memilih di menu Rapor. Gunakan
-                            <code class="px-1 py-0.2 bg-white rounded border border-sky-200 font-bold text-robbaniBlue">{sapaan}</code>
-                            agar otomatis berubah menjadi <strong>Ananda [Nama Panggilan]</strong> (contoh: <em>Ananda Aqmal</em>), atau
-                            <code class="px-1 py-0.2 bg-white rounded border border-sky-200 font-bold text-robbaniBlue">{nama}</code>
+                            Buat lebih dari 1 variasi template catatan untuk memudahkan guru memilih di menu Rapor.
+                            Gunakan
+                            <code
+                                class="px-1 py-0.2 bg-white rounded border border-sky-200 font-bold text-robbaniBlue">{sapaan}</code>
+                            agar otomatis berubah menjadi <strong>Ananda [Nama Panggilan]</strong> (contoh: <em>Ananda
+                                Aqmal</em>), atau
+                            <code
+                                class="px-1 py-0.2 bg-white rounded border border-sky-200 font-bold text-robbaniBlue">{nama}</code>
                             untuk nama lengkap siswa.
                         </p>
 
@@ -1158,10 +1238,12 @@
                             </div>
                             <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                                 <span class="text-[10px] text-emerald-700 font-semibold">
-                                    * Perubahan daftar template (Tambah, Edit, Jadikan Default, Hapus) langsung tersimpan otomatis &amp; muncul di dropdown Rapor.
+                                    * Perubahan daftar template (Tambah, Edit, Jadikan Default, Hapus) langsung
+                                    tersimpan otomatis &amp; muncul di dropdown Rapor.
                                 </span>
                                 <div class="flex items-center gap-1.5 ml-auto">
-                                    <button type="button" id="btnCancelRaportTplEdit" onclick="resetRaportNoteTemplateEditor()"
+                                    <button type="button" id="btnCancelRaportTplEdit"
+                                        onclick="resetRaportNoteTemplateEditor()"
                                         class="hidden text-[11px] font-bold text-gray-600 hover:bg-gray-100 border border-gray-200 px-3 py-1.5 rounded-xl cursor-pointer transition">
                                         Batal Edit
                                     </button>
@@ -1175,6 +1257,117 @@
                         </div>
                     </div>
 
+                    <!-- 2D. Pengaturan Ukuran Nilai Deskripsi Rapor (3 Tingkat) -->
+                    <div class="bg-teal-50/60 border border-teal-200/80 rounded-2xl p-4 sm:p-5 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-teal-200 pb-2">
+                            <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-teal-950">
+                                <i class="fa-solid fa-sliders text-teal-600"></i>
+                                <span>Pengaturan Ukuran Nilai Deskripsi Rapor (3 Tingkat)</span>
+                            </div>
+                            <button type="button" onclick="resetRaportDeskripsiRulesUI()"
+                                class="text-[10px] font-bold bg-white hover:bg-teal-100 text-teal-700 border border-teal-300 px-2.5 py-1 rounded-lg transition cursor-pointer inline-flex items-center gap-1 whitespace-nowrap">
+                                <i class="fa-solid fa-rotate-left"></i>
+                                <span>Reset Default</span>
+                            </button>
+                        </div>
+
+                        <p class="text-[10.5px] text-teal-900/90 leading-relaxed">
+                            Otomatis mengubah frasa penguasaan pada kolom <strong>Capaian Kompetensi</strong> (baris 1 Wafa &amp; Tahfidz) sesuai nilai rapor siswa. Jika guru memilih opsi <em>Tulis Sendiri</em>, teks manual tetap dipertahankan.
+                        </p>
+
+                        <div class="space-y-2.5">
+                            <!-- Tingkat 1: Cukup Baik -->
+                            <div class="bg-white/95 border border-teal-200/80 rounded-xl p-3 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+                                <div class="md:col-span-3">
+                                    <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg whitespace-nowrap">
+                                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                                        Tingkat 1: Cukup Baik
+                                    </span>
+                                </div>
+                                <div class="md:col-span-4 grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label for="settingDescMin1" class="block text-[9.5px] font-bold text-slate-500 uppercase mb-0.5">Nilai Min</label>
+                                        <input type="number" id="settingDescMin1" min="0" max="100" value="1" oninput="updateRaportDeskripsiRulesPreview()"
+                                            class="w-full min-w-0 border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs bg-slate-50/70 focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none font-bold text-center tabular-nums text-gray-800">
+                                    </div>
+                                    <div>
+                                        <label for="settingDescMax1" class="block text-[9.5px] font-bold text-slate-500 uppercase mb-0.5">Nilai Max</label>
+                                        <input type="number" id="settingDescMax1" min="0" max="100" value="79" oninput="updateRaportDeskripsiRulesPreview()"
+                                            class="w-full min-w-0 border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs bg-slate-50/70 focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none font-bold text-center tabular-nums text-gray-800">
+                                    </div>
+                                </div>
+                                <div class="md:col-span-5">
+                                    <label for="settingDescFrasa1" class="block text-[9.5px] font-bold text-slate-500 uppercase mb-0.5">Frasa Deskripsi</label>
+                                    <input type="text" id="settingDescFrasa1" value="yang cukup baik" oninput="updateRaportDeskripsiRulesPreview()"
+                                        placeholder="Contoh: yang cukup baik"
+                                        class="w-full min-w-0 border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:ring-2 focus:ring-teal-500 outline-none font-semibold text-gray-800">
+                                </div>
+                            </div>
+
+                            <!-- Tingkat 2: Baik -->
+                            <div class="bg-white/95 border border-teal-200/80 rounded-xl p-3 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+                                <div class="md:col-span-3">
+                                    <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-blue-800 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-lg whitespace-nowrap">
+                                        <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                                        Tingkat 2: Baik
+                                    </span>
+                                </div>
+                                <div class="md:col-span-4 grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label for="settingDescMin2" class="block text-[9.5px] font-bold text-slate-500 uppercase mb-0.5">Nilai Min</label>
+                                        <input type="number" id="settingDescMin2" min="0" max="100" value="80" oninput="updateRaportDeskripsiRulesPreview()"
+                                            class="w-full min-w-0 border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs bg-slate-50/70 focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none font-bold text-center tabular-nums text-gray-800">
+                                    </div>
+                                    <div>
+                                        <label for="settingDescMax2" class="block text-[9.5px] font-bold text-slate-500 uppercase mb-0.5">Nilai Max</label>
+                                        <input type="number" id="settingDescMax2" min="0" max="100" value="89" oninput="updateRaportDeskripsiRulesPreview()"
+                                            class="w-full min-w-0 border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs bg-slate-50/70 focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none font-bold text-center tabular-nums text-gray-800">
+                                    </div>
+                                </div>
+                                <div class="md:col-span-5">
+                                    <label for="settingDescFrasa2" class="block text-[9.5px] font-bold text-slate-500 uppercase mb-0.5">Frasa Deskripsi</label>
+                                    <input type="text" id="settingDescFrasa2" value="yang baik" oninput="updateRaportDeskripsiRulesPreview()"
+                                        placeholder="Contoh: yang baik"
+                                        class="w-full min-w-0 border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:ring-2 focus:ring-teal-500 outline-none font-semibold text-gray-800">
+                                </div>
+                            </div>
+
+                            <!-- Tingkat 3: Sangat Baik -->
+                            <div class="bg-white/95 border border-teal-200/80 rounded-xl p-3 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+                                <div class="md:col-span-3">
+                                    <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg whitespace-nowrap">
+                                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                        Tingkat 3: Sangat Baik
+                                    </span>
+                                </div>
+                                <div class="md:col-span-4 grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label for="settingDescMin3" class="block text-[9.5px] font-bold text-slate-500 uppercase mb-0.5">Nilai Min</label>
+                                        <input type="number" id="settingDescMin3" min="0" max="100" value="90" oninput="updateRaportDeskripsiRulesPreview()"
+                                            class="w-full min-w-0 border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs bg-slate-50/70 focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none font-bold text-center tabular-nums text-gray-800">
+                                    </div>
+                                    <div>
+                                        <label for="settingDescMax3" class="block text-[9.5px] font-bold text-slate-500 uppercase mb-0.5">Nilai Max</label>
+                                        <input type="number" id="settingDescMax3" min="0" max="100" value="100" oninput="updateRaportDeskripsiRulesPreview()"
+                                            class="w-full min-w-0 border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs bg-slate-50/70 focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none font-bold text-center tabular-nums text-gray-800">
+                                    </div>
+                                </div>
+                                <div class="md:col-span-5">
+                                    <label for="settingDescFrasa3" class="block text-[9.5px] font-bold text-slate-500 uppercase mb-0.5">Frasa Deskripsi</label>
+                                    <input type="text" id="settingDescFrasa3" value="yang sangat baik" oninput="updateRaportDeskripsiRulesPreview()"
+                                        placeholder="Contoh: yang sangat baik"
+                                        class="w-full min-w-0 border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:ring-2 focus:ring-teal-500 outline-none font-semibold text-gray-800">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pratinjau Contoh Kalimat -->
+                        <div class="bg-white/95 border border-teal-200/80 rounded-xl p-3 space-y-1">
+                            <span class="text-[10px] font-extrabold text-teal-800 uppercase block">Pratinjau Kalimat Otomatis di Rapor</span>
+                            <div id="previewRaportDeskripsiRulesSample" class="text-[11px] text-slate-700 space-y-0.5 leading-snug"></div>
+                        </div>
+                    </div>
+
                     <!-- 3. Target Kurikulum Surah Tahfidz Per Jenjang -->
                     <div class="bg-amber-50/50 border border-amber-200/80 rounded-2xl p-4 sm:p-5 space-y-3">
                         <div class="flex items-center justify-between border-b border-amber-200 pb-2">
@@ -1182,7 +1375,8 @@
                                 <i class="fa-solid fa-quran text-amber-600"></i>
                                 <span>Target Kurikulum Surah Tahfidz (Bagian Ulangan per Jenjang)</span>
                             </div>
-                            <span class="text-[10px] text-amber-800 font-semibold">Dinamis Per Jenjang &amp; Bagian</span>
+                            <span class="text-[10px] text-amber-800 font-semibold">Dinamis Per Jenjang &amp;
+                                Bagian</span>
                         </div>
 
                         <!-- Kontainer Dinamis Target Kurikulum Per Jenjang Sesuai Database Kelas -->
@@ -1538,9 +1732,11 @@
                 </div>
 
                 <!-- Simulasi Data Dummy TP 2025/2026 (Semua Inputan) -->
-                <div class="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
+                <div
+                    class="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
                     <div class="flex items-start gap-3 min-w-0">
-                        <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-black shrink-0 mt-0.5">
+                        <div
+                            class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-black shrink-0 mt-0.5">
                             <i class="fa-solid fa-flask-vial"></i>
                         </div>
                         <div>
@@ -1548,7 +1744,10 @@
                                 Data Dummy Lengkap Tahun Ajaran 2025/2026 (Semua Inputan)
                             </h4>
                             <p class="text-[11px] text-amber-900/90 mt-1 leading-relaxed">
-                                Mengisi data contoh otomatis untuk <strong>12 bulan penuh (Juli 2025 – Juni 2026, Semester Ganjil &amp; Genap)</strong> pada Target Bulanan, Input Bulanan, Jadwal, Jurnal, Presensi, Capaian Harian, QA Al-Qur'an, dan Raport F4 sesuai daftar <strong>Master Kelas &amp; Rombel</strong> saat ini tanpa menimpa data asli.
+                                Mengisi data contoh otomatis untuk <strong>12 bulan penuh (Juli 2025 – Juni 2026,
+                                    Semester Ganjil &amp; Genap)</strong> pada Target Bulanan, Input Bulanan, Jadwal,
+                                Jurnal, Presensi, Capaian Harian, QA Al-Qur'an, dan Raport F4 sesuai daftar
+                                <strong>Master Kelas &amp; Rombel</strong> saat ini tanpa menimpa data asli.
                             </p>
                         </div>
                     </div>
@@ -1577,7 +1776,9 @@
                         <i class="fa-solid fa-list-check text-emerald-600 text-sm mt-0.5 shrink-0"></i>
                         <div>
                             <span class="font-bold block">Template Catatan &amp; Evaluasi Capaian Harian</span>
-                            <span class="text-emerald-900/90 text-[11px]">Daftar catatan di bawah akan tampil pada dropdown ceklis multi-pilih di menu <strong>Input Capaian Harian</strong> (guru tetap dapat memilih lebih dari 1 catatan atau menulis catatan sendiri secara manual).</span>
+                            <span class="text-emerald-900/90 text-[11px]">Daftar catatan di bawah akan tampil pada
+                                dropdown ceklis multi-pilih di menu <strong>Input Capaian Harian</strong> (guru tetap
+                                dapat memilih lebih dari 1 catatan atau menulis catatan sendiri secara manual).</span>
                         </div>
                     </div>
                     <span id="badgeDailyNoteTemplateCount"
@@ -1588,8 +1789,8 @@
 
                 <!-- Tambah Template Baru -->
                 <div class="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
-                    <label for="inputNewDailyNoteTemplate"
-                        class="text-xs font-bold text-slate-700 block">Tambah Pilihan Catatan Baru</label>
+                    <label for="inputNewDailyNoteTemplate" class="text-xs font-bold text-slate-700 block">Tambah Pilihan
+                        Catatan Baru</label>
                     <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                         <input type="text" id="inputNewDailyNoteTemplate"
                             placeholder="misal: Perlu muraja'ah mandiri di rumah"
@@ -1955,6 +2156,245 @@
                         class="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-extrabold px-5 py-2 rounded-xl shadow-xs transition active:scale-95 flex items-center gap-1.5">
                         <i class="fa-solid fa-cloud-arrow-up"></i>
                         <span>Proses Impor ke Database</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL WIZARD TAHUN AJARAN BARU (LULUS KELAS 6 + SMART SYNC EXCEL)     -->
+    <!-- ===================================================================== -->
+    <div id="modalTahunAjaranBaru"
+        class="fixed inset-0 bg-gray-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-2 sm:p-4">
+        <div
+            class="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-gray-100">
+            <!-- Header Modal -->
+            <div
+                class="p-4 sm:p-5 border-b border-gray-100 flex items-center justify-between bg-gradient-to-r from-indigo-600 to-blue-700 text-white shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-graduation-cap text-base"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-sm sm:text-base">Kelola Pergantian Tahun Ajaran Baru</h3>
+                        <p class="text-[10.5px] text-blue-100 font-medium">Luluskan Kelas 6, perbarui kelas acak (1B &rarr; 2C) dengan ID Siswa utuh, &amp; tambah siswa baru.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModalTahunAjaranBaru()"
+                    class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Tabs 2 Langkah -->
+            <div class="flex border-b border-gray-200 bg-slate-50 px-4 pt-2 gap-1 overflow-x-auto shrink-0">
+                <button type="button" id="tabBtnTaLulus" onclick="switchTaWizardTab('lulus')"
+                    class="px-4 py-2 font-extrabold text-xs border-b-2 border-indigo-600 text-indigo-700 transition inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                    <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] inline-flex items-center justify-center font-black">1</span>
+                    <span>Luluskan Kelas 6</span>
+                </button>
+                <button type="button" id="tabBtnTaSync" onclick="switchTaWizardTab('sync')"
+                    class="px-4 py-2 font-semibold text-xs border-b-2 border-transparent text-gray-500 hover:text-gray-800 transition inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                    <span class="w-5 h-5 rounded-full bg-slate-300 text-slate-700 text-[10px] inline-flex items-center justify-center font-black">2</span>
+                    <span>Naik Kelas Acak &amp; Siswa Baru (Smart Sync)</span>
+                </button>
+            </div>
+
+            <!-- Body Modal -->
+            <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
+                <!-- PANE 1: LULUSKAN KELAS 6 -->
+                <div id="paneTaLulus" class="space-y-4">
+                    <!-- Peringatan Cetak Rapor Dulu -->
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-start gap-2.5 text-xs text-amber-950">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-600 text-sm mt-0.5 shrink-0"></i>
+                        <div class="space-y-1">
+                            <span class="font-extrabold block">Periksa Sebelum Meluluskan Kelas 6</span>
+                            <p class="text-[11px] text-amber-900/90 leading-relaxed">
+                                Siswa Kelas 6 yang diluluskan akan dipindahkan ke sheet arsip <strong>Data_Alumni</strong> agar daftar aktif tahun ajaran baru bersih. Riwayat nilai di Google Sheets tetap utuh, namun tidak tampil lagi di filter aktif aplikasi — <strong>pastikan seluruh Rapor &amp; Rekap Kelas 6 tahun lalu sudah dicetak/diunduh</strong> terlebih dahulu.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Ringkasan Status -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3.5 flex items-center justify-between">
+                            <div>
+                                <span class="text-[10.5px] font-bold text-indigo-800 uppercase block">Siswa Aktif Kelas 6</span>
+                                <span id="taKelas6CountText" class="text-lg font-black text-indigo-950 tabular-nums">Memuat...</span>
+                            </div>
+                            <i class="fa-solid fa-user-graduate text-2xl text-indigo-400"></i>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex items-center justify-between">
+                            <div>
+                                <span class="text-[10.5px] font-bold text-slate-600 uppercase block">Total Arsip Data_Alumni</span>
+                                <span id="taAlumniCountText" class="text-lg font-black text-slate-800 tabular-nums">Memuat...</span>
+                            </div>
+                            <i class="fa-solid fa-box-archive text-2xl text-slate-400"></i>
+                        </div>
+                    </div>
+
+                    <!-- Input Tahun Lulus & Backup -->
+                    <div class="bg-white border border-gray-200 rounded-2xl p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                        <div>
+                            <label for="taInputTahunLulus" class="block text-[11px] font-bold text-slate-700 mb-1">Tahun / Angkatan Lulus *</label>
+                            <input type="text" id="taInputTahunLulus" placeholder="Contoh: 2025/2026"
+                                class="w-full min-w-0 border border-gray-200 rounded-xl px-3 py-2 text-xs bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none font-bold text-gray-800">
+                        </div>
+                        <div class="pt-1 sm:pt-4">
+                            <label class="inline-flex items-start gap-2 text-xs text-slate-700 font-semibold cursor-pointer select-none">
+                                <input type="checkbox" id="taCbBackupLulus" checked class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500">
+                                <span>Buat <strong>Backup Otomatis</strong> sheet <code>Backup_Siswa_*</code> sebelum memindahkan</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Pratinjau Daftar Siswa Kelas 6 -->
+                    <div class="border border-gray-200 rounded-2xl overflow-hidden bg-white">
+                        <div class="bg-gray-50 border-b border-gray-200 px-3.5 py-2 flex items-center justify-between">
+                            <span class="text-[11px] font-extrabold text-gray-700">Daftar Siswa Kelas 6 yang Akan Diluluskan</span>
+                            <button type="button" onclick="refreshTaSnapshotData()"
+                                class="text-[10.5px] font-bold text-indigo-600 hover:underline cursor-pointer">
+                                <i class="fa-solid fa-rotate mr-1"></i>Muat Ulang
+                            </button>
+                        </div>
+                        <div id="taKelas6PreviewBox" class="max-h-48 overflow-y-auto p-3 text-xs text-gray-600">
+                            Memuat daftar siswa Kelas 6...
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <button type="button" onclick="switchTaWizardTab('sync')"
+                            class="text-xs font-bold text-indigo-700 hover:text-indigo-900 px-3 py-2 rounded-xl hover:bg-indigo-50 transition cursor-pointer">
+                            Lewati &amp; Lanjut ke Langkah 2 <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                        <button type="button" id="btnExecuteGraduateKelas6" onclick="executeGraduateKelas6Wizard()"
+                            class="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-xs transition active:scale-95 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                            <i class="fa-solid fa-graduation-cap"></i>
+                            <span>Luluskan &amp; Arsipkan Kelas 6</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PANE 2: SMART SYNC NAIK KELAS ACAK & SISWA BARU -->
+                <div id="paneTaSync" class="space-y-4 hidden">
+                    <!-- Panduan Alur Otomatis Kelompok Belajar -->
+                    <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="text-[11px] text-blue-950 space-y-1">
+                            <span class="font-extrabold flex items-center gap-1.5">
+                                <i class="fa-solid fa-circle-info text-blue-600"></i>
+                                Alur Praktis Kenaikan Kelas Acak &amp; Integrasi Kelompok Otomatis
+                            </span>
+                            <p class="leading-relaxed text-blue-900/90">
+                                <strong>ID_Siswa lama tetap dipertahankan utuh</strong> saat kelas berpindah acak (mis. <code>1B &rarr; 2C</code>), dan guru binaan lama dikosongkan otomatis agar Anda tinggal membuka menu <strong>Kelompok Belajar</strong> untuk menyusun kelompok otomatis kelas 2&ndash;6 berdasarkan capaian terakhir.
+                            </p>
+                        </div>
+                        <button type="button" onclick="downloadExcelSiswaAktifForSync()"
+                            class="bg-white hover:bg-blue-100 text-blue-800 border border-blue-300 text-xs font-extrabold px-3.5 py-2 rounded-xl transition shadow-2xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap">
+                            <i class="fa-solid fa-file-arrow-down text-blue-600"></i>
+                            <span>Unduh Excel Siswa Aktif</span>
+                        </button>
+                    </div>
+
+                    <!-- Opsi Tahun Ajaran, Reset Guru & Backup -->
+                    <div class="bg-slate-50/80 border border-slate-200 rounded-2xl p-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                        <div class="md:col-span-4">
+                            <label for="taInputTahunBaru" class="block text-[11px] font-bold text-slate-700 mb-1">Tahun Ajaran Baru *</label>
+                            <input type="text" id="taInputTahunBaru" placeholder="Contoh: 2026/2027"
+                                class="w-full min-w-0 border border-gray-200 rounded-xl px-3 py-1.5 text-xs bg-white focus:ring-2 focus:ring-indigo-500 outline-none font-bold text-gray-800">
+                        </div>
+                        <div class="md:col-span-8 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:pt-4">
+                            <label class="inline-flex items-start gap-2 text-[11px] text-slate-800 font-bold cursor-pointer select-none">
+                                <input type="checkbox" id="taCbResetGuru" checked class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500">
+                                <span>Kosongkan Guru Binaan lama <span class="text-indigo-700">(Untuk disusun ulang otomatis via Kelompok Capaian)</span></span>
+                            </label>
+                            <label class="inline-flex items-start gap-2 text-[11px] text-slate-700 font-semibold cursor-pointer select-none">
+                                <input type="checkbox" id="taCbBackupSync" checked class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500">
+                                <span>Backup Otomatis</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Pilih Metode Input Excel -->
+                    <div class="flex border-b border-gray-200 gap-1">
+                        <button type="button" id="tabBtnTaSyncFile" onclick="switchTaSyncInputMethod('file')"
+                            class="px-3.5 py-2 font-bold text-xs border-b-2 border-indigo-600 text-indigo-700 transition inline-flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-file-excel"></i> Unggah File Excel (.xlsx)
+                        </button>
+                        <button type="button" id="tabBtnTaSyncPaste" onclick="switchTaSyncInputMethod('paste')"
+                            class="px-3.5 py-2 font-semibold text-xs border-b-2 border-transparent text-gray-500 hover:text-gray-700 transition inline-flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-paste"></i> Salin &amp; Tempel Tabel
+                        </button>
+                    </div>
+
+                    <!-- Metode 1: Upload Excel -->
+                    <div id="paneTaSyncFile">
+                        <div class="border-2 border-dashed border-gray-300 hover:border-indigo-400 rounded-2xl p-5 text-center transition cursor-pointer bg-slate-50/70"
+                            onclick="document.getElementById('inputTaSyncExcelFile').click()">
+                            <input type="file" id="inputTaSyncExcelFile" accept=".xlsx, .xls, .csv" class="hidden"
+                                onchange="handleTaSyncExcelUpload(this)">
+                            <i class="fa-solid fa-cloud-arrow-up text-2xl text-indigo-600 mb-1.5"></i>
+                            <p class="text-xs font-bold text-gray-800">Klik untuk memilih file Excel daftar kelas baru (<code>.xlsx</code>)</p>
+                            <p class="text-[10.5px] text-gray-500 mt-0.5">Mendukung hasil edit file <strong>Unduh Excel Siswa Aktif</strong> maupun daftar pembagian kelas baru dari TU/Dapodik (tambahkan siswa kelas 1 baru di baris bawah).</p>
+                            <span id="labelTaSyncFileName" class="inline-block mt-2 text-[11px] font-bold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full hidden"></span>
+                        </div>
+                    </div>
+
+                    <!-- Metode 2: Copy-Paste -->
+                    <div id="paneTaSyncPaste" class="space-y-2 hidden">
+                        <textarea id="textareaTaSyncPaste" rows="4"
+                            placeholder="Tempelkan tabel dari Excel di sini (minimal kolom Nama Siswa &amp; Kelas Baru, atau lengkap ID_Siswa / NIS / NISN)..."
+                            class="w-full min-w-0 border border-gray-200 rounded-xl p-3 text-xs font-mono bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                        <div class="flex justify-end">
+                            <button type="button" onclick="parseTaSyncPastedText()"
+                                class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-xl transition active:scale-95 inline-flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-arrows-rotate"></i>
+                                <span>Analisis Data Tempelan</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Hasil Pratinjau Smart Sync -->
+                    <div id="sectionTaSyncPreview" class="space-y-2.5 hidden">
+                        <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                            <button type="button" onclick="renderTaSyncPreviewTable('all')" id="btnFilterTaAll"
+                                class="px-2.5 py-1 rounded-full font-bold bg-slate-800 text-white cursor-pointer whitespace-nowrap">Semua (<span id="countTaAll">0</span>)</button>
+                            <button type="button" onclick="renderTaSyncPreviewTable('update')" id="btnFilterTaUpdate"
+                                class="px-2.5 py-1 rounded-full font-bold bg-indigo-100 text-indigo-800 cursor-pointer whitespace-nowrap">Naik/Pindah Kelas (<span id="countTaUpdate">0</span>)</button>
+                            <button type="button" onclick="renderTaSyncPreviewTable('insert')" id="btnFilterTaInsert"
+                                class="px-2.5 py-1 rounded-full font-bold bg-emerald-100 text-emerald-800 cursor-pointer whitespace-nowrap">Siswa Baru (<span id="countTaInsert">0</span>)</button>
+                            <button type="button" onclick="renderTaSyncPreviewTable('unmatched')" id="btnFilterTaUnmatched"
+                                class="px-2.5 py-1 rounded-full font-bold bg-amber-100 text-amber-800 cursor-pointer whitespace-nowrap">Tidak Ada di Excel (<span id="countTaUnmatched">0</span>)</button>
+                        </div>
+
+                        <div class="border border-gray-200 rounded-2xl overflow-x-auto max-h-60 overflow-y-auto bg-white shadow-2xs">
+                            <table class="w-full text-left text-xs border-collapse">
+                                <thead class="bg-gray-50 border-b text-gray-600 uppercase text-[10px] font-bold sticky top-0 z-10">
+                                    <tr>
+                                        <th class="p-2.5 text-center w-10">No</th>
+                                        <th class="p-2.5">Nama Siswa &amp; NIS/NISN</th>
+                                        <th class="p-2.5 text-center w-28">Kelas Lama</th>
+                                        <th class="p-2.5 text-center w-28">Kelas Baru</th>
+                                        <th class="p-2.5 text-center w-36">Status &amp; Tindak Lanjut</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyTaSyncPreview" class="divide-y divide-gray-100 text-gray-700 text-[11px]"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="p-4 bg-gray-50 border-t border-gray-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <span class="text-[11px] text-gray-500 font-medium">Data siswa lama yang cocok akan mempertahankan <strong>ID_Siswa</strong> aslinya.</span>
+                <div class="flex items-center gap-2 ml-auto">
+                    <button type="button" onclick="closeModalTahunAjaranBaru()"
+                        class="px-4 py-2 rounded-xl text-gray-600 hover:bg-gray-200 text-xs font-bold transition cursor-pointer">Tutup</button>
+                    <button type="button" id="btnExecuteTaSync" onclick="executeTaSyncSubmit()" disabled
+                        class="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-extrabold px-5 py-2 rounded-xl shadow-xs transition active:scale-95 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                        <i class="fa-solid fa-check-double"></i>
+                        <span>Terapkan Kenaikan Kelas &amp; Siswa Baru</span>
                     </button>
                 </div>
             </div>

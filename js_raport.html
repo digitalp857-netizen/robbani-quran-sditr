@@ -1188,16 +1188,16 @@
             var qHtml = '<div>' +
                 '<label class="block text-[9.5px] font-bold text-blue-900 text-center mb-0.5">Harian</label>' +
                 '<input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" id="quickRaportTahfidzHarian" ' +
-                    'value="' + escapeHtmlRaportOpt(prevQHar) + '" placeholder="Kosong = tetap" ' +
-                    'class="w-full border border-blue-200 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-black text-center text-blue-900 tabular-nums min-h-[42px] md:min-h-[38px] lg:min-h-0">' +
+                'value="' + escapeHtmlRaportOpt(prevQHar) + '" placeholder="Kosong = tetap" ' +
+                'class="w-full border border-blue-200 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-black text-center text-blue-900 tabular-nums min-h-[42px] md:min-h-[38px] lg:min-h-0">' +
                 '</div>';
             bagList.forEach(function (bText, bIdx) {
                 var cleanPart = bText || ('Ulangan ' + (bIdx + 1));
                 qHtml += '<div>' +
                     '<label class="block text-[9.5px] font-bold text-gray-600 text-center mb-0.5 truncate" title="' + escapeHtmlRaportOpt(cleanPart) + '">' + escapeHtmlRaportOpt(cleanPart) + '</label>' +
                     '<input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" data-part-idx="' + bIdx + '" ' +
-                        'value="' + escapeHtmlRaportOpt(prevQParts[bIdx] || '') + '" placeholder="Kosong = tetap" ' +
-                        'class="in-qf-tahfidz-part w-full border border-gray-200 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-bold text-center tabular-nums min-h-[42px] md:min-h-[38px] lg:min-h-0">' +
+                    'value="' + escapeHtmlRaportOpt(prevQParts[bIdx] || '') + '" placeholder="Kosong = tetap" ' +
+                    'class="in-qf-tahfidz-part w-full border border-gray-200 rounded-lg p-1.5 text-base md:text-sm lg:text-xs bg-white font-bold text-center tabular-nums min-h-[42px] md:min-h-[38px] lg:min-h-0">' +
                     '</div>';
             });
             qGrid.innerHTML = qHtml;
@@ -2355,9 +2355,9 @@
         var html = '<div>' +
             '<span class="block text-[10px] lg:text-[9.5px] text-gray-500 font-semibold mb-0.5 text-center">Harian</span>' +
             '<input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" id="perSiswaTahfidzHarian" ' +
-                'value="' + escapeHtmlRaportOpt((st && st.tahfidzHarian) || '') + '" oninput="recalcPerSiswaLive()" placeholder="87" ' +
-                'class="w-full border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-white font-black text-center text-blue-800 tabular-nums outline-none focus:ring-2 focus:ring-robbaniBlue min-h-[44px] md:min-h-[40px] lg:min-h-0">' +
-        '</div>';
+            'value="' + escapeHtmlRaportOpt((st && st.tahfidzHarian) || '') + '" oninput="recalcPerSiswaLive()" placeholder="87" ' +
+            'class="w-full border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-white font-black text-center text-blue-800 tabular-nums outline-none focus:ring-2 focus:ring-robbaniBlue min-h-[44px] md:min-h-[40px] lg:min-h-0">' +
+            '</div>';
 
         bagList.forEach(function (bagLabel, idx) {
             var idAttr = (idx === 0) ? 'id="perSiswaTahfidzUlangan1"' : (idx === 1 ? 'id="perSiswaTahfidzUlangan2"' : 'id="perSiswaTahfidzUlangan' + (idx + 1) + '"');
@@ -2365,9 +2365,9 @@
             html += '<div>' +
                 '<span class="block text-[10px] lg:text-[9.5px] text-gray-500 font-semibold mb-0.5 text-center truncate" title="' + escapeHtmlRaportOpt(cleanLabel) + '">' + escapeHtmlRaportOpt(cleanLabel) + '</span>' +
                 '<input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="100" ' + idAttr + ' data-part-idx="' + idx + '" ' +
-                    'value="' + escapeHtmlRaportOpt(uList[idx] || '') + '" oninput="recalcPerSiswaLive()" placeholder="85" ' +
-                    'class="input-persiswa-tahfidz-ulangan w-full border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-white font-bold text-center tabular-nums outline-none focus:ring-2 focus:ring-robbaniBlue min-h-[44px] md:min-h-[40px] lg:min-h-0">' +
-            '</div>';
+                'value="' + escapeHtmlRaportOpt(uList[idx] || '') + '" oninput="recalcPerSiswaLive()" placeholder="85" ' +
+                'class="input-persiswa-tahfidz-ulangan w-full border border-gray-200 rounded-xl p-2 text-base md:text-sm lg:text-xs bg-white font-bold text-center tabular-nums outline-none focus:ring-2 focus:ring-robbaniBlue min-h-[44px] md:min-h-[40px] lg:min-h-0">' +
+                '</div>';
         });
 
         grid.innerHTML = html;
@@ -4901,13 +4901,40 @@
                 ? formatWafaRaportCapaianClient(st.wafaJilid, st.wafaHalaman)
                 : (st.wafaHalaman || '44');
         }
+        var activeDescRules = s.deskripsiPredikatRules
+            || (typeof currentRaportSettings !== 'undefined' && currentRaportSettings ? currentRaportSettings.deskripsiPredikatRules : null)
+            || (typeof initialData !== 'undefined' && initialData.raportSettings ? initialData.raportSettings.deskripsiPredikatRules : null);
+        var resolveDescFrasaClient = function (nilaiVal) {
+            var rules = (typeof sanitizeRaportDeskripsiRulesClient === 'function')
+                ? sanitizeRaportDeskripsiRulesClient(activeDescRules)
+                : [
+                    { key: 'cukup', min: 1, max: 79, frasa: 'yang cukup baik' },
+                    { key: 'baik', min: 80, max: 89, frasa: 'yang baik' },
+                    { key: 'sangat_baik', min: 90, max: 100, frasa: 'yang sangat baik' }
+                ];
+            var num = parseFloat(String(nilaiVal === undefined || nilaiVal === null ? '' : nilaiVal).replace(',', '.'));
+            if (isNaN(num) || num <= 0) {
+                return (rules[1] && rules[1].frasa) ? rules[1].frasa : 'yang baik';
+            }
+            var rounded = Math.round(num);
+            for (var rIdx = 0; rIdx < rules.length; rIdx++) {
+                if (rounded >= rules[rIdx].min && rounded <= rules[rIdx].max) {
+                    return rules[rIdx].frasa;
+                }
+            }
+            if (rounded >= rules[2].min) return rules[2].frasa;
+            if (rounded >= rules[1].min) return rules[1].frasa;
+            return rules[0].frasa;
+        };
+
         if (elWNilai) elWNilai.innerText = nWafa;
         var rawWBaik = String(st.wafaDeskripsiBaik || '').trim();
         var rawWBimb = String(st.wafaDeskripsiBimbingan || '').trim();
+        var frasaWafaDesc = resolveDescFrasaClient(nWafa);
         if (elWBaik) {
             elWBaik.innerText = st.wafaBaikCustom
                 ? rawWBaik
-                : ('Ananda menunjukkan penguasaan yang baik dalam ' + (rawWBaik || 'Fashahah'));
+                : ('Ananda menunjukkan penguasaan ' + frasaWafaDesc + ' dalam ' + (rawWBaik || 'Fashahah'));
         }
         if (elWBimbingan) {
             elWBimbingan.innerText = st.wafaBimbinganCustom
@@ -4929,10 +4956,11 @@
         if (elTNilai) elTNilai.innerText = nTahfidz;
         var rawTBaik = String(st.tahfidzDeskripsiBaik || '').trim();
         var rawTBimb = String(st.tahfidzDeskripsiBimbingan || '').trim();
+        var frasaTahfidzDesc = resolveDescFrasaClient(nTahfidz);
         if (elTBaik) {
             elTBaik.innerText = st.tahfidzBaikCustom
                 ? rawTBaik
-                : ('Ananda menunjukkan penguasaan yang baik dalam hafalan ' + (rawTBaik || 'Q.S. Al-Infithar s.d. Q.S. At-Takwir'));
+                : ('Ananda menunjukkan penguasaan ' + frasaTahfidzDesc + ' dalam hafalan ' + (rawTBaik || 'Q.S. Al-Infithar s.d. Q.S. At-Takwir'));
         }
         if (elTBimbingan) {
             elTBimbingan.innerText = st.tahfidzBimbinganCustom

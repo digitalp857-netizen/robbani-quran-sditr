@@ -1,3 +1,24 @@
+# DOKUMEN REVISI SISTEM TAHAP 50 (revisi.md)
+================================================================================
+STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
+Tanggal Penyelesaian: 2026-12-05
+Rilis GAS Web App: Versi `@30`
+Modul: Pengaturan Ukuran Nilai Deskripsi Rapor 3 Tingkat & Pengelolaan Tahun Ajaran Baru / Pindah Kelas Massal Master Data Siswa ([raport.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/raport.gs), [Kode.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/Kode.gs), [view_pengaturan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_pengaturan.html), [js_admin.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_admin.html), [js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html), [tw_compiled.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/tw_compiled.html), [.gitignore](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/.gitignore))
+================================================================================
+
+### 1. Kebutuhan & Hasil Implementasi Tahap 50:
+1. **Pengaturan Ukuran Nilai Deskripsi Rapor (3 Tingkat Dinamis) ([raport.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/raport.gs), [view_pengaturan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_pengaturan.html), [js_admin.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_admin.html), [js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html)):**
+   - Menambahkan seksi **2D. Pengaturan Ukuran Nilai Deskripsi Rapor (3 Tingkat)** di **Pengaturan Rapor F4** lengkap dengan rentang Min–Max, frasa deskripsi yang dapat diedit, tombol `Reset Default`, dan kotak pratinjau contoh kalimat langsung (`1–79`: `"yang cukup baik"`, `80–89`: `"yang baik"`, `90–100`: `"yang sangat baik"`).
+   - Memperbarui `getRaportSettings()` / `saveRaportSettings()` (`ROBBANI_RAPORT_SETTINGS`), menambahkan `resolveRaportDeskripsiFrasaServer()`, serta memindahkan perhitungan `nWafa` & `nTahfidz` sebelum `generateDeskripsiWafa()` / `generateDeskripsiTahfidz()` di `buildSingleRaportPageHtml()` dan `populateRaportPreviewToRoot()` sehingga Pratinjau, Cetak Browser, dan PDF F4 satuan/massal otomatis mengikuti nilai masing-masing program (tetap menghormati opsi *Tulis Sendiri*).
+2. **Pengelolaan Tahun Ajaran Baru (Wizard 2 Langkah + Pindah Kelas Massal Checkbox) ([Kode.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/Kode.gs), [view_pengaturan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_pengaturan.html), [js_admin.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_admin.html)):**
+   - Menambahkan modal **Kelola Pergantian Tahun Ajaran Baru** (`#modalTahunAjaranBaru`) di **Master Data Siswa** dengan 2 langkah terpadu:
+     - **Langkah 1 (`graduateAdminKelas6`):** Memindahkan siswa aktif Kelas 6 ke sheet arsip `Data_Alumni` (`Status: Lulus`) disertai peringatan cetak rapor dulu dan opsi backup otomatis (`Backup_Siswa_*`).
+     - **Langkah 2 (`executeNewAcademicYearSync`):** Menyediakan ekspor `.xlsx` siswa aktif siap isi kolom `Kelas Baru` (kolom `NIS`/`NISN` dikunci bertipe teks `'@'`), unggah Excel / salin-tempel dengan pratinjau 4 kategori (`Naik/Pindah Kelas` mempertahankan **`ID_Siswa` lama secara utuh**, `Siswa Baru`, dan `Tidak Ada di Excel`), serta opsi `Kosongkan Guru Binaan lama` aktif default untuk disusun ulang otomatis lewat menu **Kelompok Belajar** berdasarkan capaian terakhir kelas 2–6.
+   - Menambahkan **kolom checkbox & bilah aksi massal** (`#barBulkActionSiswa` + `bulkMoveOrArchiveAdminSiswa`) langsung di tabel **Master Data Siswa** untuk pindah rombel atau arsip mutasi/lulus secara cepat tanpa Excel.
+   - Seluruh operasi baca/tulis `Data_Siswa` membaca struktur header kolom secara dinamis (`resolveDataSiswaHeaderColsBackend_`), menjaga kolom ekstra tetap utuh, mengunci kolom `NIS`/`NISN` berformat teks `'@'`, memakai `LockService.getScriptLock()`, validasi RBAC `['admin']`, `escapeHtmlAdmin` anti-XSS, serta memperbarui [.gitignore](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/.gitignore) (`.env`, `.env.*`, `.clasprc.json`).
+
+---
+
 # DOKUMEN REVISI SISTEM TAHAP 49 (revisi.md)
 ================================================================================
 STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)

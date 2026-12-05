@@ -197,22 +197,92 @@ function isPresetWafaAspectBackend(val) {
   return presets.indexOf(s) !== -1;
 }
 
-function generateDeskripsiWafa(materiBaik, materiBimbingan, isBaikCustom, isBimbCustom) {
+function getDefaultRaportDeskripsiRulesServer() {
+  return [
+    { key: 'cukup', label: 'Cukup Baik', min: 1, max: 79, frasa: 'yang cukup baik' },
+    { key: 'baik', label: 'Baik', min: 80, max: 89, frasa: 'yang baik' },
+    { key: 'sangat_baik', label: 'Sangat Baik', min: 90, max: 100, frasa: 'yang sangat baik' }
+  ];
+}
+
+function sanitizeRaportDeskripsiRulesServer(rawRules) {
+  var defaults = getDefaultRaportDeskripsiRulesServer();
+  var src = Array.isArray(rawRules) ? rawRules : [];
+  var byKey = {};
+  for (var i = 0; i < src.length; i++) {
+    var it = src[i];
+    if (it && typeof it === 'object' && it.key) {
+      byKey[String(it.key)] = it;
+    }
+  }
+  var clean = [];
+  for (var d = 0; d < defaults.length; d++) {
+    var def = defaults[d];
+    var item = byKey[def.key] || (src[d] && typeof src[d] === 'object' ? src[d] : null);
+    var minVal = def.min;
+    var maxVal = def.max;
+    var frasaVal = def.frasa;
+    if (item) {
+      var parsedMin = parseInt(item.min, 10);
+      var parsedMax = parseInt(item.max, 10);
+      if (!isNaN(parsedMin)) minVal = Math.max(0, Math.min(100, parsedMin));
+      if (!isNaN(parsedMax)) maxVal = Math.max(0, Math.min(100, parsedMax));
+      if (minVal > maxVal) {
+        var tmp = minVal;
+        minVal = maxVal;
+        maxVal = tmp;
+      }
+      var rawFrasa = String(item.frasa !== undefined ? item.frasa : (item.phrase !== undefined ? item.phrase : '')).trim();
+      if (rawFrasa) {
+        frasaVal = rawFrasa.slice(0, 80);
+      }
+    }
+    clean.push({
+      key: def.key,
+      label: def.label,
+      min: minVal,
+      max: maxVal,
+      frasa: frasaVal
+    });
+  }
+  return clean;
+}
+
+function resolveRaportDeskripsiFrasaServer(nilai, rawRules) {
+  var rules = sanitizeRaportDeskripsiRulesServer(rawRules);
+  var num = parseFloat(String(nilai === undefined || nilai === null ? '' : nilai).replace(',', '.'));
+  if (isNaN(num) || num <= 0) {
+    return (rules[1] && rules[1].frasa) ? rules[1].frasa : 'yang baik';
+  }
+  var rounded = Math.round(num);
+  for (var i = 0; i < rules.length; i++) {
+    if (rounded >= rules[i].min && rounded <= rules[i].max) {
+      return rules[i].frasa;
+    }
+  }
+  if (rounded >= rules[2].min) return rules[2].frasa;
+  if (rounded >= rules[1].min) return rules[1].frasa;
+  return rules[0].frasa;
+}
+
+function generateDeskripsiWafa(materiBaik, materiBimbingan, isBaikCustom, isBimbCustom, nilaiWafa, deskripsiRules) {
   var baik = String(materiBaik || '').trim();
   var bimb = String(materiBimbingan || '').trim();
+  var frasa = resolveRaportDeskripsiFrasaServer(nilaiWafa, deskripsiRules);
 
   return {
-    deskripsiBaik: !baik ? '' : (isBaikCustom ? baik : ('Ananda menunjukkan penguasaan yang baik dalam ' + baik)),
+    deskripsiBaik: !baik ? '' : (isBaikCustom ? baik : ('Ananda menunjukkan penguasaan ' + frasa + ' dalam ' + baik)),
     deskripsiBimbingan: !bimb ? '' : (isBimbCustom ? bimb : ('Ananda perlu bimbingan dalam ' + bimb))
   };
 }
 
-function generateDeskripsiTahfidz(surahBaik, surahBimbingan, isBaikCustom, isBimbCustom) {
+function generateDeskripsiTahfidz(surahBaik, surahBimbingan, isBaikCustom, isBimbCustom, nilaiTahfidz, deskripsiRules) {
   var baik = String(surahBaik || '').trim();
   var bimb = String(surahBimbingan || '').trim();
+  var frasa = resolveRaportDeskripsiFrasaServer(nilaiTahfidz, deskripsiRules);
 
   return {
-    deskripsiBaik: !baik ? '' : (isBaikCustom ? baik : ('Ananda menunjukkan penguasaan yang baik dalam hafalan ' + baik)),
+    deskripsiBaik: !baik ? '' : (isBaikCustom ? baik : ('Ananda menunjukkan penguasaan ' + frasa + ' dalam hafalan ' + baik)),
     deskripsiBimbingan: !bimb ? '' : (isBimbCustom ? bimb : ('Ananda perlu bimbingan dalam hafalan ' + bimb))
   };
 }
@@ -468,6 +538,7 @@ function getRaportSettings() {
     logoWafaHeight: defaultLayout.logoWafa.heightPx,
     raportLayout: defaultLayout,
     noteTemplates: defaultTemplates,
+    deskripsiPredikatRules: getDefaultRaportDeskripsiRulesServer(),
     hasGeminiApiKey: false
   };
 
@@ -498,6 +569,7 @@ function getRaportSettings() {
         : defaults.logoWafaHeight;
       var cleanLayout = sanitizeRaportLayoutServer(parsed.raportLayout, logoSekolahH, logoWafaH);
       var cleanTemplates = sanitizeRaportNoteTemplatesServer(parsedTplProp !== null ? parsedTplProp : parsed.noteTemplates);
+      var cleanDescRules = sanitizeRaportDeskripsiRulesServer(parsed.deskripsiPredikatRules);
       return {
         namaSekolah: String(parsed.namaSekolah || defaults.namaSekolah).trim(),
         tempatTitimangsa: parsed.tempatTitimangsa || defaults.tempatTitimangsa,
@@ -515,6 +587,7 @@ function getRaportSettings() {
         logoWafaHeight: cleanLayout.logoWafa.heightPx,
         raportLayout: cleanLayout,
         noteTemplates: cleanTemplates,
+        deskripsiPredikatRules: cleanDescRules,
         hasGeminiApiKey: hasKey
       };
     }
@@ -611,6 +684,9 @@ function saveRaportSettings(payload, authToken) {
     var nextTemplates = sanitizeRaportNoteTemplatesServer(
       payload.noteTemplates !== undefined ? payload.noteTemplates : (existingParsed.noteTemplates || getRaportSettings().noteTemplates)
     );
+    var nextDescRules = sanitizeRaportDeskripsiRulesServer(
+      payload.deskripsiPredikatRules !== undefined ? payload.deskripsiPredikatRules : existingParsed.deskripsiPredikatRules
+    );
 
     // Simpan pengaturan publik rapor (pejabat mengikuti menu Pejabat Penandatangan terpusat)
     var cleanSettings = {
@@ -624,7 +700,8 @@ function saveRaportSettings(payload, authToken) {
       watermarkImageUrl: normWmSave || '',
       logoSekolahHeight: nextLayout.logoSekolah.heightPx,
       logoWafaHeight: nextLayout.logoWafa.heightPx,
-      raportLayout: nextLayout
+      raportLayout: nextLayout,
+      deskripsiPredikatRules: nextDescRules
     };
     props.setProperty('ROBBANI_RAPORT_SETTINGS', JSON.stringify(cleanSettings));
     props.setProperty('ROBBANI_RAPORT_NOTE_TEMPLATES', JSON.stringify(nextTemplates));
@@ -1502,24 +1579,28 @@ function buildSingleRaportPageHtml(studentData, set, logoRobbaniSrc, logoWafaSrc
   var alamatSekolah = set.alamatSekolah || 'Jl. Bumi Berkat 5, RT. 10 Sungai Ulin';
   var catatanGuruFinal = String(studentData.catatanGuru || '').trim() || buildDefaultRaportNoteServer(studentData.namaSiswa);
 
-  var wafaKompetensi = generateDeskripsiWafa(
-    studentData.wafaDeskripsiBaik,
-    studentData.wafaDeskripsiBimbingan,
-    Boolean(studentData.wafaBaikCustom),
-    Boolean(studentData.wafaBimbinganCustom)
-  );
-  var tahfidzKompetensi = generateDeskripsiTahfidz(
-    studentData.tahfidzDeskripsiBaik,
-    studentData.tahfidzDeskripsiBimbingan,
-    Boolean(studentData.tahfidzBaikCustom),
-    Boolean(studentData.tahfidzBimbinganCustom)
-  );
-
   var nWafa = studentData.nilaiRaporWafa || hitungNilaiRaporWafa(studentData.wafaHarian, studentData.wafaFashahah, studentData.wafaTajwid, studentData.wafaKelancaran, studentData.wafaIrama, studentData.wafaTeoriTajwid, studentData.wafaTeoriGharib);
   var tUlanganInput = (Array.isArray(studentData.tahfidzUlanganList) && studentData.tahfidzUlanganList.length > 0)
     ? studentData.tahfidzUlanganList
     : [studentData.tahfidzUlangan1, studentData.tahfidzUlangan2];
   var nTahfidz = studentData.nilaiRaporTahfidz || hitungNilaiRaporTahfidz(studentData.tahfidzHarian, tUlanganInput);
+
+  var wafaKompetensi = generateDeskripsiWafa(
+    studentData.wafaDeskripsiBaik,
+    studentData.wafaDeskripsiBimbingan,
+    Boolean(studentData.wafaBaikCustom),
+    Boolean(studentData.wafaBimbinganCustom),
+    nWafa,
+    set.deskripsiPredikatRules
+  );
+  var tahfidzKompetensi = generateDeskripsiTahfidz(
+    studentData.tahfidzDeskripsiBaik,
+    studentData.tahfidzDeskripsiBimbingan,
+    Boolean(studentData.tahfidzBaikCustom),
+    Boolean(studentData.tahfidzBimbinganCustom),
+    nTahfidz,
+    set.deskripsiPredikatRules
+  );
 
   var layout = sanitizeRaportLayoutServer(set.raportLayout, set.logoSekolahHeight, set.logoWafaHeight);
   var wmLeftMm = Math.round((((layout.watermark.leftPct / 100) * 215) - 14) * 10) / 10;
