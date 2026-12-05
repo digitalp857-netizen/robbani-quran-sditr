@@ -1483,6 +1483,9 @@ function generateStudentRecapPDFServer(bulan, guru, kelas, settings, semester, a
       ? urlLogoWafa
       : ((typeof getLogoDataUriCached === 'function') ? getLogoDataUriCached(urlLogoWafa, makeLogoCacheKey('LOGO_WAFA_PDF', urlLogoWafa)) : urlLogoWafa);
 
+    var escPdfBulanan = function(v) {
+      return (typeof escapeHtmlPdfBackend_ === 'function') ? escapeHtmlPdfBackend_(v) : String(v === undefined || v === null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    };
     var tableRows = '';
     if (students.length === 0) {
       tableRows = '<tr><td colspan="9" style="text-align:center; padding:18px; color:#555;">Belum ada data capaian monitoring untuk bulan ini.</td></tr>';
@@ -1492,13 +1495,13 @@ function generateStudentRecapPDFServer(bulan, guru, kelas, settings, semester, a
         var tBadge = isTargetReachedFast(s.tahfidzStatus) ? 'Mencapai' : 'Belum';
         tableRows += '<tr>' +
           '<td style="text-align:center; width:22px;">' + (idx + 1) + '</td>' +
-          '<td style="font-weight:bold;">' + s.namaSiswa + '</td>' +
-          '<td style="text-align:center; width:50px;">' + s.namaKelas + '</td>' +
-          '<td>' + s.namaGuru + '</td>' +
-          '<td style="text-align:center; width:60px;">' + s.bulan + '</td>' +
-          '<td>' + s.wafaCapaian + '</td>' +
+          '<td style="font-weight:bold;">' + escPdfBulanan(s.namaSiswa) + '</td>' +
+          '<td style="text-align:center; width:50px;">' + escPdfBulanan(s.namaKelas) + '</td>' +
+          '<td>' + escPdfBulanan(s.namaGuru) + '</td>' +
+          '<td style="text-align:center; width:60px;">' + escPdfBulanan(s.bulan) + '</td>' +
+          '<td>' + escPdfBulanan(s.wafaCapaian) + '</td>' +
           '<td style="text-align:center; width:60px;">' + wBadge + '</td>' +
-          '<td>' + s.tahfidzCapaian + '</td>' +
+          '<td>' + escPdfBulanan(s.tahfidzCapaian) + '</td>' +
           '<td style="text-align:center; width:60px;">' + tBadge + '</td>' +
         '</tr>';
       });
@@ -1534,7 +1537,7 @@ function generateStudentRecapPDFServer(bulan, guru, kelas, settings, semester, a
           '<td class="kop-center">' +
             '<h2>' + safeNamaSekolah + '</h2>' +
             '<h3>REKAPITULASI CAPAIAN BULANAN SISWA</h3>' +
-            '<p>Periode Bulan: ' + bulan + ' &bull; TP 2026/2027</p>' +
+            '<p>Periode Bulan: ' + escPdfBulanan(bulan) + ' &bull; TP 2026/2027</p>' +
           '</td>' +
           '<td style="width: 75px; text-align: right; vertical-align: middle;">' +
             '<img src="' + logoWafaSrc + '" style="height: 50px; max-width: 75px; object-fit: contain;" alt="Wafa">' +
@@ -1545,12 +1548,12 @@ function generateStudentRecapPDFServer(bulan, guru, kelas, settings, semester, a
         '<tr>' +
           '<td class="meta-label">PENGAJAR</td>' +
           '<td class="meta-colon">:</td>' +
-          '<td class="meta-val">' + displayTeacher + '</td>' +
+          '<td class="meta-val">' + escPdfBulanan(displayTeacher) + '</td>' +
         '</tr>' +
         '<tr>' +
           '<td class="meta-label">KELAS</td>' +
           '<td class="meta-colon">:</td>' +
-          '<td class="meta-val">' + displayClass + '</td>' +
+          '<td class="meta-val">' + escPdfBulanan(displayClass) + '</td>' +
         '</tr>' +
       '</table>' +
       '<table class="data-table">' +
@@ -1614,6 +1617,9 @@ function generateJenjangKelompokRecapPDFServer(bulan, guru, jenjangFilter, progr
       logoWafaSrc = assets.logoWafa || '';
     }
 
+    var escPdfJk = function(v) {
+      return (typeof escapeHtmlPdfBackend_ === 'function') ? escapeHtmlPdfBackend_(v) : String(v === undefined || v === null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    };
     var renderProgramTableHtml = function (title, progObj, isTahfidz) {
       var list = (progObj && progObj.jenjangList) ? progObj.jenjangList : [];
       var gt = (progObj && progObj.grandTotal) ? progObj.grandTotal : { jumlahSiswa: 0, jumlahMencapai: 0, persentase: '0%' };
@@ -1627,20 +1633,20 @@ function generateJenjangKelompokRecapPDFServer(bulan, guru, jenjangFilter, progr
       } else {
         list.forEach(function (jItem) {
           rowsHtml += '<tr style="background-color:' + subBg + ';">' +
-            '<td colspan="4" style="font-weight:bold; color:#0f172a; padding:6px 8px; border:0.6pt solid #334155;">Target Bulanan Kelas ' + jItem.roman + ' : ' + (jItem.targetBulanan || '-') + '</td>' +
+            '<td colspan="4" style="font-weight:bold; color:#0f172a; padding:6px 8px; border:0.6pt solid #334155;">Target Bulanan Kelas ' + escPdfJk(jItem.roman) + ' : ' + escPdfJk(jItem.targetBulanan || '-') + '</td>' +
           '</tr>';
           rowsHtml += '<tr style="background-color:' + sumBg + '; font-weight:bold;">' +
-            '<td style="padding:6px 8px; border:0.6pt solid #334155;">' + jItem.ringkasanLabel + '</td>' +
-            '<td style="padding:6px 8px; text-align:center; border:0.6pt solid #334155;">' + (jItem.rentangKelompokText || '-') + '</td>' +
+            '<td style="padding:6px 8px; border:0.6pt solid #334155;">' + escPdfJk(jItem.ringkasanLabel) + '</td>' +
+            '<td style="padding:6px 8px; text-align:center; border:0.6pt solid #334155;">' + escPdfJk(jItem.rentangKelompokText || '-') + '</td>' +
             '<td style="padding:6px 8px; text-align:center; border:0.6pt solid #334155;">' + (jItem.jumlahMencapai || 0) + '</td>' +
-            '<td style="padding:6px 8px; text-align:center; border:0.6pt solid #334155;">' + (jItem.persentase || '0%') + '</td>' +
+            '<td style="padding:6px 8px; text-align:center; border:0.6pt solid #334155;">' + escPdfJk(jItem.persentase || '0%') + '</td>' +
           '</tr>';
           (jItem.groups || []).forEach(function (g) {
             rowsHtml += '<tr>' +
-              '<td style="padding:5px 8px 5px 14px; border:0.6pt solid #334155;">' + g.label + '</td>' +
+              '<td style="padding:5px 8px 5px 14px; border:0.6pt solid #334155;">' + escPdfJk(g.label) + '</td>' +
               '<td style="padding:5px 8px; text-align:center; border:0.6pt solid #334155;">' + (g.jumlahSiswa || 0) + '</td>' +
               '<td style="padding:5px 8px; text-align:center; border:0.6pt solid #334155;">' + (g.jumlahMencapai || 0) + '</td>' +
-              '<td style="padding:5px 8px; text-align:center; font-weight:bold; border:0.6pt solid #334155;">' + (g.persentase || '0%') + '</td>' +
+              '<td style="padding:5px 8px; text-align:center; font-weight:bold; border:0.6pt solid #334155;">' + escPdfJk(g.persentase || '0%') + '</td>' +
             '</tr>';
           });
         });
@@ -1648,12 +1654,12 @@ function generateJenjangKelompokRecapPDFServer(bulan, guru, jenjangFilter, progr
           '<td style="padding:6px 8px; border:0.6pt solid #334155;">Total Keseluruhan</td>' +
           '<td style="padding:6px 8px; text-align:center; border:0.6pt solid #334155;">' + (gt.jumlahSiswa || 0) + ' Siswa</td>' +
           '<td style="padding:6px 8px; text-align:center; border:0.6pt solid #334155;">' + (gt.jumlahMencapai || 0) + '</td>' +
-          '<td style="padding:6px 8px; text-align:center; border:0.6pt solid #334155;">' + (gt.persentase || '0%') + '</td>' +
+          '<td style="padding:6px 8px; text-align:center; border:0.6pt solid #334155;">' + escPdfJk(gt.persentase || '0%') + '</td>' +
         '</tr>';
       }
 
       return '<div style="margin-bottom: 16px;">' +
-        '<div style="font-weight:bold; font-size:9.5pt; margin-bottom:6px; color:#0f172a;">' + title + '</div>' +
+        '<div style="font-weight:bold; font-size:9.5pt; margin-bottom:6px; color:#0f172a;">' + escPdfJk(title) + '</div>' +
         '<table style="width:100%; border-collapse:collapse; font-size:8.5pt;">' +
           '<thead>' +
             '<tr style="background-color:' + headBg + '; color:#ffffff;">' +
@@ -1680,7 +1686,7 @@ function generateJenjangKelompokRecapPDFServer(bulan, guru, jenjangFilter, progr
     var nowDt = new Date();
     var dNowStr = nowDt.getDate() + ' ' + monthsIndo[nowDt.getMonth()] + ' ' + nowDt.getFullYear();
     var signBlockHtml = (typeof buildPdfSignatureBlockHtmlBackend === 'function')
-      ? buildPdfSignatureBlockHtmlBackend('', appSettings, 'Kepala ' + namaSekolah, 'Banjarbaru, ' + dNowStr)
+      ? buildPdfSignatureBlockHtmlBackend('', appSettings, 'Kepala ' + escPdfJk(namaSekolah), 'Banjarbaru, ' + dNowStr)
       : '';
 
     var htmlDoc = '<!DOCTYPE html><html><head><meta charset="UTF-8">' +
@@ -1690,9 +1696,9 @@ function generateJenjangKelompokRecapPDFServer(bulan, guru, jenjangFilter, progr
         '<tr>' +
           '<td style="width:72px; text-align:left; vertical-align:middle;">' + (logoRobbaniSrc ? '<img src="' + logoRobbaniSrc + '" style="height:50px; width:auto;">' : '') + '</td>' +
           '<td style="text-align:center; vertical-align:middle;">' +
-            '<div style="font-size:12pt; font-weight:bold; text-transform:uppercase;">' + namaSekolah + '</div>' +
+            '<div style="font-size:12pt; font-weight:bold; text-transform:uppercase;">' + escPdfJk(namaSekolah) + '</div>' +
             '<div style="font-size:10.5pt; font-weight:bold; color:#005a96; margin-top:2px;">REKAPITULASI CAPAIAN PER JENJANG &amp; KELOMPOK GURU</div>' +
-            '<div style="font-size:8.5pt; color:#475569; margin-top:2px;">Bulan: ' + targetBulan + ' &bull; Pengajar: ' + targetGuru + '</div>' +
+            '<div style="font-size:8.5pt; color:#475569; margin-top:2px;">Bulan: ' + escPdfJk(targetBulan) + ' &bull; Pengajar: ' + escPdfJk(targetGuru) + '</div>' +
           '</td>' +
           '<td style="width:72px; text-align:right; vertical-align:middle;">' + (logoWafaSrc ? '<img src="' + logoWafaSrc + '" style="height:46px; width:auto;">' : '') + '</td>' +
         '</tr>' +

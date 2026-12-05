@@ -998,6 +998,9 @@
                         selJam.innerHTML = '<option value="07:30 - 08:40">07:30 - 08:40 (Default)</option><option value="08:40 - 09:50">08:40 - 09:50</option><option value="10:15 - 11:25">10:15 - 11:25</option>';
                     }
                 })
+                .withFailureHandler(function () {
+                    selJam.innerHTML = '<option value="07:30 - 08:40">07:30 - 08:40 (Default)</option><option value="08:40 - 09:50">08:40 - 09:50</option><option value="10:15 - 11:25">10:15 - 11:25</option>';
+                })
                 .getJamMengajarOptions(idGuru, kelas, hari, getAuthToken());
         }
     }

@@ -875,7 +875,12 @@
 
                         var filename = 'Rekap_Capaian_Per_Kelas_' + bulan + '.xls';
                         triggerCleanExcelDownload(tableHtml, 'REKAPITULASI CAPAIAN PEMBELAJARAN PER KELAS', 'Periode Bulan: ' + bulan, filename);
+                    } else {
+                        showToast((res && res.message) ? res.message : 'Gagal memuat rekap capaian kelas.', 'error');
                     }
+                })
+                .withFailureHandler(function (err) {
+                    showToast('Gagal menyiapkan laporan kelas: ' + (err && err.message ? err.message : err), 'error');
                 })
                 .getDashboardData(bulan, 'Semua');
         }
@@ -943,7 +948,12 @@
 
                         var filename = 'Rekap_Capaian_Per_Jenjang_' + bulan + '.xls';
                         triggerCleanExcelDownload(tableHtml, 'REKAPITULASI CAPAIAN PEMBELAJARAN PER JENJANG', 'Periode Bulan: ' + bulan, filename);
+                    } else {
+                        showToast((res && res.message) ? res.message : 'Gagal memuat rekap capaian jenjang.', 'error');
                     }
+                })
+                .withFailureHandler(function (err) {
+                    showToast('Gagal menyiapkan laporan jenjang: ' + (err && err.message ? err.message : err), 'error');
                 })
                 .getDashboardData(bulan, 'Semua');
         }
@@ -1019,7 +1029,12 @@
 
                         var filename = 'Rekap_Evaluasi_Pengajar_' + bulan + '.xls';
                         triggerCleanExcelDownload(tableHtml, 'REKAPITULASI EVALUASI CAPAIAN PER PENGAJAR', 'Periode Bulan: ' + bulan, filename);
+                    } else {
+                        showToast((res && res.message) ? res.message : 'Gagal memuat evaluasi pengajar.', 'error');
                     }
+                })
+                .withFailureHandler(function (err) {
+                    showToast('Gagal menyiapkan laporan pengajar: ' + (err && err.message ? err.message : err), 'error');
                 })
                 .getDashboardData(bulan, 'Semua');
         }
@@ -1349,8 +1364,11 @@
 
                         triggerCleanExcelDownload(tableHtml, 'REKAPITULASI CAPAIAN SETORAN SISWA HARIAN', periodSub, filename, extraKop);
                     } else {
-                        showToast('Data setoran tidak ditemukan pada filter ini.', 'error');
+                        showToast((res && res.message) ? res.message : 'Data setoran tidak ditemukan pada filter ini.', 'error');
                     }
+                })
+                .withFailureHandler(function (err) {
+                    showToast('Gagal menarik riwayat setoran harian: ' + (err && err.message ? err.message : err), 'error');
                 })
                 .getCapaianPagination(1, 1000, kelas, '', tM, '', teacherInfo.id, tS, getAuthToken());
         }
@@ -1425,7 +1443,12 @@
                         var periodSub = 'Tanggal: ' + formatDisplayDateIndo(tM) + ' | Filter: ' + (kelas ? formatClassDisplay(kelas) : 'Semua Kelas Binaan') + ' | ' + res.fullSummary;
 
                         triggerCleanExcelDownload(tableHtml, 'REKAPITULASI PRESENSI KEHADIRAN SISWA', periodSub, filename, extraKop);
+                    } else {
+                        showToast((res && res.message) ? res.message : 'Gagal menarik rekap presensi.', 'error');
                     }
+                })
+                .withFailureHandler(function (err) {
+                    showToast('Gagal menarik rekap presensi: ' + (err && err.message ? err.message : err), 'error');
                 })
                 .getSiswaTidakHadir(kelas, tM, teacherInfo.id, getAuthToken());
         }

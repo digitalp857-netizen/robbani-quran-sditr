@@ -177,72 +177,74 @@ function assignStudentToGroup(idSiswa, idGuru, idKelas, authToken) {
     var auth = verifyAuthSessionServer(authToken, ['admin']);
     if (!auth.ok) return auth.errorRes;
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheetDict = getFastSheetDictionary(ss);
-    var sheetSiswa = getSheetFromDict(sheetDict, ['Data_Siswa', 'Data Siswa', 'Data_siswa', 'Siswa']);
-    var sheetGuru = getSheetFromDict(sheetDict, ['Data_Guru', 'Data Guru', 'Data_guru', 'Guru']);
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan pembagian kelompok. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheetDict = getFastSheetDictionary(ss);
+      var sheetSiswa = getSheetFromDict(sheetDict, ['Data_Siswa', 'Data Siswa', 'Data_siswa', 'Siswa']);
+      var sheetGuru = getSheetFromDict(sheetDict, ['Data_Guru', 'Data Guru', 'Data_guru', 'Guru']);
 
-    if (!sheetSiswa || sheetSiswa.getLastRow() <= 1) {
-      return { status: 'error', message: 'Sheet Data Siswa tidak ditemukan.' };
-    }
-
-    var guruLookup = {};
-    if (sheetGuru && sheetGuru.getLastRow() > 1) {
-      var gData = sheetGuru.getRange(2, 1, sheetGuru.getLastRow() - 1, 2).getDisplayValues();
-      for (var g = 0; g < gData.length; g++) {
-        var gid = String(gData[g][0] || '').trim();
-        var gnama = String(gData[g][1] || '').trim();
-        if (gid && gnama) {
-          guruLookup[normTeacher(gid)] = gid;
-          guruLookup[normTeacher(gnama)] = gid;
-        }
+      if (!sheetSiswa || sheetSiswa.getLastRow() <= 1) {
+        return { status: 'error', message: 'Sheet Data Siswa tidak ditemukan.' };
       }
-    }
 
-    var targetGuruId = resolveLocalTeacherIdFast(idGuru, guruLookup);
-    var sCols = getStudentColIndicesBulanan(sheetSiswa);
-    var maxColFetch = Math.max(sheetSiswa.getLastColumn(), 6);
-    var sData = sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, maxColFetch).getDisplayValues();
-    var targetSId = String(idSiswa).trim().toLowerCase();
-    var foundRow = -1;
-
-    for (var i = 0; i < sData.length; i++) {
-      if (String(sData[i][sCols.id] || '').trim().toLowerCase() === targetSId) {
-        foundRow = i + 2;
-        break;
-      }
-    }
-
-    if (foundRow === -1) return { status: 'error', message: 'Siswa tidak ditemukan.' };
-
-    sheetSiswa.getRange(foundRow, sCols.guru + 1).setValue(targetGuruId);
-    if (idKelas) {
-      var cleanKelasToSave = String(idKelas).trim();
-      var sheetKelas = getSheetFromDict(sheetDict, ['Data_Kelas', 'Data Kelas', 'Data_kelas', 'Kelas']);
-      var targetCanonKelas = canonicalClassBulanan(cleanKelasToSave);
-      var resolvedCleanNama = '';
-      if (sheetKelas && sheetKelas.getLastRow() > 1) {
-        var kRows = sheetKelas.getRange(2, 1, sheetKelas.getLastRow() - 1, 2).getDisplayValues();
-        for (var kr = 0; kr < kRows.length; kr++) {
-          var rowKId = String(kRows[kr][0] || '').trim();
-          var rowKNama = String(kRows[kr][1] || '').trim();
-          if (rowKId === cleanKelasToSave || (targetCanonKelas && canonicalClassBulanan(rowKId) === targetCanonKelas)) {
-            if (rowKNama) {
-              resolvedCleanNama = rowKNama.replace(/^kelas\s*/i, '').trim();
-              break;
-            }
+      var guruLookup = {};
+      if (sheetGuru && sheetGuru.getLastRow() > 1) {
+        var gData = sheetGuru.getRange(2, 1, sheetGuru.getLastRow() - 1, 2).getDisplayValues();
+        for (var g = 0; g < gData.length; g++) {
+          var gid = String(gData[g][0] || '').trim();
+          var gnama = String(gData[g][1] || '').trim();
+          if (gid && gnama) {
+            guruLookup[normTeacher(gid)] = gid;
+            guruLookup[normTeacher(gnama)] = gid;
           }
         }
       }
-      if (!resolvedCleanNama) {
-        resolvedCleanNama = cleanKelasToSave.replace(/^kelas\s*/i, '').replace(/^k[-_\s]*/i, '').trim() || cleanKelasToSave;
-      }
-      sheetSiswa.getRange(foundRow, sCols.kelas + 1).setValue(resolvedCleanNama);
-    }
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
 
-    return { status: 'success', message: 'Siswa berhasil ditugaskan ke kelompok!' };
+      var targetGuruId = resolveLocalTeacherIdFast(idGuru, guruLookup);
+      var sCols = getStudentColIndicesBulanan(sheetSiswa);
+      var maxColFetch = Math.max(sheetSiswa.getLastColumn(), 6);
+      var sData = sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, maxColFetch).getDisplayValues();
+      var targetSId = String(idSiswa).trim().toLowerCase();
+      var foundRow = -1;
+
+      for (var i = 0; i < sData.length; i++) {
+        if (String(sData[i][sCols.id] || '').trim().toLowerCase() === targetSId) {
+          foundRow = i + 2;
+          break;
+        }
+      }
+
+      if (foundRow === -1) return { status: 'error', message: 'Siswa tidak ditemukan.' };
+
+      sheetSiswa.getRange(foundRow, sCols.guru + 1).setValue(targetGuruId);
+      if (idKelas) {
+        var cleanKelasToSave = String(idKelas).trim();
+        var sheetKelas = getSheetFromDict(sheetDict, ['Data_Kelas', 'Data Kelas', 'Data_kelas', 'Kelas']);
+        var targetCanonKelas = canonicalClassBulanan(cleanKelasToSave);
+        var resolvedCleanNama = '';
+        if (sheetKelas && sheetKelas.getLastRow() > 1) {
+          var kRows = sheetKelas.getRange(2, 1, sheetKelas.getLastRow() - 1, 2).getDisplayValues();
+          for (var kr = 0; kr < kRows.length; kr++) {
+            var rowKId = String(kRows[kr][0] || '').trim();
+            var rowKNama = String(kRows[kr][1] || '').trim();
+            if (rowKId === cleanKelasToSave || (targetCanonKelas && canonicalClassBulanan(rowKId) === targetCanonKelas)) {
+              if (rowKNama) {
+                resolvedCleanNama = rowKNama.replace(/^kelas\s*/i, '').trim();
+                break;
+              }
+            }
+          }
+        }
+        if (!resolvedCleanNama) {
+          resolvedCleanNama = cleanKelasToSave.replace(/^kelas\s*/i, '').replace(/^k[-_\s]*/i, '').trim() || cleanKelasToSave;
+        }
+        sheetSiswa.getRange(foundRow, sCols.kelas + 1).setValue(resolvedCleanNama);
+      }
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+
+      return { status: 'success', message: 'Siswa berhasil ditugaskan ke kelompok!' };
+    });
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }
@@ -538,86 +540,88 @@ function saveMonitoringData(payload, authToken) {
       payload.namaGuru = auth.session.nama || payload.namaGuru;
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheetDict = getFastSheetDictionary(ss);
-    var sheetLog = getSheetFromDict(sheetDict, ['Log_Monitoring', 'Log Monitoring', 'Log_monitoring', 'Monitoring']);
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan data monitoring bulanan. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheetDict = getFastSheetDictionary(ss);
+      var sheetLog = getSheetFromDict(sheetDict, ['Log_Monitoring', 'Log Monitoring', 'Log_monitoring', 'Monitoring']);
 
-    if (!sheetLog) {
-      sheetLog = ss.insertSheet('Log_Monitoring');
-      sheetLog.getRange(1, 1, 1, 15).setValues([[
-        'ID_Log', 'Timestamp', 'Bulan', 'ID_Guru', 'Nama_Guru', 'Kelas',
-        'ID_Siswa', 'Nama_Siswa', 'Wafa_Jilid', 'Wafa_Halaman', 'Wafa_Status',
-        'Tahfidz_Juz', 'Tahfidz_Surah', 'Tahfidz_Ayat', 'Tahfidz_Status'
-      ]]);
-    }
+      if (!sheetLog) {
+        sheetLog = ss.insertSheet('Log_Monitoring');
+        sheetLog.getRange(1, 1, 1, 15).setValues([[
+          'ID_Log', 'Timestamp', 'Bulan', 'ID_Guru', 'Nama_Guru', 'Kelas',
+          'ID_Siswa', 'Nama_Siswa', 'Wafa_Jilid', 'Wafa_Halaman', 'Wafa_Status',
+          'Tahfidz_Juz', 'Tahfidz_Surah', 'Tahfidz_Ayat', 'Tahfidz_Status'
+        ]]);
+      }
 
-    var targetBulan = String(payload.bulan || 'September').trim();
-    var targetMonthKey = MONTHS_MAP[targetBulan.toLowerCase()] || targetBulan.toLowerCase();
-    var idGuru = String(payload.idGuru || '').trim();
-    var namaGuru = String(payload.namaGuru || '').trim();
-    var kelas = String(payload.idKelas || payload.namaKelas || '').trim();
+      var targetBulan = String(payload.bulan || 'September').trim();
+      var targetMonthKey = MONTHS_MAP[targetBulan.toLowerCase()] || targetBulan.toLowerCase();
+      var idGuru = String(payload.idGuru || '').trim();
+      var namaGuru = String(payload.namaGuru || '').trim();
+      var kelas = String(payload.idKelas || payload.namaKelas || '').trim();
 
-    var existingRowMap = {};
-    var lastCol = Math.max(sheetLog.getLastColumn(), 15);
+      var existingRowMap = {};
+      var lastCol = Math.max(sheetLog.getLastColumn(), 15);
 
-    if (sheetLog.getLastRow() > 1) {
-      var lData = sheetLog.getRange(2, 1, sheetLog.getLastRow() - 1, lastCol).getDisplayValues();
-      for (var l = 0; l < lData.length; l++) {
-        var rBulan = String(lData[l][2] || '').trim().toLowerCase();
-        var rMonthKey = MONTHS_MAP[rBulan] || rBulan;
-        var rSId = String(lData[l][6] || '').trim();
-        var rSNm = cleanStudentKeyBulanan(lData[l][7]);
+      if (sheetLog.getLastRow() > 1) {
+        var lData = sheetLog.getRange(2, 1, sheetLog.getLastRow() - 1, lastCol).getDisplayValues();
+        for (var l = 0; l < lData.length; l++) {
+          var rBulan = String(lData[l][2] || '').trim().toLowerCase();
+          var rMonthKey = MONTHS_MAP[rBulan] || rBulan;
+          var rSId = String(lData[l][6] || '').trim();
+          var rSNm = cleanStudentKeyBulanan(lData[l][7]);
 
-        if (rMonthKey === targetMonthKey) {
-          if (rSId) existingRowMap['id_' + rSId.toLowerCase()] = l + 2;
-          if (rSNm) existingRowMap['nama_' + rSNm] = l + 2;
+          if (rMonthKey === targetMonthKey) {
+            if (rSId) existingRowMap['id_' + rSId.toLowerCase()] = l + 2;
+            if (rSNm) existingRowMap['nama_' + rSNm] = l + 2;
+          }
         }
       }
-    }
 
-    var nowFormatted = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'dd/MM/yyyy HH:mm:ss');
-    var toInsert = [];
+      var nowFormatted = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'dd/MM/yyyy HH:mm:ss');
+      var toInsert = [];
 
-    payload.students.forEach(function(s) {
-      var sId = String(s.idSiswa || '').trim();
-      var sNama = String(s.namaSiswa || '').trim();
-      var rowKelas = String(s.kelas || kelas || '').trim();
-      var cNm = cleanStudentKeyBulanan(sNama);
+      payload.students.forEach(function(s) {
+        var sId = String(s.idSiswa || '').trim();
+        var sNama = String(s.namaSiswa || '').trim();
+        var rowKelas = String(s.kelas || kelas || '').trim();
+        var cNm = cleanStudentKeyBulanan(sNama);
 
-      var wJilid = String(s.wafaJilid || '').trim();
-      var wHal = String(s.wafaHalaman || '').trim();
-      var wStat = String(s.wafaStatus || 'Mencapai Target').trim();
-      var tJuz = String(s.tahfidzJuz || 'Juz 30').trim();
-      var tSurah = String(s.tahfidzSurah || '').trim();
-      var tAyat = String(s.tahfidzAyat || '').trim();
-      var tStat = String(s.tahfidzStatus || 'Mencapai Target').trim();
+        var wJilid = String(s.wafaJilid || '').trim();
+        var wHal = String(s.wafaHalaman || '').trim();
+        var wStat = String(s.wafaStatus || 'Mencapai Target').trim();
+        var tJuz = String(s.tahfidzJuz || 'Juz 30').trim();
+        var tSurah = String(s.tahfidzSurah || '').trim();
+        var tAyat = String(s.tahfidzAyat || '').trim();
+        var tStat = String(s.tahfidzStatus || 'Mencapai Target').trim();
 
-      var rowNum = existingRowMap['id_' + sId.toLowerCase()] || existingRowMap['nama_' + cNm];
+        var rowNum = existingRowMap['id_' + sId.toLowerCase()] || existingRowMap['nama_' + cNm];
 
-      if (rowNum) {
-        // Safe Migrate: update baris data tanpa hapus sheet
-        sheetLog.getRange(rowNum, 2, 1, 14).setValues([[
-          nowFormatted, targetBulan, idGuru, namaGuru, rowKelas,
-          sId, sNama, wJilid, wHal, wStat,
-          tJuz, tSurah, tAyat, tStat
-        ]]);
-      } else {
-        var logId = 'LOG-' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMddHHmmss') + '-' + Math.floor(100 + Math.random() * 900);
-        toInsert.push([
-          logId, nowFormatted, targetBulan, idGuru, namaGuru, rowKelas,
-          sId, sNama, wJilid, wHal, wStat,
-          tJuz, tSurah, tAyat, tStat
-        ]);
+        if (rowNum) {
+          // Safe Migrate: update baris data tanpa hapus sheet
+          sheetLog.getRange(rowNum, 2, 1, 14).setValues([[
+            nowFormatted, targetBulan, idGuru, namaGuru, rowKelas,
+            sId, sNama, wJilid, wHal, wStat,
+            tJuz, tSurah, tAyat, tStat
+          ]]);
+        } else {
+          var logId = 'LOG-' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMddHHmmss') + '-' + Math.floor(100 + Math.random() * 900);
+          toInsert.push([
+            logId, nowFormatted, targetBulan, idGuru, namaGuru, rowKelas,
+            sId, sNama, wJilid, wHal, wStat,
+            tJuz, tSurah, tAyat, tStat
+          ]);
+        }
+      });
+
+      if (toInsert.length > 0) {
+        sheetLog.getRange(sheetLog.getLastRow() + 1, 1, toInsert.length, 15).setValues(toInsert);
       }
+
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+      return { status: 'success', message: 'Data monitoring ' + payload.students.length + ' siswa berhasil disimpan!' };
     });
-
-    if (toInsert.length > 0) {
-      sheetLog.getRange(sheetLog.getLastRow() + 1, 1, toInsert.length, 15).setValues(toInsert);
-    }
-
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-    return { status: 'success', message: 'Data monitoring ' + payload.students.length + ' siswa berhasil disimpan!' };
   } catch (err) {
     Logger.log('Error saveMonitoringData: ' + err.toString());
     return { status: 'error', message: err.toString() };
@@ -866,119 +870,132 @@ function saveQABatchData(payload, authToken) {
       payload.idGuru = resolveEffectiveGuruForSession_(payload.idGuru, auth.session);
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheetDict = getFastSheetDictionary(ss);
-    var sheetQA = getSheetFromDict(sheetDict, ['QA_AlQuran', 'QA_Alquran', 'Data_QA', 'QA', 'Data QA', 'Penilaian_QA']);
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan penilaian QA. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheetDict = getFastSheetDictionary(ss);
+      var sheetQA = getSheetFromDict(sheetDict, ['QA_AlQuran', 'QA_Alquran', 'Data_QA', 'QA', 'Data QA', 'Penilaian_QA']);
 
-    if (!sheetQA) {
-      sheetQA = ss.insertSheet('QA_AlQuran');
-      sheetQA.getRange(1, 1, 1, 13).setValues([[
-        'ID_QA', 'Timestamp', 'ID_Siswa', 'Nama_Siswa', 'Kelas', 'ID_Guru',
-        'Indikator_1', 'Indikator_2', 'Indikator_3', 'Indikator_4', 'Indikator_5', 'Total_Skor', 'Bulan'
-      ]]);
-    }
+      if (!sheetQA) {
+        sheetQA = ss.insertSheet('QA_AlQuran');
+        sheetQA.getRange(1, 1, 1, 13).setValues([[
+          'ID_QA', 'Timestamp', 'ID_Siswa', 'Nama_Siswa', 'Kelas', 'ID_Guru',
+          'Indikator_1', 'Indikator_2', 'Indikator_3', 'Indikator_4', 'Indikator_5', 'Total_Skor', 'Bulan'
+        ]]);
+      }
 
-    var targetBulan = String(payload.bulan || 'September').trim();
-    var targetMonthKey = MONTHS_MAP[targetBulan.toLowerCase()] || targetBulan.toLowerCase();
-    var idGuru = String(payload.idGuru || 'G-001').trim();
+      var targetBulan = String(payload.bulan || 'September').trim();
+      var targetMonthKey = MONTHS_MAP[targetBulan.toLowerCase()] || targetBulan.toLowerCase();
+      var idGuru = String(payload.idGuru || 'G-001').trim();
 
-    var lastColQA = Math.max(sheetQA.getLastColumn(), 13);
-    var qaHeaders = sheetQA.getRange(1, 1, 1, lastColQA).getDisplayValues()[0];
+      var lastColQA = Math.max(sheetQA.getLastColumn(), 13);
+      var qaHeaders = sheetQA.getRange(1, 1, 1, lastColQA).getDisplayValues()[0];
 
-    var colIdQA = 0, colTime = 1, colSId = 2, colSNama = 3, colSKelas = 4, colSGuru = 5;
-    var colInd1 = 6, colInd2 = 7, colInd3 = 8, colInd4 = 9, colInd5 = 10, colTot = 11, colBulan = 12;
+      var colIdQA = 0, colTime = 1, colSId = 2, colSNama = 3, colSKelas = 4, colSGuru = 5;
+      var colInd1 = 6, colInd2 = 7, colInd3 = 8, colInd4 = 9, colInd5 = 10, colTot = 11, colBulan = 12;
 
-    for (var h = 0; h < qaHeaders.length; h++) {
-      var hClean = normTeacher(qaHeaders[h]);
-      if (hClean === 'idqa') colIdQA = h;
-      else if (hClean === 'timestamp' || hClean === 'waktu') colTime = h;
-      else if (hClean === 'idsiswa' || (hClean === 'id' && colSId === 2)) colSId = h;
-      else if (hClean === 'namasiswa' || hClean === 'nama') colSNama = h;
-      else if (hClean === 'kelas' || hClean === 'rombel') colSKelas = h;
-      else if (hClean === 'idguru' || hClean === 'guru' || hClean === 'penguji') colSGuru = h;
-      else if (hClean === 'indikator1' || hClean === 'ind1' || hClean.indexOf('tajwid') !== -1) colInd1 = h;
-      else if (hClean === 'indikator2' || hClean === 'ind2' || hClean.indexOf('tahfidz') !== -1) colInd2 = h;
-      else if (hClean === 'indikator3' || hClean === 'ind3' || hClean.indexOf('khatam') !== -1) colInd3 = h;
-      else if (hClean === 'indikator4' || hClean === 'ind4' || hClean.indexOf('menulis') !== -1) colInd4 = h;
-      else if (hClean === 'indikator5' || hClean === 'ind5' || hClean.indexOf('pesan') !== -1 || hClean.indexOf('hikmah') !== -1) colInd5 = h;
-      else if (hClean === 'totalskor' || hClean === 'total' || hClean === 'skor') colTot = h;
-      else if (hClean === 'bulan') colBulan = h;
-    }
+      for (var h = 0; h < qaHeaders.length; h++) {
+        var hClean = normTeacher(qaHeaders[h]);
+        if (hClean === 'idqa') colIdQA = h;
+        else if (hClean === 'timestamp' || hClean === 'waktu') colTime = h;
+        else if (hClean === 'idsiswa' || (hClean === 'id' && colSId === 2)) colSId = h;
+        else if (hClean === 'namasiswa' || hClean === 'nama') colSNama = h;
+        else if (hClean === 'kelas' || hClean === 'rombel') colSKelas = h;
+        else if (hClean === 'idguru' || hClean === 'guru' || hClean === 'penguji') colSGuru = h;
+        else if (hClean === 'indikator1' || hClean === 'ind1' || hClean.indexOf('tajwid') !== -1) colInd1 = h;
+        else if (hClean === 'indikator2' || hClean === 'ind2' || hClean.indexOf('tahfidz') !== -1) colInd2 = h;
+        else if (hClean === 'indikator3' || hClean === 'ind3' || hClean.indexOf('khatam') !== -1) colInd3 = h;
+        else if (hClean === 'indikator4' || hClean === 'ind4' || hClean.indexOf('menulis') !== -1) colInd4 = h;
+        else if (hClean === 'indikator5' || hClean === 'ind5' || hClean.indexOf('pesan') !== -1 || hClean.indexOf('hikmah') !== -1) colInd5 = h;
+        else if (hClean === 'totalskor' || hClean === 'total' || hClean === 'skor') colTot = h;
+        else if (hClean === 'bulan') colBulan = h;
+      }
 
-    var existingRowMap = {};
-    if (sheetQA.getLastRow() > 1) {
-      var qaRows = sheetQA.getRange(2, 1, sheetQA.getLastRow() - 1, lastColQA).getDisplayValues();
-      for (var r = 0; r < qaRows.length; r++) {
-        var rBulan = String(qaRows[r][colBulan] || qaRows[r][colTime] || '').trim().toLowerCase();
-        var rMonthKey = MONTHS_MAP[rBulan] || rBulan;
-        var rSId = String(qaRows[r][colSId] || '').trim();
-        var rSNamaClean = cleanStudentKeyBulanan(qaRows[r][colSNama]);
+      var existingRowMap = {};
+      var qaRows = [];
+      if (sheetQA.getLastRow() > 1) {
+        qaRows = sheetQA.getRange(2, 1, sheetQA.getLastRow() - 1, lastColQA).getDisplayValues();
+        for (var r = 0; r < qaRows.length; r++) {
+          var rBulan = String(qaRows[r][colBulan] || qaRows[r][colTime] || '').trim().toLowerCase();
+          var rMonthKey = MONTHS_MAP[rBulan] || rBulan;
+          var rSId = String(qaRows[r][colSId] || '').trim();
+          var rSNamaClean = cleanStudentKeyBulanan(qaRows[r][colSNama]);
 
-        if (rMonthKey === targetMonthKey) {
-          if (rSId) existingRowMap['id_' + rSId.toLowerCase()] = r + 2;
-          if (rSNamaClean) existingRowMap['nama_' + rSNamaClean] = r + 2;
+          if (rMonthKey === targetMonthKey) {
+            if (rSId) existingRowMap['id_' + rSId.toLowerCase()] = r + 2;
+            if (rSNamaClean) existingRowMap['nama_' + rSNamaClean] = r + 2;
+          }
         }
       }
-    }
 
-    var toInsert = [];
+      var toInsert = [];
+      var dirtyRows = {};
 
-    payload.students.forEach(function (s) {
-      var sId = String(s.idSiswa || '').trim();
-      var sNama = String(s.namaSiswa || '').trim();
-      var sKelas = String(s.kelas || payload.kelas || '').trim();
+      payload.students.forEach(function (s) {
+        var sId = String(s.idSiswa || '').trim();
+        var sNama = String(s.namaSiswa || '').trim();
+        var sKelas = String(s.kelas || payload.kelas || '').trim();
 
-      var i1 = parseInt(s.ind1, 10); if (isNaN(i1)) i1 = 1;
-      var i2 = parseInt(s.ind2, 10); if (isNaN(i2)) i2 = 1;
-      var i3 = parseInt(s.ind3, 10); if (isNaN(i3)) i3 = 1;
-      var i4 = parseInt(s.ind4, 10); if (isNaN(i4)) i4 = 1;
-      var i5 = parseInt(s.ind5, 10); if (isNaN(i5)) i5 = 1;
-      var tot = i1 + i2 + i3 + i4 + i5;
+        var i1 = parseInt(s.ind1, 10); if (isNaN(i1)) i1 = 1;
+        var i2 = parseInt(s.ind2, 10); if (isNaN(i2)) i2 = 1;
+        var i3 = parseInt(s.ind3, 10); if (isNaN(i3)) i3 = 1;
+        var i4 = parseInt(s.ind4, 10); if (isNaN(i4)) i4 = 1;
+        var i5 = parseInt(s.ind5, 10); if (isNaN(i5)) i5 = 1;
+        var tot = i1 + i2 + i3 + i4 + i5;
 
-      var cleanName = cleanStudentKeyBulanan(sNama);
-      var rowNum = existingRowMap['id_' + sId.toLowerCase()] || existingRowMap['nama_' + cleanName];
+        var cleanName = cleanStudentKeyBulanan(sNama);
+        var rowNum = existingRowMap['id_' + sId.toLowerCase()] || existingRowMap['nama_' + cleanName];
 
-      if (rowNum) {
-        sheetQA.getRange(rowNum, colInd1 + 1).setValue(i1);
-        sheetQA.getRange(rowNum, colInd2 + 1).setValue(i2);
-        sheetQA.getRange(rowNum, colInd3 + 1).setValue(i3);
-        sheetQA.getRange(rowNum, colInd4 + 1).setValue(i4);
-        sheetQA.getRange(rowNum, colInd5 + 1).setValue(i5);
-        sheetQA.getRange(rowNum, colTot + 1).setValue(tot);
-        sheetQA.getRange(rowNum, colSGuru + 1).setValue(idGuru);
-        if (colBulan !== colTime) {
-          sheetQA.getRange(rowNum, colBulan + 1).setValue(targetBulan);
+        if (rowNum) {
+          var memRow = qaRows[rowNum - 2];
+          while (memRow.length < lastColQA) memRow.push('');
+          memRow[colInd1] = i1;
+          memRow[colInd2] = i2;
+          memRow[colInd3] = i3;
+          memRow[colInd4] = i4;
+          memRow[colInd5] = i5;
+          memRow[colTot] = tot;
+          memRow[colSGuru] = idGuru;
+          if (colBulan !== colTime && colBulan < lastColQA) {
+            memRow[colBulan] = targetBulan;
+          }
+          dirtyRows[rowNum] = true;
+        } else {
+          var qaId = 'QA-' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMddHHmmss') + '-' + Math.floor(100 + Math.random() * 900);
+          var newRowArr = new Array(lastColQA);
+          for (var a = 0; a < lastColQA; a++) newRowArr[a] = '';
+
+          newRowArr[colIdQA] = qaId;
+          newRowArr[colTime] = targetBulan;
+          newRowArr[colSId] = sId;
+          newRowArr[colSNama] = sNama;
+          newRowArr[colSKelas] = sKelas;
+          newRowArr[colSGuru] = idGuru;
+          newRowArr[colInd1] = i1;
+          newRowArr[colInd2] = i2;
+          newRowArr[colInd3] = i3;
+          newRowArr[colInd4] = i4;
+          newRowArr[colInd5] = i5;
+          newRowArr[colTot] = tot;
+          if (colBulan < lastColQA) newRowArr[colBulan] = targetBulan;
+
+          toInsert.push(newRowArr);
         }
-      } else {
-        var qaId = 'QA-' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMddHHmmss') + '-' + Math.floor(100 + Math.random() * 900);
-        var newRowArr = new Array(lastColQA);
-        for (var a = 0; a < lastColQA; a++) newRowArr[a] = '';
+      });
 
-        newRowArr[colIdQA] = qaId;
-        newRowArr[colTime] = targetBulan;
-        newRowArr[colSId] = sId;
-        newRowArr[colSNama] = sNama;
-        newRowArr[colSKelas] = sKelas;
-        newRowArr[colSGuru] = idGuru;
-        newRowArr[colInd1] = i1;
-        newRowArr[colInd2] = i2;
-        newRowArr[colInd3] = i3;
-        newRowArr[colInd4] = i4;
-        newRowArr[colInd5] = i5;
-        newRowArr[colTot] = tot;
-        if (colBulan < lastColQA) newRowArr[colBulan] = targetBulan;
-
-        toInsert.push(newRowArr);
+      var dirtyNums = Object.keys(dirtyRows);
+      for (var dIdx = 0; dIdx < dirtyNums.length; dIdx++) {
+        var rNum = parseInt(dirtyNums[dIdx], 10);
+        sheetQA.getRange(rNum, 1, 1, lastColQA).setValues([qaRows[rNum - 2]]);
       }
+
+      if (toInsert.length > 0) {
+        sheetQA.getRange(sheetQA.getLastRow() + 1, 1, toInsert.length, lastColQA).setValues(toInsert);
+      }
+
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+      return { status: 'success', message: 'Penilaian QA ' + payload.students.length + ' siswa berhasil disimpan!' };
     });
-
-    if (toInsert.length > 0) {
-      sheetQA.getRange(sheetQA.getLastRow() + 1, 1, toInsert.length, lastColQA).setValues(toInsert);
-    }
-
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-    return { status: 'success', message: 'Penilaian QA ' + payload.students.length + ' siswa berhasil disimpan!' };
   } catch (err) {
     Logger.log('Error saveQABatchData: ' + err.toString());
     return { status: 'error', message: err.toString() };
@@ -1416,7 +1433,7 @@ function getJenjangClassesMapForTarget(ss, existingRows) {
   return jenjangMap;
 }
 
-function getOrCreateTargetBulananSheet(ss) {
+function getOrCreateTargetBulananSheet_(ss) {
   var sheetDict = getFastSheetDictionary(ss);
   var sheet = getSheetFromDict(sheetDict, ['Target_Bulanan', 'Target Bulanan', 'Target', 'Data_Target']);
   if (!sheet) {
@@ -1548,119 +1565,121 @@ function saveTargetBulananJenjang(payload, authToken) {
       return { status: 'error', message: 'Minimal isi salah satu target (Wafa atau Tahfidz).' };
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = getOrCreateTargetBulananSheet(ss);
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan target bulanan. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheet = getOrCreateTargetBulananSheet_(ss);
 
-    var bulan = String(payload.bulan).trim();
-    var tahunAjaran = String(payload.tahunAjaran).trim();
-    var jenjang = String(payload.jenjang).trim();
-    var tahunCal = resolveCalendarYearFromAcademicYear(bulan, tahunAjaran);
-    var tWafa = String(payload.targetWafa || '').trim();
-    var tTahfidz = String(payload.targetTahfidz || '').trim();
+      var bulan = String(payload.bulan).trim();
+      var tahunAjaran = String(payload.tahunAjaran).trim();
+      var jenjang = String(payload.jenjang).trim();
+      var tahunCal = resolveCalendarYearFromAcademicYear(bulan, tahunAjaran);
+      var tWafa = String(payload.targetWafa || '').trim();
+      var tTahfidz = String(payload.targetTahfidz || '').trim();
 
-    var origBulan = String(payload.origBulan || '').trim();
-    var origTA = String(payload.origTahunAjaran || '').trim();
-    var origJenjang = String(payload.origJenjang || '').trim();
-    var origTahunCal = origBulan && origTA ? resolveCalendarYearFromAcademicYear(origBulan, origTA) : '';
+      var origBulan = String(payload.origBulan || '').trim();
+      var origTA = String(payload.origTahunAjaran || '').trim();
+      var origJenjang = String(payload.origJenjang || '').trim();
+      var origTahunCal = origBulan && origTA ? resolveCalendarYearFromAcademicYear(origBulan, origTA) : '';
 
-    var existingRows = [];
-    var maxIdNum = 0;
-    if (sheet.getLastRow() > 1) {
-      var raw = sheet.getRange(2, 1, sheet.getLastRow() - 1, 6).getDisplayValues();
-      for (var i = 0; i < raw.length; i++) {
-        var rId = String(raw[i][0] || '').trim();
-        var mId = rId.match(/(\d+)$/);
-        if (mId) {
-          var nId = parseInt(mId[1], 10);
-          if (nId > maxIdNum) maxIdNum = nId;
-        }
-        var rBulan = String(raw[i][1] || '').trim();
-        var rTahun = String(raw[i][2] || '').trim();
-        var rKelas = String(raw[i][3] || '').trim();
-        var dMatch = String(canonicalClassBulanan(rKelas) || rKelas).match(/\d+/);
-        var rJenjang = dMatch ? dMatch[0] : '';
-
-        existingRows.push({
-          rowNum: i + 2,
-          idTarget: rId,
-          bulan: rBulan,
-          tahun: rTahun,
-          idKelas: rKelas,
-          jenjang: rJenjang
-        });
-      }
-    }
-
-    var jenjangMap = getJenjangClassesMapForTarget(ss, existingRows);
-    var classIds = (jenjangMap[jenjang] && jenjangMap[jenjang].length > 0)
-      ? jenjangMap[jenjang]
-      : ['K-' + jenjang + 'A'];
-
-    // Jika sedang Edit dan periode/jenjang diubah, hapus dulu baris lama dari periode asal
-    if (origBulan && origTA && origJenjang &&
-        (origBulan.toLowerCase() !== bulan.toLowerCase() || origTA !== tahunAjaran || origJenjang !== jenjang)) {
-      for (var delIdx = existingRows.length - 1; delIdx >= 0; delIdx--) {
-        var er = existingRows[delIdx];
-        if (er.bulan.toLowerCase() === origBulan.toLowerCase() &&
-            (!origTahunCal || er.tahun === origTahunCal) &&
-            er.jenjang === origJenjang) {
-          sheet.deleteRow(er.rowNum);
-        }
-      }
-      // Refresh daftar baris setelah penghapusan
-      existingRows = [];
+      var existingRows = [];
+      var maxIdNum = 0;
       if (sheet.getLastRow() > 1) {
-        var rawAfter = sheet.getRange(2, 1, sheet.getLastRow() - 1, 6).getDisplayValues();
-        for (var j = 0; j < rawAfter.length; j++) {
+        var raw = sheet.getRange(2, 1, sheet.getLastRow() - 1, 6).getDisplayValues();
+        for (var i = 0; i < raw.length; i++) {
+          var rId = String(raw[i][0] || '').trim();
+          var mId = rId.match(/(\d+)$/);
+          if (mId) {
+            var nId = parseInt(mId[1], 10);
+            if (nId > maxIdNum) maxIdNum = nId;
+          }
+          var rBulan = String(raw[i][1] || '').trim();
+          var rTahun = String(raw[i][2] || '').trim();
+          var rKelas = String(raw[i][3] || '').trim();
+          var dMatch = String(canonicalClassBulanan(rKelas) || rKelas).match(/\d+/);
+          var rJenjang = dMatch ? dMatch[0] : '';
+
           existingRows.push({
-            rowNum: j + 2,
-            idTarget: String(rawAfter[j][0] || '').trim(),
-            bulan: String(rawAfter[j][1] || '').trim(),
-            tahun: String(rawAfter[j][2] || '').trim(),
-            idKelas: String(rawAfter[j][3] || '').trim()
+            rowNum: i + 2,
+            idTarget: rId,
+            bulan: rBulan,
+            tahun: rTahun,
+            idKelas: rKelas,
+            jenjang: rJenjang
           });
         }
       }
-    }
 
-    var updatedCount = 0;
-    var insertedCount = 0;
+      var jenjangMap = getJenjangClassesMapForTarget(ss, existingRows);
+      var classIds = (jenjangMap[jenjang] && jenjangMap[jenjang].length > 0)
+        ? jenjangMap[jenjang]
+        : ['K-' + jenjang + 'A'];
 
-    classIds.forEach(function (targetKelasId) {
-      var targetCanon = canonicalClassBulanan(targetKelasId);
-      var matchRow = -1;
-      var matchId = '';
-
-      for (var k = 0; k < existingRows.length; k++) {
-        var ex = existingRows[k];
-        var exCanon = canonicalClassBulanan(ex.idKelas);
-        if (ex.bulan.toLowerCase() === bulan.toLowerCase() &&
-            (!ex.tahun || ex.tahun === tahunCal) &&
-            (ex.idKelas.toLowerCase() === targetKelasId.toLowerCase() || (targetCanon && exCanon === targetCanon))) {
-          matchRow = ex.rowNum;
-          matchId = ex.idTarget;
-          break;
+      // Jika sedang Edit dan periode/jenjang diubah, hapus dulu baris lama dari periode asal
+      if (origBulan && origTA && origJenjang &&
+          (origBulan.toLowerCase() !== bulan.toLowerCase() || origTA !== tahunAjaran || origJenjang !== jenjang)) {
+        for (var delIdx = existingRows.length - 1; delIdx >= 0; delIdx--) {
+          var er = existingRows[delIdx];
+          if (er.bulan.toLowerCase() === origBulan.toLowerCase() &&
+              (!origTahunCal || er.tahun === origTahunCal) &&
+              er.jenjang === origJenjang) {
+            sheet.deleteRow(er.rowNum);
+          }
+        }
+        // Refresh daftar baris setelah penghapusan
+        existingRows = [];
+        if (sheet.getLastRow() > 1) {
+          var rawAfter = sheet.getRange(2, 1, sheet.getLastRow() - 1, 6).getDisplayValues();
+          for (var j = 0; j < rawAfter.length; j++) {
+            existingRows.push({
+              rowNum: j + 2,
+              idTarget: String(rawAfter[j][0] || '').trim(),
+              bulan: String(rawAfter[j][1] || '').trim(),
+              tahun: String(rawAfter[j][2] || '').trim(),
+              idKelas: String(rawAfter[j][3] || '').trim()
+            });
+          }
         }
       }
 
-      if (matchRow !== -1) {
-        sheet.getRange(matchRow, 1, 1, 6).setValues([[matchId || targetKelasId, bulan, tahunCal, targetKelasId, tWafa, tTahfidz]]);
-        updatedCount++;
-      } else {
-        maxIdNum++;
-        var newId = 'TGT-' + ('000' + maxIdNum).slice(-3);
-        sheet.appendRow([newId, bulan, tahunCal, targetKelasId, tWafa, tTahfidz]);
-        insertedCount++;
-      }
+      var updatedCount = 0;
+      var insertedCount = 0;
+
+      classIds.forEach(function (targetKelasId) {
+        var targetCanon = canonicalClassBulanan(targetKelasId);
+        var matchRow = -1;
+        var matchId = '';
+
+        for (var k = 0; k < existingRows.length; k++) {
+          var ex = existingRows[k];
+          var exCanon = canonicalClassBulanan(ex.idKelas);
+          if (ex.bulan.toLowerCase() === bulan.toLowerCase() &&
+              (!ex.tahun || ex.tahun === tahunCal) &&
+              (ex.idKelas.toLowerCase() === targetKelasId.toLowerCase() || (targetCanon && exCanon === targetCanon))) {
+            matchRow = ex.rowNum;
+            matchId = ex.idTarget;
+            break;
+          }
+        }
+
+        if (matchRow !== -1) {
+          sheet.getRange(matchRow, 1, 1, 6).setValues([[matchId || targetKelasId, bulan, tahunCal, targetKelasId, tWafa, tTahfidz]]);
+          updatedCount++;
+        } else {
+          maxIdNum++;
+          var newId = 'TGT-' + ('000' + maxIdNum).slice(-3);
+          sheet.appendRow([newId, bulan, tahunCal, targetKelasId, tWafa, tTahfidz]);
+          insertedCount++;
+        }
+      });
+
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+
+      return {
+        status: 'success',
+        message: 'Target Jenjang ' + jenjang + ' (' + bulan + ' ' + tahunCal + ') berhasil disimpan untuk ' + classIds.length + ' rombel (' + updatedCount + ' diperbarui, ' + insertedCount + ' baru).'
+      };
     });
-
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-
-    return {
-      status: 'success',
-      message: 'Target Jenjang ' + jenjang + ' (' + bulan + ' ' + tahunCal + ') berhasil disimpan untuk ' + classIds.length + ' rombel (' + updatedCount + ' diperbarui, ' + insertedCount + ' baru).'
-    };
   } catch (err) {
     Logger.log('Error saveTargetBulananJenjang: ' + err.toString());
     return { status: 'error', message: err.toString() };
@@ -1675,40 +1694,42 @@ function deleteTargetBulananJenjang(payload, authToken) {
       return { status: 'error', message: 'Data penghapusan tidak lengkap.' };
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheetDict = getFastSheetDictionary(ss);
-    var sheet = getSheetFromDict(sheetDict, ['Target_Bulanan', 'Target Bulanan', 'Target', 'Data_Target']);
-    if (!sheet || sheet.getLastRow() <= 1) {
-      return { status: 'error', message: 'Sheet Target_Bulanan kosong.' };
-    }
-
-    var targetBulan = String(payload.bulan).trim().toLowerCase();
-    var targetTahunCal = resolveCalendarYearFromAcademicYear(payload.bulan, payload.tahunAjaran);
-    var targetJenjang = String(payload.jenjang).trim();
-
-    var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 6).getDisplayValues();
-    var deleted = 0;
-
-    for (var i = rows.length - 1; i >= 0; i--) {
-      var rBulan = String(rows[i][1] || '').trim().toLowerCase();
-      var rTahun = String(rows[i][2] || '').trim();
-      var rKelas = String(rows[i][3] || '').trim();
-      var dMatch = String(canonicalClassBulanan(rKelas) || rKelas).match(/\d+/);
-      var rJenjang = dMatch ? dMatch[0] : '';
-
-      if (rBulan === targetBulan && (!rTahun || rTahun === targetTahunCal) && rJenjang === targetJenjang) {
-        sheet.deleteRow(i + 2);
-        deleted++;
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menghapus target bulanan. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheetDict = getFastSheetDictionary(ss);
+      var sheet = getSheetFromDict(sheetDict, ['Target_Bulanan', 'Target Bulanan', 'Target', 'Data_Target']);
+      if (!sheet || sheet.getLastRow() <= 1) {
+        return { status: 'error', message: 'Sheet Target_Bulanan kosong.' };
       }
-    }
 
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
+      var targetBulan = String(payload.bulan).trim().toLowerCase();
+      var targetTahunCal = resolveCalendarYearFromAcademicYear(payload.bulan, payload.tahunAjaran);
+      var targetJenjang = String(payload.jenjang).trim();
 
-    return {
-      status: 'success',
-      message: deleted + ' baris target Jenjang ' + targetJenjang + ' (' + payload.bulan + ') berhasil dihapus.'
-    };
+      var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 6).getDisplayValues();
+      var deleted = 0;
+
+      for (var i = rows.length - 1; i >= 0; i--) {
+        var rBulan = String(rows[i][1] || '').trim().toLowerCase();
+        var rTahun = String(rows[i][2] || '').trim();
+        var rKelas = String(rows[i][3] || '').trim();
+        var dMatch = String(canonicalClassBulanan(rKelas) || rKelas).match(/\d+/);
+        var rJenjang = dMatch ? dMatch[0] : '';
+
+        if (rBulan === targetBulan && (!rTahun || rTahun === targetTahunCal) && rJenjang === targetJenjang) {
+          sheet.deleteRow(i + 2);
+          deleted++;
+        }
+      }
+
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+
+      return {
+        status: 'success',
+        message: deleted + ' baris target Jenjang ' + targetJenjang + ' (' + payload.bulan + ') berhasil dihapus.'
+      };
+    });
   } catch (err) {
     Logger.log('Error deleteTargetBulananJenjang: ' + err.toString());
     return { status: 'error', message: err.toString() };

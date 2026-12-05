@@ -1,3 +1,29 @@
+# DOKUMEN REVISI SISTEM TAHAP 50.2 (revisi.md)
+================================================================================
+STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
+Tanggal Penyelesaian: 2026-12-05
+Rilis GAS Web App: Versi `@32`
+Modul: Penguatan Keamanan Menu GAS, `LockService` 33 Endpoint Tulis, Perbaikan Bug Mutasi Massal, Batch QA, Anti-IDOR Harian, Escape PDF & Failure Handler Klien ([Kode.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/Kode.gs), [auth.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/auth.gs), [setup.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/setup.gs), [harian.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/harian.gs), [harian_capaian.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/harian_capaian.gs), [bulanan_operasional.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/bulanan_operasional.gs), [bulanan.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/bulanan.gs), [raport.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/raport.gs), [modals.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/modals.html), [js_harian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_harian.html), [js_harian_capaian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_harian_capaian.html), [js_unduhan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_unduhan.html))
+================================================================================
+
+### 1. Kebutuhan & Hasil Implementasi Tahap 50.2 (Sesuai Audit Mendalam `/standar`):
+1. **Proteksi Celah Bypass & Penutupan Helper Internal (`Kode.gs`, `setup.gs`, `bulanan_operasional.gs`, `raport.gs`):**
+   - Menambahkan `assertSpreadsheetUiContext_()` pada `menuHarmonizeDatabase()`, `menuSetupDatabase()`, `menuSeedDummyDatabase()`, dan `menuClearDummyDatabase()` **sebelum** mengaktifkan `AUTH_INTERNAL_MENU_BYPASS_`, sehingga pemanggilan dari Web App (`google.script.run`) langsung ditolak (`forbidden: true`).
+   - Memberi akhiran privat `_` pada seluruh helper tulis internal (`invalidateDataCaches_`, `sortDataKelasSheetBackend_`, `cascadeRenameClassIdBackend_`, `setupDatabase_`, `harmonizeDatabaseSafe_`, `seedDailySchedules_`, `seedRaportTargetDefaults_`, `rapikanKolomDataSiswa_`, `appendUniqueDummyRowsBackend_`, `getOrCreateTargetBulananSheet_`, `ensureRaportDatabaseSchema_`) serta membuat `getAppCacheVersion()` murni *read-only*.
+2. **Perbaikan Bug Regresi & Skema Dinamis `Data_Siswa` (`Kode.gs`):**
+   - Membersihkan sisa referensi `updates`/`inserts` pada `bulkMoveOrArchiveAdminSiswa()` yang memicu `ReferenceError`, menggantinya dengan pendaftaran `targetKelas` saat `action === 'move'`.
+   - Memutakhirkan `saveAdminSiswa()`, `saveBulkAdminSiswa()`, dan `assignBatchStudentsToGroups()` agar memakai `resolveDataSiswaHeaderColsBackend_()` dan `setNumberFormat('@')` untuk NIS/NISN (aman pada sheet 6 maupun 7 kolom).
+3. **`LockService` Re-Entrant pada Seluruh 33 Endpoint Tulis & Penguatan Operasional:**
+   - Menambahkan `withScriptLockBackend_(waitMs, busyMessage, fn)` dengan penghitung kedalaman lock (`SCRIPT_LOCK_DEPTH_`) yang dijalankan **setelah** validasi autentikasi & payload pada seluruh 30 endpoint tulis lainnya di `Kode.gs`, `auth.gs`, `setup.gs`, `harian.gs`, `harian_capaian.gs`, `bulanan_operasional.gs`, dan `raport.gs`.
+   - Mengoptimalkan `saveQABatchData()` dari 8× `.setValue()` per siswa menjadi 1× `.setValues()` per baris kotor di memori (lebih cepat 8× dan aman antrean).
+   - Menambahkan akhiran acak 4 digit pada ID baru di `saveJurnal()`, `saveCapaian()`, dan `saveJadwalRecord()`, mempertahankan `ID_Raport` lama saat pembaruan di `saveRaportBatchData()`, serta menambahkan validasi kepemilikan baris (Anti-IDOR `role === 'guru'`) pada `updateJurnal()`, `updateCapaian()`, dan `updateJadwalRecord()`.
+   - Merapikan 2 blok duplikat parameter tata letak di `saveRaportSettings()` serta menambahkan `escapeHtmlPdfBackend_()` di seluruh template HTML-to-PDF (`bulanan.gs`, `harian_capaian.gs`, `raport.gs`).
+4. **Penyeragaman Modal `z-[60]` & Failure Handler Klien (`modals.html`, `js_harian.html`, `js_harian_capaian.html`, `js_unduhan.html`):**
+   - Menaikkan 6 modal lama (`#modalLoginUser`, `#modalJadwal`, `#modalExportHarian`, `#modalBuatKelompok`, `#modalAssignSingleTeacher`, `#modalKelolaKelompok`) ke `z-[60]` + `no-print`.
+   - Menambahkan `.withFailureHandler(...)`, pengunci tombol anti *double-submit* pada `submitJadwal()`, dan penanganan galat pada `getJamMengajarOptions`, `getSiswaBelumSetor`, `getMasterJadwal`, `deleteJadwalItem`, serta 5 panggilan ekspor di `js_unduhan.html`.
+
+---
+
 # DOKUMEN REVISI SISTEM TAHAP 50.1 (revisi.md)
 ================================================================================
 STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)

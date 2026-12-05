@@ -57,7 +57,7 @@ function canonicalClassSetup(str) {
   return s;
 }
 
-function setupDatabase() {
+function setupDatabase_() {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheetNames = Object.keys(DAILY_DB_SCHEMA);
@@ -96,17 +96,17 @@ function setupDatabase() {
     });
 
     // 2. Jalankan penyelarasan master data dan auto-healing data guru/siswa
-    var syncResult = harmonizeDatabaseSafe(ss);
+    var syncResult = harmonizeDatabaseSafe_(ss);
 
     // 3. Pastikan template jadwal bawaan ada jika masih kosong
-    seedDailySchedules(ss);
+    seedDailySchedules_(ss);
 
     // 4. Pastikan target awal kurikulum raport tersedia
-    seedRaportTargetDefaults(ss);
+    seedRaportTargetDefaults_(ss);
 
     SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') {
-      invalidateDataCaches();
+    if (typeof invalidateDataCaches_ === 'function') {
+      invalidateDataCaches_();
     }
     Logger.log('Setup dan Harmonisasi Database 100% Berhasil Dijalankan.');
     return {
@@ -115,12 +115,12 @@ function setupDatabase() {
       detail: syncResult
     };
   } catch (err) {
-    Logger.log('Error setupDatabase: ' + err.toString());
+    Logger.log('Error setupDatabase_: ' + err.toString());
     return { status: 'error', message: err.toString() };
   }
 }
 
-function harmonizeDatabaseSafe(ssTarget) {
+function harmonizeDatabaseSafe_(ssTarget) {
   try {
     var ss = ssTarget || SpreadsheetApp.getActiveSpreadsheet();
     var report = [];
@@ -250,7 +250,7 @@ function harmonizeDatabaseSafe(ssTarget) {
     }
 
     // --- STEP C: AUTO-RESOLVE & RAPIKAN DATA_SISWA (URUTAN BARU: ID_Siswa, Nama_Siswa, NIS, NISN, Kelas, ID_Guru) ---
-    rapikanKolomDataSiswa(ss);
+    rapikanKolomDataSiswa_(ss);
     var sheetSiswa = ss.getSheetByName('Data_Siswa');
     var totalSiswaCleaned = 0;
 
@@ -306,14 +306,14 @@ function harmonizeDatabaseSafe(ssTarget) {
     }
 
     SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') {
-      invalidateDataCaches();
+    if (typeof invalidateDataCaches_ === 'function') {
+      invalidateDataCaches_();
     }
     report.push('Harmonisasi Guru, Akun Pengguna, dan Siswa tuntas.');
     report.push('Total siswa terverifikasi: ' + totalSiswaCleaned + ' Siswa.');
     return { status: 'success', report: report };
   } catch (e) {
-    Logger.log('harmonizeDatabaseSafe Error: ' + e.toString());
+    Logger.log('harmonizeDatabaseSafe_ Error: ' + e.toString());
     return { status: 'error', message: e.toString() };
   }
 }
@@ -331,7 +331,7 @@ function formatHeaderRow(sheet, columnCount) {
   sheet.autoResizeColumns(1, columnCount);
 }
 
-function seedDailySchedules(ss) {
+function seedDailySchedules_(ss) {
   var jadwalSheet = ss.getSheetByName('Jadwal');
   if (jadwalSheet && jadwalSheet.getLastRow() <= 1) {
     var defaultJadwal = [
@@ -348,7 +348,7 @@ function seedDailySchedules(ss) {
   }
 }
 
-function seedRaportTargetDefaults(ss) {
+function seedRaportTargetDefaults_(ss) {
   var sheet = ss.getSheetByName('Master_Target_Raport');
   if (sheet && sheet.getLastRow() <= 1) {
     var defaultTargets = [
@@ -396,7 +396,9 @@ function generateDailyId(prefix, sheetName) {
 function repairAndSyncDatabase(authToken) {
   var auth = verifyAuthSessionServer(authToken, ['admin']);
   if (!auth.ok) return auth.errorRes;
-  return harmonizeDatabaseSafe();
+  return withScriptLockBackend_(25000, 'Server sedang sibuk menyinkronkan database. Silakan coba lagi.', function () {
+    return harmonizeDatabaseSafe_();
+  });
 }
 
 /**
@@ -408,7 +410,7 @@ function repairAndSyncDatabase(authToken) {
  * - Format ulang header dengan warna resmi Robbani (#005a96).
  * ============================================================================
  */
-function rapikanKolomDataSiswa(ssTarget) {
+function rapikanKolomDataSiswa_(ssTarget) {
   try {
     var ss = ssTarget || SpreadsheetApp.getActiveSpreadsheet();
     var sheetSiswa = ss.getSheetByName('Data_Siswa');
@@ -479,10 +481,10 @@ function rapikanKolomDataSiswa(ssTarget) {
       sheetSiswa.getRange(2, 1, reorderedRows.length, targetCols.length).setValues(reorderedRows);
     }
     SpreadsheetApp.flush();
-    Logger.log('rapikanKolomDataSiswa: Berhasil menata ulang kolom Data_Siswa menjadi ID_Siswa, Nama_Siswa, NIS, NISN, Kelas, ID_Guru.');
+    Logger.log('rapikanKolomDataSiswa_: Berhasil menata ulang kolom Data_Siswa menjadi ID_Siswa, Nama_Siswa, NIS, NISN, Kelas, ID_Guru.');
     return { status: 'success', message: 'Berhasil menata ulang kolom Data_Siswa', total: reorderedRows.length };
   } catch (err) {
-    Logger.log('rapikanKolomDataSiswa Error: ' + err.toString());
+    Logger.log('rapikanKolomDataSiswa_ Error: ' + err.toString());
     return { status: 'error', message: err.toString() };
   }
 }
@@ -511,7 +513,7 @@ function getDummy20252026AllSchemas() {
   return allSchemas;
 }
 
-function appendUniqueDummyRowsBackend(sheet, rows, numCols) {
+function appendUniqueDummyRowsBackend_(sheet, rows, numCols) {
   if (!sheet || !rows || rows.length === 0) return 0;
   var existingIds = {};
   var lastRow = sheet.getLastRow();
@@ -542,7 +544,8 @@ function seedDummyDatabase(authToken) {
     var auth = verifyAuthSessionServer(authToken, ['admin']);
     if (!auth.ok) return auth.errorRes;
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    return withScriptLockBackend_(25000, 'Server sedang sibuk mengisi data dummy. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
     var allSchemas = getDummy20252026AllSchemas();
     var sheetsMap = {};
 
@@ -576,8 +579,8 @@ function seedDummyDatabase(authToken) {
       insertedSummary.Data_Kelas = 0;
     }
 
-    if (typeof sortDataKelasSheetBackend === 'function') {
-      sortDataKelasSheetBackend(sheetsMap.Data_Kelas);
+    if (typeof sortDataKelasSheetBackend_ === 'function') {
+      sortDataKelasSheetBackend_(sheetsMap.Data_Kelas);
     }
 
     var activeClasses = [];
@@ -660,7 +663,7 @@ function seedDummyDatabase(authToken) {
         studentRowsToAdd.push([dumStId, fn + ' ' + ln, nisVal, nisnVal, clsObj.id, assignedGuru.id]);
       }
     }
-    insertedSummary.Data_Siswa = appendUniqueDummyRowsBackend(sheetsMap.Data_Siswa, studentRowsToAdd, 6);
+    insertedSummary.Data_Siswa = appendUniqueDummyRowsBackend_(sheetsMap.Data_Siswa, studentRowsToAdd, 6);
 
     var activeStudents = [];
     if (sheetsMap.Data_Siswa.getLastRow() > 1) {
@@ -674,7 +677,7 @@ function seedDummyDatabase(authToken) {
 
     // 5. Sinkronisasi Data_Pengguna (Admin & seluruh guru)
     var userWasEmpty = (sheetsMap.Data_Pengguna.getLastRow() <= 1);
-    harmonizeDatabaseSafe(ss);
+    harmonizeDatabaseSafe_(ss);
     insertedSummary.Data_Pengguna = userWasEmpty ? Math.max(sheetsMap.Data_Pengguna.getLastRow() - 1, 0) : 0;
 
     // 6. Kalender 12 Bulan Penuh TP 2025/2026 (Juli 2025 s.d. Juni 2026)
@@ -728,7 +731,7 @@ function seedDummyDatabase(authToken) {
         ]);
       }
     }
-    insertedSummary.Target_Bulanan = appendUniqueDummyRowsBackend(sheetsMap.Target_Bulanan, targetRows, 6);
+    insertedSummary.Target_Bulanan = appendUniqueDummyRowsBackend_(sheetsMap.Target_Bulanan, targetRows, 6);
 
     // 8. Log_Monitoring (semua siswa x 12 bulan TP 2025/2026)
     var logRows = [];
@@ -766,7 +769,7 @@ function seedDummyDatabase(authToken) {
         ]);
       }
     }
-    insertedSummary.Log_Monitoring = appendUniqueDummyRowsBackend(sheetsMap.Log_Monitoring, logRows, 15);
+    insertedSummary.Log_Monitoring = appendUniqueDummyRowsBackend_(sheetsMap.Log_Monitoring, logRows, 15);
 
     // 9. Jadwal (1 jadwal per kelas aktif)
     var daysArr = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
@@ -784,7 +787,7 @@ function seedDummyDatabase(authToken) {
         gJad.id
       ]);
     }
-    insertedSummary.Jadwal = appendUniqueDummyRowsBackend(sheetsMap.Jadwal, jadwalRows, 6);
+    insertedSummary.Jadwal = appendUniqueDummyRowsBackend_(sheetsMap.Jadwal, jadwalRows, 6);
 
     // 10. Jurnal (semua kelas x 12 tanggal bulanan TP 2025/2026)
     var jurnalRows = [];
@@ -815,7 +818,7 @@ function seedDummyDatabase(authToken) {
         ]);
       }
     }
-    insertedSummary.Jurnal = appendUniqueDummyRowsBackend(sheetsMap.Jurnal, jurnalRows, 14);
+    insertedSummary.Jurnal = appendUniqueDummyRowsBackend_(sheetsMap.Jurnal, jurnalRows, 14);
 
     // Build lookup 1 siswa perwakilan per rombel untuk Presensi & Capaian Harian
     var repStudentByClass = {};
@@ -846,7 +849,7 @@ function seedDummyDatabase(authToken) {
         ]);
       }
     }
-    insertedSummary.Presensi = appendUniqueDummyRowsBackend(sheetsMap.Presensi, presensiRows, 7);
+    insertedSummary.Presensi = appendUniqueDummyRowsBackend_(sheetsMap.Presensi, presensiRows, 7);
 
     // 12. Capaian Harian (setoran per kelas x 12 bulan TP 2025/2026)
     var capaianRows = [];
@@ -875,7 +878,7 @@ function seedDummyDatabase(authToken) {
         ]);
       }
     }
-    insertedSummary.Capaian = appendUniqueDummyRowsBackend(sheetsMap.Capaian, capaianRows, 12);
+    insertedSummary.Capaian = appendUniqueDummyRowsBackend_(sheetsMap.Capaian, capaianRows, 12);
 
     // 13. Master_Indikator_QA (5 indikator baku bila kosong)
     if (sheetsMap.Master_Indikator_QA.getLastRow() <= 1) {
@@ -925,7 +928,7 @@ function seedDummyDatabase(authToken) {
         ]);
       }
     }
-    insertedSummary.QA_AlQuran = appendUniqueDummyRowsBackend(sheetsMap.QA_AlQuran, qaRows, 13);
+    insertedSummary.QA_AlQuran = appendUniqueDummyRowsBackend_(sheetsMap.QA_AlQuran, qaRows, 13);
 
     // 15. Master_Target_Raport (jenjang 1 s.d. 6, Semester Ganjil & Genap)
     if (sheetsMap.Master_Target_Raport.getLastRow() <= 1) {
@@ -1020,11 +1023,11 @@ function seedDummyDatabase(authToken) {
         ]);
       }
     }
-    insertedSummary.Data_Raport = appendUniqueDummyRowsBackend(sheetsMap.Data_Raport, raportRows, 27);
+    insertedSummary.Data_Raport = appendUniqueDummyRowsBackend_(sheetsMap.Data_Raport, raportRows, 27);
 
     SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') {
-      invalidateDataCaches();
+    if (typeof invalidateDataCaches_ === 'function') {
+      invalidateDataCaches_();
     }
 
     var totalNew = 0;
@@ -1034,6 +1037,7 @@ function seedDummyDatabase(authToken) {
       : 'Seluruh data dummy TP 2025/2026 sudah tersedia lengkap (tidak ada duplikasi baru).';
 
     return { status: 'success', message: msg, inserted: insertedSummary, totalInserted: totalNew };
+    });
   } catch (err) {
     Logger.log('seedDummyDatabase Error: ' + err.toString());
     return { status: 'error', message: err.toString() };
@@ -1049,50 +1053,52 @@ function clearDummyDatabase20252026(authToken) {
     var auth = verifyAuthSessionServer(authToken, ['admin']);
     if (!auth.ok) return auth.errorRes;
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var allSchemas = getDummy20252026AllSchemas();
-    var removedSummary = {};
-    var totalRemoved = 0;
+    return withScriptLockBackend_(25000, 'Server sedang sibuk membersihkan data dummy. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var allSchemas = getDummy20252026AllSchemas();
+      var removedSummary = {};
+      var totalRemoved = 0;
 
-    Object.keys(allSchemas).forEach(function (name) {
-      var sheet = ss.getSheetByName(name);
-      if (!sheet || sheet.getLastRow() <= 1) {
-        removedSummary[name] = 0;
-        return;
-      }
-      var lastRow = sheet.getLastRow();
-      var lastCol = Math.max(sheet.getLastColumn(), allSchemas[name].length);
-      var rows = sheet.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues();
-      var kept = [];
-      var removed = 0;
-      for (var i = 0; i < rows.length; i++) {
-        var col0 = String(rows[i][0] || '').trim();
-        if (col0.indexOf('DMY2526-') === 0) {
-          removed++;
-        } else {
-          kept.push(rows[i]);
+      Object.keys(allSchemas).forEach(function (name) {
+        var sheet = ss.getSheetByName(name);
+        if (!sheet || sheet.getLastRow() <= 1) {
+          removedSummary[name] = 0;
+          return;
         }
-      }
-      if (removed > 0) {
-        if (kept.length > 0) {
-          sheet.getRange(2, 1, kept.length, lastCol).setValues(kept);
+        var lastRow = sheet.getLastRow();
+        var lastCol = Math.max(sheet.getLastColumn(), allSchemas[name].length);
+        var rows = sheet.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues();
+        var kept = [];
+        var removed = 0;
+        for (var i = 0; i < rows.length; i++) {
+          var col0 = String(rows[i][0] || '').trim();
+          if (col0.indexOf('DMY2526-') === 0) {
+            removed++;
+          } else {
+            kept.push(rows[i]);
+          }
         }
-        sheet.deleteRows(2 + kept.length, removed);
+        if (removed > 0) {
+          if (kept.length > 0) {
+            sheet.getRange(2, 1, kept.length, lastCol).setValues(kept);
+          }
+          sheet.deleteRows(2 + kept.length, removed);
+        }
+        removedSummary[name] = removed;
+        totalRemoved += removed;
+      });
+
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') {
+        invalidateDataCaches_();
       }
-      removedSummary[name] = removed;
-      totalRemoved += removed;
+
+      var msg = totalRemoved > 0
+        ? ('Berhasil menghapus ' + totalRemoved + ' baris data dummy TP 2025/2026 tanpa mengganggu data asli.')
+        : 'Tidak ditemukan baris data dummy TP 2025/2026 untuk dihapus.';
+
+      return { status: 'success', message: msg, removed: removedSummary, totalRemoved: totalRemoved };
     });
-
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') {
-      invalidateDataCaches();
-    }
-
-    var msg = totalRemoved > 0
-      ? ('Berhasil menghapus ' + totalRemoved + ' baris data dummy TP 2025/2026 tanpa mengganggu data asli.')
-      : 'Tidak ditemukan baris data dummy TP 2025/2026 untuk dihapus.';
-
-    return { status: 'success', message: msg, removed: removedSummary, totalRemoved: totalRemoved };
   } catch (err) {
     Logger.log('clearDummyDatabase20252026 Error: ' + err.toString());
     return { status: 'error', message: err.toString() };

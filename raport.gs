@@ -18,13 +18,13 @@
  * 1. AUTO-INITIALIZE & PENYELARASAN DATABASE RAPOR
  * ============================================================================
  */
-function ensureRaportDatabaseSchema(ssTarget) {
+function ensureRaportDatabaseSchema_(ssTarget) {
   try {
     var ss = ssTarget || SpreadsheetApp.getActiveSpreadsheet();
 
     // 1. Harmonisasi & Penataan Kolom Data_Siswa (Urutan: ID_Siswa, Nama_Siswa, NIS, NISN, Kelas, ID_Guru)
-    if (typeof rapikanKolomDataSiswa === 'function') {
-      rapikanKolomDataSiswa(ss);
+    if (typeof rapikanKolomDataSiswa_ === 'function') {
+      rapikanKolomDataSiswa_(ss);
     } else {
       var sheetSiswa = ss.getSheetByName('Data_Siswa');
       if (sheetSiswa && sheetSiswa.getLastColumn() > 0) {
@@ -103,7 +103,7 @@ function ensureRaportDatabaseSchema(ssTarget) {
     SpreadsheetApp.flush();
     return { status: 'success', message: 'Skema basis data raport berhasil diselaraskan.' };
   } catch (err) {
-    Logger.log('Error ensureRaportDatabaseSchema: ' + err.toString());
+    Logger.log('Error ensureRaportDatabaseSchema_: ' + err.toString());
     return { status: 'error', message: err.toString() };
   }
 }
@@ -607,120 +607,99 @@ function saveRaportSettings(payload, authToken) {
     var auth = verifyAuthSessionServer(authToken, ['admin'], payload);
     if (!auth.ok) return auth.errorRes;
     if (!payload) return { status: 'error', message: 'Data pengaturan kosong.' };
-    var props = PropertiesService.getScriptProperties();
 
-    var existingParsed = {};
-    try {
-      var rawPrev = props.getProperty('ROBBANI_RAPORT_SETTINGS');
-      if (rawPrev) existingParsed = JSON.parse(rawPrev) || {};
-    } catch (ePrev) {}
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan pengaturan rapor. Silakan coba lagi.', function () {
+      var props = PropertiesService.getScriptProperties();
 
-    var normFooter = (typeof normalizeGoogleDriveImageUrlBackend === 'function')
-      ? normalizeGoogleDriveImageUrlBackend(payload.footerImageUrl !== undefined ? payload.footerImageUrl : '')
-      : String(payload.footerImageUrl || '').trim();
-    var hasExplicitWmSave = (payload.watermarkImageUrl !== undefined);
-    var prevWmVal = (existingParsed.watermarkImageUrl !== undefined)
-      ? String(existingParsed.watermarkImageUrl || '').trim()
-      : DEFAULT_RAPORT_WATERMARK_URL;
-    var rawWmSave = hasExplicitWmSave ? String(payload.watermarkImageUrl || '').trim() : prevWmVal;
-    var normWmSave = (rawWmSave && typeof normalizeGoogleDriveImageUrlBackend === 'function')
-      ? normalizeGoogleDriveImageUrlBackend(rawWmSave)
-      : rawWmSave;
-    var logoSekolahH = (!isNaN(parseInt(payload.logoSekolahHeight, 10)))
-      ? Math.min(140, Math.max(35, parseInt(payload.logoSekolahHeight, 10)))
-      : 74;
-    var logoWafaH = (!isNaN(parseInt(payload.logoWafaHeight, 10)))
-      ? Math.min(130, Math.max(30, parseInt(payload.logoWafaHeight, 10)))
-      : 54;
+      var existingParsed = {};
+      try {
+        var rawPrev = props.getProperty('ROBBANI_RAPORT_SETTINGS');
+        if (rawPrev) existingParsed = JSON.parse(rawPrev) || {};
+      } catch (ePrev) {}
 
-    var nextLayout;
-    if (payload.raportLayout && typeof payload.raportLayout === 'object') {
-      nextLayout = sanitizeRaportLayoutServer(payload.raportLayout, logoSekolahH, logoWafaH);
-    } else {
-      nextLayout = sanitizeRaportLayoutServer(existingParsed.raportLayout, logoSekolahH, logoWafaH);
-      if (payload.logoSekolahHeight !== undefined) nextLayout.logoSekolah.heightPx = logoSekolahH;
-      if (payload.logoWafaHeight !== undefined) nextLayout.logoWafa.heightPx = logoWafaH;
-      if (payload.bodyFontSizePt !== undefined) {
-        nextLayout.bodyFontSizePt = clampRaportLayoutNum(payload.bodyFontSizePt, 8.5, 14, nextLayout.bodyFontSizePt || 12, 1);
-      }
-      if (payload.kopTopPx !== undefined) {
-        nextLayout.kopTopPx = clampRaportLayoutNum(payload.kopTopPx, 0, 120, nextLayout.kopTopPx || 0, 0);
-      }
-      if (payload.kopMarginBottomPx !== undefined) {
-        nextLayout.kopMarginBottomPx = clampRaportLayoutNum(payload.kopMarginBottomPx, 0, 120, nextLayout.kopMarginBottomPx || 14, 0);
-      }
-      if (payload.bodyLineHeight !== undefined) {
-        nextLayout.bodyLineHeight = clampRaportLayoutNum(payload.bodyLineHeight, 1.0, 1.8, nextLayout.bodyLineHeight || 1.35, 2);
-      }
-      if (payload.signeeGapPx !== undefined) {
-        nextLayout.signeeGapPx = clampRaportLayoutNum(payload.signeeGapPx, 30, 150, nextLayout.signeeGapPx || 64, 0);
-      }
-      if (payload.kopTopPx !== undefined) {
-        nextLayout.kopTopPx = clampRaportLayoutNum(payload.kopTopPx, 0, 120, nextLayout.kopTopPx || 0, 0);
-      }
-      if (payload.kopMarginBottomPx !== undefined) {
-        nextLayout.kopMarginBottomPx = clampRaportLayoutNum(payload.kopMarginBottomPx, 0, 120, nextLayout.kopMarginBottomPx || 14, 0);
-      }
-      if (payload.bodyLineHeight !== undefined) {
-        nextLayout.bodyLineHeight = clampRaportLayoutNum(payload.bodyLineHeight, 1.0, 1.8, nextLayout.bodyLineHeight || 1.35, 2);
-      }
-      if (payload.signeeGapPx !== undefined) {
-        nextLayout.signeeGapPx = clampRaportLayoutNum(payload.signeeGapPx, 30, 150, nextLayout.signeeGapPx || 64, 0);
-      }
-      if (payload.kopTopPx !== undefined) {
-        nextLayout.kopTopPx = clampRaportLayoutNum(payload.kopTopPx, 0, 120, nextLayout.kopTopPx || 0, 0);
-      }
-      if (payload.kopMarginBottomPx !== undefined) {
-        nextLayout.kopMarginBottomPx = clampRaportLayoutNum(payload.kopMarginBottomPx, 0, 120, nextLayout.kopMarginBottomPx || 14, 0);
-      }
-      if (payload.bodyLineHeight !== undefined) {
-        nextLayout.bodyLineHeight = clampRaportLayoutNum(payload.bodyLineHeight, 1.0, 1.8, nextLayout.bodyLineHeight || 1.35, 2);
-      }
-      if (payload.signeeGapPx !== undefined) {
-        nextLayout.signeeGapPx = clampRaportLayoutNum(payload.signeeGapPx, 30, 150, nextLayout.signeeGapPx || 64, 0);
-      }
-    }
+      var normFooter = (typeof normalizeGoogleDriveImageUrlBackend === 'function')
+        ? normalizeGoogleDriveImageUrlBackend(payload.footerImageUrl !== undefined ? payload.footerImageUrl : '')
+        : String(payload.footerImageUrl || '').trim();
+      var hasExplicitWmSave = (payload.watermarkImageUrl !== undefined);
+      var prevWmVal = (existingParsed.watermarkImageUrl !== undefined)
+        ? String(existingParsed.watermarkImageUrl || '').trim()
+        : DEFAULT_RAPORT_WATERMARK_URL;
+      var rawWmSave = hasExplicitWmSave ? String(payload.watermarkImageUrl || '').trim() : prevWmVal;
+      var normWmSave = (rawWmSave && typeof normalizeGoogleDriveImageUrlBackend === 'function')
+        ? normalizeGoogleDriveImageUrlBackend(rawWmSave)
+        : rawWmSave;
+      var logoSekolahH = (!isNaN(parseInt(payload.logoSekolahHeight, 10)))
+        ? Math.min(140, Math.max(35, parseInt(payload.logoSekolahHeight, 10)))
+        : 74;
+      var logoWafaH = (!isNaN(parseInt(payload.logoWafaHeight, 10)))
+        ? Math.min(130, Math.max(30, parseInt(payload.logoWafaHeight, 10)))
+        : 54;
 
-    var nextTemplates = sanitizeRaportNoteTemplatesServer(
-      payload.noteTemplates !== undefined ? payload.noteTemplates : (existingParsed.noteTemplates || getRaportSettings().noteTemplates)
-    );
-    var nextDescRules = sanitizeRaportDeskripsiRulesServer(
-      payload.deskripsiPredikatRules !== undefined ? payload.deskripsiPredikatRules : existingParsed.deskripsiPredikatRules
-    );
+      var nextLayout;
+      if (payload.raportLayout && typeof payload.raportLayout === 'object') {
+        nextLayout = sanitizeRaportLayoutServer(payload.raportLayout, logoSekolahH, logoWafaH);
+      } else {
+        nextLayout = sanitizeRaportLayoutServer(existingParsed.raportLayout, logoSekolahH, logoWafaH);
+        if (payload.logoSekolahHeight !== undefined) nextLayout.logoSekolah.heightPx = logoSekolahH;
+        if (payload.logoWafaHeight !== undefined) nextLayout.logoWafa.heightPx = logoWafaH;
+        if (payload.bodyFontSizePt !== undefined) {
+          nextLayout.bodyFontSizePt = clampRaportLayoutNum(payload.bodyFontSizePt, 8.5, 14, nextLayout.bodyFontSizePt || 12, 1);
+        }
+        if (payload.kopTopPx !== undefined) {
+          nextLayout.kopTopPx = clampRaportLayoutNum(payload.kopTopPx, 0, 120, nextLayout.kopTopPx || 0, 0);
+        }
+        if (payload.kopMarginBottomPx !== undefined) {
+          nextLayout.kopMarginBottomPx = clampRaportLayoutNum(payload.kopMarginBottomPx, 0, 120, nextLayout.kopMarginBottomPx || 14, 0);
+        }
+        if (payload.bodyLineHeight !== undefined) {
+          nextLayout.bodyLineHeight = clampRaportLayoutNum(payload.bodyLineHeight, 1.0, 1.8, nextLayout.bodyLineHeight || 1.35, 2);
+        }
+        if (payload.signeeGapPx !== undefined) {
+          nextLayout.signeeGapPx = clampRaportLayoutNum(payload.signeeGapPx, 30, 150, nextLayout.signeeGapPx || 64, 0);
+        }
+      }
 
-    // Simpan pengaturan publik rapor (pejabat mengikuti menu Pejabat Penandatangan terpusat)
-    var cleanSettings = {
-      namaSekolah: String(payload.namaSekolah || 'SDIT Robbani').trim(),
-      tempatTitimangsa: String(payload.tempatTitimangsa || 'Banjarbaru').trim(),
-      tanggalRaport: String(payload.tanggalRaport || '26 Juni 2026').trim(),
-      tahunPelajaran: String(payload.tahunPelajaran || '2025/2026').trim(),
-      semester: String(payload.semester || 'Genap').trim(),
-      alamatSekolah: String(payload.alamatSekolah || 'Jl. Bumi Berkat 5, RT. 10 Sungai Ulin').trim(),
-      footerImageUrl: normFooter || '',
-      watermarkImageUrl: normWmSave || '',
-      logoSekolahHeight: nextLayout.logoSekolah.heightPx,
-      logoWafaHeight: nextLayout.logoWafa.heightPx,
-      raportLayout: nextLayout,
-      deskripsiPredikatRules: nextDescRules
-    };
-    props.setProperty('ROBBANI_RAPORT_SETTINGS', JSON.stringify(cleanSettings));
-    props.setProperty('ROBBANI_RAPORT_NOTE_TEMPLATES', JSON.stringify(nextTemplates));
+      var nextTemplates = sanitizeRaportNoteTemplatesServer(
+        payload.noteTemplates !== undefined ? payload.noteTemplates : (existingParsed.noteTemplates || getRaportSettings().noteTemplates)
+      );
+      var nextDescRules = sanitizeRaportDeskripsiRulesServer(
+        payload.deskripsiPredikatRules !== undefined ? payload.deskripsiPredikatRules : existingParsed.deskripsiPredikatRules
+      );
 
-    // Kelola Gemini API Key secara terpisah dan aman di Script Properties
-    if (payload.clearGeminiApiKey === true) {
-      props.deleteProperty('ROBBANI_GEMINI_API_KEY');
-    } else if (payload.geminiApiKey && String(payload.geminiApiKey).trim()) {
-      props.setProperty('ROBBANI_GEMINI_API_KEY', String(payload.geminiApiKey).trim());
-    }
+      // Simpan pengaturan publik rapor (pejabat mengikuti menu Pejabat Penandatangan terpusat)
+      var cleanSettings = {
+        namaSekolah: String(payload.namaSekolah || 'SDIT Robbani').trim(),
+        tempatTitimangsa: String(payload.tempatTitimangsa || 'Banjarbaru').trim(),
+        tanggalRaport: String(payload.tanggalRaport || '26 Juni 2026').trim(),
+        tahunPelajaran: String(payload.tahunPelajaran || '2025/2026').trim(),
+        semester: String(payload.semester || 'Genap').trim(),
+        alamatSekolah: String(payload.alamatSekolah || 'Jl. Bumi Berkat 5, RT. 10 Sungai Ulin').trim(),
+        footerImageUrl: normFooter || '',
+        watermarkImageUrl: normWmSave || '',
+        logoSekolahHeight: nextLayout.logoSekolah.heightPx,
+        logoWafaHeight: nextLayout.logoWafa.heightPx,
+        raportLayout: nextLayout,
+        deskripsiPredikatRules: nextDescRules
+      };
+      props.setProperty('ROBBANI_RAPORT_SETTINGS', JSON.stringify(cleanSettings));
+      props.setProperty('ROBBANI_RAPORT_NOTE_TEMPLATES', JSON.stringify(nextTemplates));
 
-    var hasKey = Boolean(String(props.getProperty('ROBBANI_GEMINI_API_KEY') || '').trim());
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-    return {
-      status: 'success',
-      message: 'Pengaturan rapor & AI berhasil disimpan!',
-      hasGeminiApiKey: hasKey,
-      settings: getRaportSettings()
-    };
+      // Kelola Gemini API Key secara terpisah dan aman di Script Properties
+      if (payload.clearGeminiApiKey === true) {
+        props.deleteProperty('ROBBANI_GEMINI_API_KEY');
+      } else if (payload.geminiApiKey && String(payload.geminiApiKey).trim()) {
+        props.setProperty('ROBBANI_GEMINI_API_KEY', String(payload.geminiApiKey).trim());
+      }
+
+      var hasKey = Boolean(String(props.getProperty('ROBBANI_GEMINI_API_KEY') || '').trim());
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+      return {
+        status: 'success',
+        message: 'Pengaturan rapor & AI berhasil disimpan!',
+        hasGeminiApiKey: hasKey,
+        settings: getRaportSettings()
+      };
+    });
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }
@@ -731,14 +710,16 @@ function saveRaportNoteTemplatesOnly(templatesPayload, authToken) {
     var auth = verifyAuthSessionServer(authToken, ['admin']);
     if (!auth.ok) return auth.errorRes;
     var cleanTemplates = sanitizeRaportNoteTemplatesServer(templatesPayload);
-    var props = PropertiesService.getScriptProperties();
-    props.setProperty('ROBBANI_RAPORT_NOTE_TEMPLATES', JSON.stringify(cleanTemplates));
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-    return {
-      status: 'success',
-      message: 'Daftar template catatan rapor berhasil disimpan!',
-      noteTemplates: cleanTemplates
-    };
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan template catatan rapor. Silakan coba lagi.', function () {
+      var props = PropertiesService.getScriptProperties();
+      props.setProperty('ROBBANI_RAPORT_NOTE_TEMPLATES', JSON.stringify(cleanTemplates));
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+      return {
+        status: 'success',
+        message: 'Daftar template catatan rapor berhasil disimpan!',
+        noteTemplates: cleanTemplates
+      };
+    });
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }
@@ -751,30 +732,32 @@ function saveRaportLayoutSettings(layoutPayload, authToken) {
     if (!layoutPayload || typeof layoutPayload !== 'object') {
       return { status: 'error', message: 'Data tata letak rapor tidak valid.' };
     }
-    var current = getRaportSettings();
-    var cleanLayout = sanitizeRaportLayoutServer(layoutPayload, current.logoSekolahHeight, current.logoWafaHeight);
-    var props = PropertiesService.getScriptProperties();
-    var stored = {
-      namaSekolah: String(current.namaSekolah || 'SDIT Robbani').trim(),
-      tempatTitimangsa: String(current.tempatTitimangsa || 'Banjarbaru').trim(),
-      tanggalRaport: String(current.tanggalRaport || '26 Juni 2026').trim(),
-      tahunPelajaran: String(current.tahunPelajaran || '2025/2026').trim(),
-      semester: String(current.semester || 'Genap').trim(),
-      alamatSekolah: String(current.alamatSekolah || 'Jl. Bumi Berkat 5, RT. 10 Sungai Ulin').trim(),
-      footerImageUrl: String(current.footerImageUrl || '').trim(),
-      watermarkImageUrl: (current.watermarkImageUrl !== undefined) ? String(current.watermarkImageUrl || '').trim() : DEFAULT_RAPORT_WATERMARK_URL,
-      logoSekolahHeight: cleanLayout.logoSekolah.heightPx,
-      logoWafaHeight: cleanLayout.logoWafa.heightPx,
-      raportLayout: cleanLayout,
-      deskripsiPredikatRules: sanitizeRaportDeskripsiRulesServer(current.deskripsiPredikatRules)
-    };
-    props.setProperty('ROBBANI_RAPORT_SETTINGS', JSON.stringify(stored));
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-    return {
-      status: 'success',
-      message: 'Tata letak kop & watermark rapor berhasil disimpan permanen!',
-      settings: getRaportSettings()
-    };
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan tata letak rapor. Silakan coba lagi.', function () {
+      var current = getRaportSettings();
+      var cleanLayout = sanitizeRaportLayoutServer(layoutPayload, current.logoSekolahHeight, current.logoWafaHeight);
+      var props = PropertiesService.getScriptProperties();
+      var stored = {
+        namaSekolah: String(current.namaSekolah || 'SDIT Robbani').trim(),
+        tempatTitimangsa: String(current.tempatTitimangsa || 'Banjarbaru').trim(),
+        tanggalRaport: String(current.tanggalRaport || '26 Juni 2026').trim(),
+        tahunPelajaran: String(current.tahunPelajaran || '2025/2026').trim(),
+        semester: String(current.semester || 'Genap').trim(),
+        alamatSekolah: String(current.alamatSekolah || 'Jl. Bumi Berkat 5, RT. 10 Sungai Ulin').trim(),
+        footerImageUrl: String(current.footerImageUrl || '').trim(),
+        watermarkImageUrl: (current.watermarkImageUrl !== undefined) ? String(current.watermarkImageUrl || '').trim() : DEFAULT_RAPORT_WATERMARK_URL,
+        logoSekolahHeight: cleanLayout.logoSekolah.heightPx,
+        logoWafaHeight: cleanLayout.logoWafa.heightPx,
+        raportLayout: cleanLayout,
+        deskripsiPredikatRules: sanitizeRaportDeskripsiRulesServer(current.deskripsiPredikatRules)
+      };
+      props.setProperty('ROBBANI_RAPORT_SETTINGS', JSON.stringify(stored));
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+      return {
+        status: 'success',
+        message: 'Tata letak kop & watermark rapor berhasil disimpan permanen!',
+        settings: getRaportSettings()
+      };
+    });
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }
@@ -911,58 +894,60 @@ function saveRaportCurriculumTargets(targetsArray, authToken) {
       return { status: 'error', message: 'Data target kurikulum kosong.' };
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    ensureRaportDatabaseSchema(ss);
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan target kurikulum. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      ensureRaportDatabaseSchema_(ss);
 
-    var sheet = ss.getSheetByName('Master_Target_Raport');
-    if (sheet.getLastColumn() < 6) {
-      sheet.getRange(1, 6).setValue('Tahfidz_Bagian_JSON');
-    }
-    var existingRows = sheet.getLastRow() > 1 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, Math.min(Math.max(sheet.getLastColumn(), 6), 6)).getDisplayValues() : [];
-    var rowMap = {};
+      var sheet = ss.getSheetByName('Master_Target_Raport');
+      if (sheet.getLastColumn() < 6) {
+        sheet.getRange(1, 6).setValue('Tahfidz_Bagian_JSON');
+      }
+      var existingRows = sheet.getLastRow() > 1 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, Math.min(Math.max(sheet.getLastColumn(), 6), 6)).getDisplayValues() : [];
+      var rowMap = {};
 
-    for (var e = 0; e < existingRows.length; e++) {
-      var key = String(existingRows[e][0]).trim() + '_' + String(existingRows[e][1]).trim().toLowerCase();
-      rowMap[key] = e + 2;
-    }
+      for (var e = 0; e < existingRows.length; e++) {
+        var key = String(existingRows[e][0]).trim() + '_' + String(existingRows[e][1]).trim().toLowerCase();
+        rowMap[key] = e + 2;
+      }
 
-    var toInsert = [];
-    targetsArray.forEach(function (t) {
-      var keyT = String(t.jenjang).trim() + '_' + String(t.semester || 'Genap').trim().toLowerCase();
-      var bagList = [];
-      if (Array.isArray(t.tahfidzBagianList)) {
-        for (var bi = 0; bi < t.tahfidzBagianList.length; bi++) {
-          var bt = String(t.tahfidzBagianList[bi] || '').trim();
-          if (bt) bagList.push(bt);
+      var toInsert = [];
+      targetsArray.forEach(function (t) {
+        var keyT = String(t.jenjang).trim() + '_' + String(t.semester || 'Genap').trim().toLowerCase();
+        var bagList = [];
+        if (Array.isArray(t.tahfidzBagianList)) {
+          for (var bi = 0; bi < t.tahfidzBagianList.length; bi++) {
+            var bt = String(t.tahfidzBagianList[bi] || '').trim();
+            if (bt) bagList.push(bt);
+          }
+        } else {
+          if (t.tahfidzSurahBagian1 && String(t.tahfidzSurahBagian1).trim()) bagList.push(String(t.tahfidzSurahBagian1).trim());
+          if (t.tahfidzSurahBagian2 && String(t.tahfidzSurahBagian2).trim()) bagList.push(String(t.tahfidzSurahBagian2).trim());
         }
-      } else {
-        if (t.tahfidzSurahBagian1 && String(t.tahfidzSurahBagian1).trim()) bagList.push(String(t.tahfidzSurahBagian1).trim());
-        if (t.tahfidzSurahBagian2 && String(t.tahfidzSurahBagian2).trim()) bagList.push(String(t.tahfidzSurahBagian2).trim());
-      }
-      var targetCombined = String(t.tahfidzTargetSemester || '').trim() || buildCombinedTargetRangeBackend(bagList);
-      var newVals = [
-        t.jenjang,
-        t.semester || 'Genap',
-        targetCombined,
-        bagList[0] || '',
-        bagList[1] || '',
-        JSON.stringify(bagList)
-      ];
+        var targetCombined = String(t.tahfidzTargetSemester || '').trim() || buildCombinedTargetRangeBackend(bagList);
+        var newVals = [
+          t.jenjang,
+          t.semester || 'Genap',
+          targetCombined,
+          bagList[0] || '',
+          bagList[1] || '',
+          JSON.stringify(bagList)
+        ];
 
-      if (rowMap[keyT]) {
-        sheet.getRange(rowMap[keyT], 1, 1, 6).setValues([newVals]);
-      } else {
-        toInsert.push(newVals);
+        if (rowMap[keyT]) {
+          sheet.getRange(rowMap[keyT], 1, 1, 6).setValues([newVals]);
+        } else {
+          toInsert.push(newVals);
+        }
+      });
+
+      if (toInsert.length > 0) {
+        sheet.getRange(sheet.getLastRow() + 1, 1, toInsert.length, 6).setValues(toInsert);
       }
+
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+      return { status: 'success', message: 'Target kurikulum surah berhasil diperbarui!' };
     });
-
-    if (toInsert.length > 0) {
-      sheet.getRange(sheet.getLastRow() + 1, 1, toInsert.length, 6).setValues(toInsert);
-    }
-
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-    return { status: 'success', message: 'Target kurikulum surah berhasil diperbarui!' };
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }
@@ -1347,68 +1332,78 @@ function saveStudentNisNisn(idSiswa, nis, nisn, authToken) {
     if (!auth.ok) return auth.errorRes;
     if (!idSiswa) return { status: 'error', message: 'ID Siswa tidak valid.' };
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    ensureRaportDatabaseSchema(ss);
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan NIS/NISN siswa. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      ensureRaportDatabaseSchema_(ss);
 
-    var sheetSiswa = ss.getSheetByName('Data_Siswa');
-    if (!sheetSiswa || sheetSiswa.getLastRow() <= 1) {
-      return { status: 'error', message: 'Sheet Data_Siswa tidak ditemukan.' };
-    }
-
-    var lastCol = sheetSiswa.getLastColumn();
-    var headers = sheetSiswa.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
-
-    var colId = 0, colNis = -1, colNisn = -1, colGuru = -1;
-    for (var h = 0; h < headers.length; h++) {
-      var hName = String(headers[h] || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (hName === 'IDSISWA' || hName === 'ID') colId = h;
-      else if (hName === 'NIS') colNis = h;
-      else if (hName === 'NISN') colNisn = h;
-      else if (hName === 'IDGURU' || hName === 'GURU' || hName === 'PEMBIMBING') colGuru = h;
-    }
-
-    if (colNis === -1 || colNisn === -1) {
-      ensureRaportDatabaseSchema(ss);
-      headers = sheetSiswa.getRange(1, 1, 1, sheetSiswa.getLastColumn()).getDisplayValues()[0];
-      for (var h2 = 0; h2 < headers.length; h2++) {
-        var hName2 = String(headers[h2] || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-        if (hName2 === 'NIS') colNis = h2;
-        else if (hName2 === 'NISN') colNisn = h2;
+      var sheetSiswa = ss.getSheetByName('Data_Siswa');
+      if (!sheetSiswa || sheetSiswa.getLastRow() <= 1) {
+        return { status: 'error', message: 'Sheet Data_Siswa tidak ditemukan.' };
       }
-    }
 
-    var sData = sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, lastCol).getDisplayValues();
-    var targetSId = String(idSiswa).trim().toLowerCase();
-    var targetRowIndex = -1;
+      var lastCol = sheetSiswa.getLastColumn();
+      var headers = sheetSiswa.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
 
-    for (var i = 0; i < sData.length; i++) {
-      if (String(sData[i][colId] || '').trim().toLowerCase() === targetSId) {
-        targetRowIndex = i + 2;
-        break;
+      var colId = 0, colNis = -1, colNisn = -1, colGuru = -1;
+      for (var h = 0; h < headers.length; h++) {
+        var hName = String(headers[h] || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (hName === 'IDSISWA' || hName === 'ID') colId = h;
+        else if (hName === 'NIS') colNis = h;
+        else if (hName === 'NISN') colNisn = h;
+        else if (hName === 'IDGURU' || hName === 'GURU' || hName === 'PEMBIMBING') colGuru = h;
       }
-    }
 
-    if (targetRowIndex === -1) {
-      return { status: 'error', message: 'Data siswa tidak ditemukan di sheet Data_Siswa.' };
-    }
-
-    if (auth.session.role === 'guru' && colGuru !== -1) {
-      var rowGuruRaw = String(sData[targetRowIndex - 2][colGuru] || '').trim();
-      var sesGuruId = String(auth.session.idGuru || '').trim();
-      var sesGuruNama = String(auth.session.nama || '').trim();
-      if (rowGuruRaw && sesGuruId &&
-          normTeacherKeyRaport(rowGuruRaw) !== normTeacherKeyRaport(sesGuruId) &&
-          normTeacherKeyRaport(rowGuruRaw) !== normTeacherKeyRaport(sesGuruNama)) {
-        return { status: 'error', forbidden: true, message: 'Akses ditolak: Siswa ini bukan binaan Anda.' };
+      if (colNis === -1 || colNisn === -1) {
+        ensureRaportDatabaseSchema_(ss);
+        headers = sheetSiswa.getRange(1, 1, 1, sheetSiswa.getLastColumn()).getDisplayValues()[0];
+        for (var h2 = 0; h2 < headers.length; h2++) {
+          var hName2 = String(headers[h2] || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+          if (hName2 === 'NIS') colNis = h2;
+          else if (hName2 === 'NISN') colNisn = h2;
+        }
       }
-    }
 
-    if (colNis !== -1) sheetSiswa.getRange(targetRowIndex, colNis + 1).setValue(String(nis || '').trim());
-    if (colNisn !== -1) sheetSiswa.getRange(targetRowIndex, colNisn + 1).setValue(String(nisn || '').trim());
+      var sData = sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, lastCol).getDisplayValues();
+      var targetSId = String(idSiswa).trim().toLowerCase();
+      var targetRowIndex = -1;
 
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-    return { status: 'success', message: 'Nomor NIS & NISN siswa berhasil diperbarui permanen!' };
+      for (var i = 0; i < sData.length; i++) {
+        if (String(sData[i][colId] || '').trim().toLowerCase() === targetSId) {
+          targetRowIndex = i + 2;
+          break;
+        }
+      }
+
+      if (targetRowIndex === -1) {
+        return { status: 'error', message: 'Data siswa tidak ditemukan di sheet Data_Siswa.' };
+      }
+
+      if (auth.session.role === 'guru' && colGuru !== -1) {
+        var rowGuruRaw = String(sData[targetRowIndex - 2][colGuru] || '').trim();
+        var sesGuruId = String(auth.session.idGuru || '').trim();
+        var sesGuruNama = String(auth.session.nama || '').trim();
+        if (rowGuruRaw && sesGuruId &&
+            normTeacherKeyRaport(rowGuruRaw) !== normTeacherKeyRaport(sesGuruId) &&
+            normTeacherKeyRaport(rowGuruRaw) !== normTeacherKeyRaport(sesGuruNama)) {
+          return { status: 'error', forbidden: true, message: 'Akses ditolak: Siswa ini bukan binaan Anda.' };
+        }
+      }
+
+      if (colNis !== -1) {
+        var nisCell = sheetSiswa.getRange(targetRowIndex, colNis + 1);
+        nisCell.setNumberFormat('@');
+        nisCell.setValue(String(nis || '').trim());
+      }
+      if (colNisn !== -1) {
+        var nisnCell = sheetSiswa.getRange(targetRowIndex, colNisn + 1);
+        nisnCell.setNumberFormat('@');
+        nisnCell.setValue(String(nisn || '').trim());
+      }
+
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+      return { status: 'success', message: 'Nomor NIS & NISN siswa berhasil diperbarui permanen!' };
+    });
   } catch (err) {
     Logger.log('Error saveStudentNisNisn: ' + err.toString());
     return { status: 'error', message: err.toString() };
@@ -1434,101 +1429,105 @@ function saveRaportBatchData(payload, authToken) {
       }
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    ensureRaportDatabaseSchema(ss);
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan nilai rapor. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      ensureRaportDatabaseSchema_(ss);
 
-    var sheet = ss.getSheetByName('Data_Raport');
-    if (sheet.getLastColumn() < 28) {
-      sheet.getRange(1, 28).setValue('Tahfidz_Ulangan_Extra');
-    }
-    if (sheet.getLastColumn() < 29) {
-      sheet.getRange(1, 29).setValue('Raport_Meta_JSON');
-    }
-    var semester = String(payload.semester || 'Genap').trim();
-    var tahunPelajaran = String(payload.tahunPelajaran || '2025/2026').trim();
-    var nowStr = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'dd/MM/yyyy HH:mm:ss');
-
-    var existingRows = sheet.getLastRow() > 1 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, Math.max(sheet.getLastColumn(), 29)).getDisplayValues() : [];
-    var rowMap = {};
-
-    for (var r = 0; r < existingRows.length; r++) {
-      var rSem = String(existingRows[r][2]).trim().toLowerCase();
-      var rTP = String(existingRows[r][3]).trim();
-      var rSiswaId = String(existingRows[r][4]).trim();
-      var key = rSiswaId + '_' + rSem + '_' + rTP;
-      rowMap[key] = r + 2;
-    }
-
-    var toInsert = [];
-
-    payload.students.forEach(function (s) {
-      var sId = String(s.idSiswa).trim();
-      var key = sId + '_' + semester.toLowerCase() + '_' + tahunPelajaran;
-
-      var uList = (Array.isArray(s.tahfidzUlanganList) && s.tahfidzUlanganList.length > 0)
-        ? s.tahfidzUlanganList.map(function (v) { return String(v === undefined || v === null ? '' : v).trim(); })
-        : [String(s.tahfidzUlangan1 || '').trim(), String(s.tahfidzUlangan2 || '').trim()];
-
-      var nRaporWafa = hitungNilaiRaporWafa(s.wafaHarian, s.wafaFashahah, s.wafaTajwid, s.wafaKelancaran, s.wafaIrama, s.wafaTeoriTajwid, s.wafaTeoriGharib);
-      var nRaporTahfidz = hitungNilaiRaporTahfidz(s.tahfidzHarian, uList);
-
-      var rowValues = [
-        s.idRaport || ('RAP-' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMddHHmmss') + '-' + Math.floor(100 + Math.random() * 900)),
-        nowStr,
-        semester,
-        tahunPelajaran,
-        sId,
-        s.namaSiswa || '',
-        s.kelas || '',
-        s.idGuru || '',
-        s.wafaJilid || '',
-        s.wafaHalaman || '',
-        s.wafaHarian || '',
-        s.wafaFashahah || '',
-        s.wafaTajwid || '',
-        s.wafaKelancaran || '',
-        s.wafaIrama || '',
-        nRaporWafa,
-        s.wafaDeskripsiBaik || '',
-        s.wafaDeskripsiBimbingan || '',
-        s.tahfidzTarget || '',
-        s.tahfidzCapaian || '',
-        s.tahfidzHarian || '',
-        uList[0] || '',
-        uList[1] || '',
-        nRaporTahfidz,
-        s.tahfidzDeskripsiBaik || '',
-        s.tahfidzDeskripsiBimbingan || '',
-        s.catatanGuru || '',
-        JSON.stringify(uList),
-        JSON.stringify({
-          customDesc: {
-            wafaBaik: Boolean(s.wafaBaikCustom),
-            wafaBimbingan: Boolean(s.wafaBimbinganCustom),
-            tahfidzBaik: Boolean(s.tahfidzBaikCustom),
-            tahfidzBimbingan: Boolean(s.tahfidzBimbinganCustom)
-          },
-          wafaExtra: {
-            teoriTajwid: String(s.wafaTeoriTajwid === undefined || s.wafaTeoriTajwid === null ? '' : s.wafaTeoriTajwid).trim(),
-            teoriGharib: String(s.wafaTeoriGharib === undefined || s.wafaTeoriGharib === null ? '' : s.wafaTeoriGharib).trim()
-          }
-        })
-      ];
-
-      if (rowMap[key]) {
-        sheet.getRange(rowMap[key], 1, 1, 29).setValues([rowValues]);
-      } else {
-        toInsert.push(rowValues);
+      var sheet = ss.getSheetByName('Data_Raport');
+      if (sheet.getLastColumn() < 28) {
+        sheet.getRange(1, 28).setValue('Tahfidz_Ulangan_Extra');
       }
+      if (sheet.getLastColumn() < 29) {
+        sheet.getRange(1, 29).setValue('Raport_Meta_JSON');
+      }
+      var semester = String(payload.semester || 'Genap').trim();
+      var tahunPelajaran = String(payload.tahunPelajaran || '2025/2026').trim();
+      var nowStr = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'dd/MM/yyyy HH:mm:ss');
+
+      var existingRows = sheet.getLastRow() > 1 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, Math.max(sheet.getLastColumn(), 29)).getDisplayValues() : [];
+      var rowMap = {};
+
+      for (var r = 0; r < existingRows.length; r++) {
+        var rSem = String(existingRows[r][2]).trim().toLowerCase();
+        var rTP = String(existingRows[r][3]).trim();
+        var rSiswaId = String(existingRows[r][4]).trim();
+        var key = rSiswaId + '_' + rSem + '_' + rTP;
+        rowMap[key] = r + 2;
+      }
+
+      var toInsert = [];
+
+      payload.students.forEach(function (s) {
+        var sId = String(s.idSiswa).trim();
+        var key = sId + '_' + semester.toLowerCase() + '_' + tahunPelajaran;
+
+        var uList = (Array.isArray(s.tahfidzUlanganList) && s.tahfidzUlanganList.length > 0)
+          ? s.tahfidzUlanganList.map(function (v) { return String(v === undefined || v === null ? '' : v).trim(); })
+          : [String(s.tahfidzUlangan1 || '').trim(), String(s.tahfidzUlangan2 || '').trim()];
+
+        var nRaporWafa = hitungNilaiRaporWafa(s.wafaHarian, s.wafaFashahah, s.wafaTajwid, s.wafaKelancaran, s.wafaIrama, s.wafaTeoriTajwid, s.wafaTeoriGharib);
+        var nRaporTahfidz = hitungNilaiRaporTahfidz(s.tahfidzHarian, uList);
+        var existingRowNum = rowMap[key];
+        var existingRaportId = existingRowNum ? String(existingRows[existingRowNum - 2][0] || '').trim() : '';
+
+        var rowValues = [
+          s.idRaport || existingRaportId || ('RAP-' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMddHHmmss') + '-' + Math.floor(100 + Math.random() * 900)),
+          nowStr,
+          semester,
+          tahunPelajaran,
+          sId,
+          s.namaSiswa || '',
+          s.kelas || '',
+          s.idGuru || '',
+          s.wafaJilid || '',
+          s.wafaHalaman || '',
+          s.wafaHarian || '',
+          s.wafaFashahah || '',
+          s.wafaTajwid || '',
+          s.wafaKelancaran || '',
+          s.wafaIrama || '',
+          nRaporWafa,
+          s.wafaDeskripsiBaik || '',
+          s.wafaDeskripsiBimbingan || '',
+          s.tahfidzTarget || '',
+          s.tahfidzCapaian || '',
+          s.tahfidzHarian || '',
+          uList[0] || '',
+          uList[1] || '',
+          nRaporTahfidz,
+          s.tahfidzDeskripsiBaik || '',
+          s.tahfidzDeskripsiBimbingan || '',
+          s.catatanGuru || '',
+          JSON.stringify(uList),
+          JSON.stringify({
+            customDesc: {
+              wafaBaik: Boolean(s.wafaBaikCustom),
+              wafaBimbingan: Boolean(s.wafaBimbinganCustom),
+              tahfidzBaik: Boolean(s.tahfidzBaikCustom),
+              tahfidzBimbingan: Boolean(s.tahfidzBimbinganCustom)
+            },
+            wafaExtra: {
+              teoriTajwid: String(s.wafaTeoriTajwid === undefined || s.wafaTeoriTajwid === null ? '' : s.wafaTeoriTajwid).trim(),
+              teoriGharib: String(s.wafaTeoriGharib === undefined || s.wafaTeoriGharib === null ? '' : s.wafaTeoriGharib).trim()
+            }
+          })
+        ];
+
+        if (existingRowNum) {
+          sheet.getRange(existingRowNum, 1, 1, 29).setValues([rowValues]);
+        } else {
+          toInsert.push(rowValues);
+        }
+      });
+
+      if (toInsert.length > 0) {
+        sheet.getRange(sheet.getLastRow() + 1, 1, toInsert.length, 29).setValues(toInsert);
+      }
+
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+      return { status: 'success', message: 'Data nilai rapor ' + payload.students.length + ' siswa berhasil disimpan!' };
     });
-
-    if (toInsert.length > 0) {
-      sheet.getRange(sheet.getLastRow() + 1, 1, toInsert.length, 29).setValues(toInsert);
-    }
-
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-    return { status: 'success', message: 'Data nilai rapor ' + payload.students.length + ' siswa berhasil disimpan!' };
   } catch (err) {
     Logger.log('Error saveRaportBatchData: ' + err.toString());
     return { status: 'error', message: err.toString() };
@@ -1542,6 +1541,9 @@ function saveRaportBatchData(payload, authToken) {
  */
 function formatSigneeNameHtml(name, refMaxLen, baseFontPt) {
   var s = String(name || '').trim();
+  var escS = (typeof escapeHtmlPdfBackend_ === 'function')
+    ? escapeHtmlPdfBackend_(s)
+    : s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   var len = (typeof refMaxLen === 'number' && refMaxLen > 0) ? Math.max(s.length, refMaxLen) : s.length;
   var basePt = (typeof baseFontPt === 'number' && !isNaN(baseFontPt)) ? baseFontPt : 12;
   var fsNum = basePt;
@@ -1556,10 +1558,15 @@ function formatSigneeNameHtml(name, refMaxLen, baseFontPt) {
     fsNum = Math.min(basePt, 11);
     ls = '-0.2px';
   }
-  return '<span style="display: inline-block; width: 100%; white-space: nowrap; overflow: visible; font-size: ' + fsNum + 'pt; letter-spacing: ' + ls + '; font-weight: bold;">' + s + '</span>';
+  return '<span style="display: inline-block; width: 100%; white-space: nowrap; overflow: visible; font-size: ' + fsNum + 'pt; letter-spacing: ' + ls + '; font-weight: bold;">' + escS + '</span>';
 }
 
 function buildSingleRaportPageHtml(studentData, set, logoRobbaniSrc, logoWafaSrc, watermarkSrc, watermarkIsPreFaded) {
+  var escRap = function(v) {
+    return (typeof escapeHtmlPdfBackend_ === 'function')
+      ? escapeHtmlPdfBackend_(v)
+      : String(v === undefined || v === null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  };
   var titimangsa = set.tempatTitimangsa || 'Banjarbaru';
   var tglCetak = set.tanggalRaport || '26 Juni 2026';
   var kelasSiswa = studentData.kelas || studentData.kelasFormal || '';
@@ -1632,7 +1639,7 @@ function buildSingleRaportPageHtml(studentData, set, logoRobbaniSrc, logoWafaSrc
     // KOP SURAT (POSISI & UKURAN TERSINKRON DENGAN EDITOR TATA LETAK PREVIEW + AMAN PDF 1 BARIS)
     '<div class="kop-canvas" style="position: relative; width: 100%; margin-top: ' + kopTopPx + 'px; height: ' + layout.kopHeightPx + 'px; margin-bottom: ' + layout.kopMarginBottomPx + 'px;">' +
       '<div style="position: absolute; left: ' + layout.logoSekolah.leftPct + '%; top: ' + layout.logoSekolah.topPx + 'px; z-index: 2;">' +
-        '<img src="' + logoRobbaniSrc + '" style="height: ' + layout.logoSekolah.heightPx + 'px; width: auto; max-width: none; display: block;" alt="' + namaSekolahRaport + '">' +
+        '<img src="' + logoRobbaniSrc + '" style="height: ' + layout.logoSekolah.heightPx + 'px; width: auto; max-width: none; display: block;" alt="' + escRap(namaSekolahRaport) + '">' +
       '</div>' +
       '<div class="title-center" style="position: absolute; left: ' + pdfTitleStyle.leftPct + '%; top: ' + pdfTitleStyle.topPx + 'px; font-size: ' + pdfTitleStyle.fontSizePt + 'pt; font-weight: bold; letter-spacing: 0px; color: #000; text-transform: uppercase; font-family: \'Arial Narrow\', Arial, sans-serif; white-space: nowrap; line-height: 1.2; z-index: 3;">' +
         'LAPORAN HASIL BELAJAR AL-QUR\'AN METODE WAFA' +
@@ -1647,39 +1654,39 @@ function buildSingleRaportPageHtml(studentData, set, logoRobbaniSrc, logoWafaSrc
       '<tr>' +
         '<td style="width: 150px; white-space: nowrap;">Nama Peserta Didik</td>' +
         '<td style="width: 12px; white-space: nowrap;">:</td>' +
-        '<td style="width: 235px; font-weight: bold;">' + ((typeof formatStudentNameTitleCaseBackend === 'function' ? formatStudentNameTitleCaseBackend(studentData.namaSiswa) : studentData.namaSiswa) || '-') + '</td>' +
+        '<td style="width: 235px; font-weight: bold;">' + escRap((typeof formatStudentNameTitleCaseBackend === 'function' ? formatStudentNameTitleCaseBackend(studentData.namaSiswa) : studentData.namaSiswa) || '-') + '</td>' +
         '<td style="width: 118px; white-space: nowrap;">Kelas</td>' +
         '<td style="width: 12px; white-space: nowrap;">:</td>' +
-        '<td>' + (studentData.kelasFormal || formatKelasRaportFormal(studentData.kelas)) + '</td>' +
+        '<td>' + escRap(studentData.kelasFormal || formatKelasRaportFormal(studentData.kelas)) + '</td>' +
       '</tr>' +
       '<tr>' +
         '<td style="white-space: nowrap;">No Induk</td>' +
         '<td style="white-space: nowrap;">:</td>' +
-        '<td>' + (studentData.nis || '') + '</td>' +
+        '<td>' + escRap(studentData.nis || '') + '</td>' +
         '<td style="white-space: nowrap;">Fase</td>' +
         '<td style="white-space: nowrap;">:</td>' +
-        '<td>' + (studentData.fase || tentukanFaseKelas(studentData.kelas)) + '</td>' +
+        '<td>' + escRap(studentData.fase || tentukanFaseKelas(studentData.kelas)) + '</td>' +
       '</tr>' +
       '<tr>' +
         '<td style="white-space: nowrap;">NISN</td>' +
         '<td style="white-space: nowrap;">:</td>' +
-        '<td>' + (studentData.nisn || '') + '</td>' +
+        '<td>' + escRap(studentData.nisn || '') + '</td>' +
         '<td style="white-space: nowrap;">Semester</td>' +
         '<td style="white-space: nowrap;">:</td>' +
-        '<td>' + (set.semester || 'Genap') + '</td>' +
+        '<td>' + escRap(set.semester || 'Genap') + '</td>' +
       '</tr>' +
       '<tr>' +
         '<td style="white-space: nowrap;">Sekolah</td>' +
         '<td style="white-space: nowrap;">:</td>' +
-        '<td>' + namaSekolahRaport + '</td>' +
+        '<td>' + escRap(namaSekolahRaport) + '</td>' +
         '<td style="white-space: nowrap;">Tahun Ajaran</td>' +
         '<td style="white-space: nowrap;">:</td>' +
-        '<td style="white-space: nowrap;">' + (set.tahunPelajaran || '2025/2026') + '</td>' +
+        '<td style="white-space: nowrap;">' + escRap(set.tahunPelajaran || '2025/2026') + '</td>' +
       '</tr>' +
       '<tr>' +
         '<td style="white-space: nowrap;">Alamat</td>' +
         '<td style="white-space: nowrap;">:</td>' +
-        '<td colspan="4">' + alamatSekolah + '</td>' +
+        '<td colspan="4">' + escRap(alamatSekolah) + '</td>' +
       '</tr>' +
     '</table>' +
 
@@ -1698,34 +1705,34 @@ function buildSingleRaportPageHtml(studentData, set, logoRobbaniSrc, logoWafaSrc
           '<td style="border: 1pt solid #000; padding: 5px; text-align: center; font-weight: bold; vertical-align: top;">1</td>' +
           '<td style="border: 1pt solid #000; padding: 5px; vertical-align: top;">' +
             '<strong>Al-Qur\'an / Wafa:</strong><br>' +
-            (studentData.wafaJilid || 'Wafa 2') + '<br>' +
-            '<strong>' + wafaCapaianLabel + '</strong><br>' +
-            ((typeof formatWafaRaportCapaianBackend === 'function')
+            escRap(studentData.wafaJilid || 'Wafa 2') + '<br>' +
+            '<strong>' + escRap(wafaCapaianLabel) + '</strong><br>' +
+            escRap((typeof formatWafaRaportCapaianBackend === 'function')
               ? formatWafaRaportCapaianBackend(studentData.wafaJilid, studentData.wafaHalaman)
               : (studentData.wafaHalaman || (wafaCapaianLabel === 'Capaian Halaman:' ? '44' : '-'))) +
           '</td>' +
           '<td style="border: 1pt solid #000; padding: 5px; text-align: center; vertical-align: middle; font-size: ' + bodyFsCss + '; font-weight: bold;">' +
-            (nWafa || '-') +
+            escRap(nWafa || '-') +
           '</td>' +
           '<td style="border: 1pt solid #000; padding: 0; vertical-align: top;">' +
-            '<div style="padding: 5px 6px;">' + (wafaKompetensi.deskripsiBaik || '-') + '</div>' +
-            '<div style="border-top: 1pt solid #000; padding: 5px 6px;">' + (wafaKompetensi.deskripsiBimbingan || '-') + '</div>' +
+            '<div style="padding: 5px 6px;">' + escRap(wafaKompetensi.deskripsiBaik || '-') + '</div>' +
+            '<div style="border-top: 1pt solid #000; padding: 5px 6px;">' + escRap(wafaKompetensi.deskripsiBimbingan || '-') + '</div>' +
           '</td>' +
         '</tr>' +
         '<tr>' +
           '<td style="border: 1pt solid #000; padding: 5px; text-align: center; font-weight: bold; vertical-align: top;">2</td>' +
           '<td style="border: 1pt solid #000; padding: 5px; vertical-align: top;">' +
             '<strong>Tahfidz:</strong><br>' +
-            (studentData.tahfidzTarget || 'Q.S. Al-Infithar s.d. Q.S. An-Nazi\'at') + '<br>' +
+            escRap(studentData.tahfidzTarget || 'Q.S. Al-Infithar s.d. Q.S. An-Nazi\'at') + '<br>' +
             '<strong>Capaian Hafalan:</strong><br>' +
-            (studentData.tahfidzCapaian || 'Q.S. At-Takwir: Selesai') +
+            escRap(studentData.tahfidzCapaian || 'Q.S. At-Takwir: Selesai') +
           '</td>' +
           '<td style="border: 1pt solid #000; padding: 5px; text-align: center; vertical-align: middle; font-size: ' + bodyFsCss + '; font-weight: bold;">' +
-            (nTahfidz || '-') +
+            escRap(nTahfidz || '-') +
           '</td>' +
           '<td style="border: 1pt solid #000; padding: 0; vertical-align: top;">' +
-            '<div style="padding: 5px 6px;">' + (tahfidzKompetensi.deskripsiBaik || '-') + '</div>' +
-            '<div style="border-top: 1pt solid #000; padding: 5px 6px;">' + (tahfidzKompetensi.deskripsiBimbingan || '-') + '</div>' +
+            '<div style="padding: 5px 6px;">' + escRap(tahfidzKompetensi.deskripsiBaik || '-') + '</div>' +
+            '<div style="border-top: 1pt solid #000; padding: 5px 6px;">' + escRap(tahfidzKompetensi.deskripsiBimbingan || '-') + '</div>' +
           '</td>' +
         '</tr>' +
       '</tbody>' +
@@ -1738,7 +1745,7 @@ function buildSingleRaportPageHtml(studentData, set, logoRobbaniSrc, logoWafaSrc
         '<td style="width: 38px; border: 1pt solid #000; padding: 5px; text-align: center; font-weight: bold; vertical-align: top;">1</td>' +
         '<td style="border: 1pt solid #000; padding: 5px; vertical-align: top;">' +
           '<strong>Catatan Guru Pengajar Al-Qur\'an</strong><br>' +
-          '<div style="margin-top: 3px; text-align: justify;">' + catatanGuruFinal + '</div>' +
+          '<div style="margin-top: 3px; text-align: justify;">' + escRap(catatanGuruFinal).replace(/\r?\n/g, '<br>') + '</div>' +
         '</td>' +
       '</tr>' +
       '<tr>' +
@@ -1755,18 +1762,18 @@ function buildSingleRaportPageHtml(studentData, set, logoRobbaniSrc, logoWafaSrc
         '<tr>' +
           '<td style="border: none; padding: 1px 4px 1px 0; text-align: left; width: 85px;">Diberikan di</td>' +
           '<td style="border: none; padding: 1px 4px; text-align: center; width: 10px;">:</td>' +
-          '<td style="border: none; padding: 1px 0; text-align: left;">' + titimangsa + '</td>' +
+          '<td style="border: none; padding: 1px 0; text-align: left;">' + escRap(titimangsa) + '</td>' +
         '</tr>' +
         '<tr>' +
           '<td style="border: none; padding: 1px 4px 1px 0; text-align: left; width: 85px;">Tanggal</td>' +
           '<td style="border: none; padding: 1px 4px; text-align: center; width: 10px;">:</td>' +
-          '<td style="border: none; padding: 1px 0; text-align: left;">' + tglCetak + '</td>' +
+          '<td style="border: none; padding: 1px 0; text-align: left;">' + escRap(tglCetak) + '</td>' +
         '</tr>' +
       '</table>' +
       '<table class="sign-table" style="width: 100%; border-collapse: collapse; text-align: center; font-size: ' + bodyFsCss + '; font-family: \'Arial Narrow\', Arial, sans-serif;">' +
         '<tr>' +
           '<td style="border: none; vertical-align: top; width: 33.33%; padding: 0 4px;">' +
-            jabatanKepsek +
+            escRap(jabatanKepsek) +
           '</td>' +
           '<td style="border: none; vertical-align: top; width: 33.33%; padding: 0 4px;">' +
             'Wakil Kepala Sekolah<br>Bidang Al-Qur\'an' +

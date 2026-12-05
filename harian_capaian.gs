@@ -21,52 +21,54 @@ function saveCapaian(payload, authToken) {
       payload.idGuru = resolveEffectiveGuruForSession_(payload.idGuru, auth.session);
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = findSheetFlexibleHarian(ss, ['Capaian', 'Data_Capaian', 'Capaian_Siswa']);
-    if (!sheet) {
-      sheet = ss.insertSheet('Capaian');
-      sheet.getRange(1, 1, 1, 12).setValues([[
-        'ID_Capaian', 'Tanggal', 'ID_Siswa', 'Wafa_Jilid', 'Wafa_Halaman', 'Tahfidz_Juz',
-        'Tahfidz_Surah', 'Tahfidz_Ayat', 'Catatan', 'Nilai_Wafa', 'Nilai_Tahfidz', 'ID_Guru'
-      ]]);
-    }
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan capaian siswa. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheet = findSheetFlexibleHarian(ss, ['Capaian', 'Data_Capaian', 'Capaian_Siswa']);
+      if (!sheet) {
+        sheet = ss.insertSheet('Capaian');
+        sheet.getRange(1, 1, 1, 12).setValues([[
+          'ID_Capaian', 'Tanggal', 'ID_Siswa', 'Wafa_Jilid', 'Wafa_Halaman', 'Tahfidz_Juz',
+          'Tahfidz_Surah', 'Tahfidz_Ayat', 'Catatan', 'Nilai_Wafa', 'Nilai_Tahfidz', 'ID_Guru'
+        ]]);
+      }
 
-    var lookupMap = getTeacherLookupMapHarian(ss);
-    var guruResolved = resolveTeacherIdHarian(payload.idGuru, lookupMap);
-    var newId = ('CAP-' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMddHHmmss'));
+      var lookupMap = getTeacherLookupMapHarian(ss);
+      var guruResolved = resolveTeacherIdHarian(payload.idGuru, lookupMap);
+      var newId = ('CAP-' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMddHHmmss') + '-' + Math.floor(1000 + Math.random() * 9000));
 
-    var wJilid = String(payload.wafaJilid || '').trim();
-    var wHal = String(payload.wafaHalaman || '').trim();
-    var hasWafa = Boolean(wJilid && wHal);
+      var wJilid = String(payload.wafaJilid || '').trim();
+      var wHal = String(payload.wafaHalaman || '').trim();
+      var hasWafa = Boolean(wJilid && wHal);
 
-    var tJuz = String(payload.tahfidzJuz || '').trim();
-    var tSurah = String(payload.tahfidzSurah || '').trim();
-    var tAyat = String(payload.tahfidzAyat || '').trim();
-    var hasTahfidz = Boolean(tSurah && tSurah !== '-');
+      var tJuz = String(payload.tahfidzJuz || '').trim();
+      var tSurah = String(payload.tahfidzSurah || '').trim();
+      var tAyat = String(payload.tahfidzAyat || '').trim();
+      var hasTahfidz = Boolean(tSurah && tSurah !== '-');
 
-    var nWafaClean = hasWafa ? String(payload.nilaiWafa || 'B').toUpperCase() : '';
-    var nTahfidzClean = hasTahfidz ? String(payload.nilaiTahfidz || 'B').toUpperCase() : '';
+      var nWafaClean = hasWafa ? String(payload.nilaiWafa || 'B').toUpperCase() : '';
+      var nTahfidzClean = hasTahfidz ? String(payload.nilaiTahfidz || 'B').toUpperCase() : '';
 
-    var newRow = [
-      newId,
-      String(payload.tanggal).trim(),
-      String(payload.idSiswa).trim(),
-      hasWafa ? wJilid : '',
-      hasWafa ? wHal : '',
-      hasTahfidz ? (tJuz || 'Juz 30') : '',
-      hasTahfidz ? tSurah : '',
-      hasTahfidz ? tAyat : '',
-      String(payload.catatan || '').trim(),
-      nWafaClean,
-      nTahfidzClean,
-      guruResolved
-    ];
+      var newRow = [
+        newId,
+        String(payload.tanggal).trim(),
+        String(payload.idSiswa).trim(),
+        hasWafa ? wJilid : '',
+        hasWafa ? wHal : '',
+        hasTahfidz ? (tJuz || 'Juz 30') : '',
+        hasTahfidz ? tSurah : '',
+        hasTahfidz ? tAyat : '',
+        String(payload.catatan || '').trim(),
+        nWafaClean,
+        nTahfidzClean,
+        guruResolved
+      ];
 
-    sheet.appendRow(newRow);
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
+      sheet.appendRow(newRow);
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
 
-    return { status: 'success', message: 'Capaian siswa berhasil disimpan!', id: newId };
+      return { status: 'success', message: 'Capaian siswa berhasil disimpan!', id: newId };
+    });
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }
@@ -83,61 +85,72 @@ function updateCapaian(payload, authToken) {
       payload.idGuru = resolveEffectiveGuruForSession_(payload.idGuru, auth.session);
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = findSheetFlexibleHarian(ss, ['Capaian', 'Data_Capaian', 'Capaian_Siswa']);
-    if (!sheet || sheet.getLastRow() <= 1) {
-      return { status: 'error', message: 'Tabel Capaian kosong.' };
-    }
-
-    var lookupMap = getTeacherLookupMapHarian(ss);
-    var data = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getDisplayValues();
-    var targetId = String(payload.id).trim().toLowerCase();
-    var rowIndex = -1;
-
-    for (var i = 0; i < data.length; i++) {
-      if (String(data[i][0] || '').trim().toLowerCase() === targetId) {
-        rowIndex = i + 2;
-        break;
+    return withScriptLockBackend_(15000, 'Server sedang sibuk memperbarui capaian siswa. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheet = findSheetFlexibleHarian(ss, ['Capaian', 'Data_Capaian', 'Capaian_Siswa']);
+      if (!sheet || sheet.getLastRow() <= 1) {
+        return { status: 'error', message: 'Tabel Capaian kosong.' };
       }
-    }
 
-    if (rowIndex === -1) {
-      return { status: 'error', message: 'Data capaian tidak ditemukan.' };
-    }
+      var lookupMap = getTeacherLookupMapHarian(ss);
+      var lastCol = Math.max(sheet.getLastColumn(), 12);
+      var data = sheet.getRange(2, 1, sheet.getLastRow() - 1, lastCol).getDisplayValues();
+      var targetId = String(payload.id).trim().toLowerCase();
+      var rowIndex = -1;
 
-    var guruResolved = resolveTeacherIdHarian(payload.idGuru, lookupMap);
+      for (var i = 0; i < data.length; i++) {
+        if (String(data[i][0] || '').trim().toLowerCase() === targetId) {
+          rowIndex = i + 2;
+          break;
+        }
+      }
 
-    var wJilid = String(payload.wafaJilid || '').trim();
-    var wHal = String(payload.wafaHalaman || '').trim();
-    var hasWafa = Boolean(wJilid && wHal);
+      if (rowIndex === -1) {
+        return { status: 'error', message: 'Data capaian tidak ditemukan.' };
+      }
 
-    var tJuz = String(payload.tahfidzJuz || '').trim();
-    var tSurah = String(payload.tahfidzSurah || '').trim();
-    var tAyat = String(payload.tahfidzAyat || '').trim();
-    var hasTahfidz = Boolean(tSurah && tSurah !== '-');
+      if (auth.session.role === 'guru') {
+        var rowGuruResolved = resolveTeacherIdHarian(data[rowIndex - 2][11], lookupMap);
+        var sesGuruResolved = resolveTeacherIdHarian(auth.session.idGuru || auth.session.nama, lookupMap);
+        if (rowGuruResolved && sesGuruResolved && rowGuruResolved !== sesGuruResolved) {
+          return { status: 'error', forbidden: true, message: 'Akses ditolak: Anda tidak berhak mengubah capaian siswa guru lain.' };
+        }
+      }
 
-    var nWafaClean = hasWafa ? String(payload.nilaiWafa || 'B').toUpperCase() : '';
-    var nTahfidzClean = hasTahfidz ? String(payload.nilaiTahfidz || 'B').toUpperCase() : '';
+      var guruResolved = resolveTeacherIdHarian(payload.idGuru, lookupMap);
 
-    var updateData = [
-      String(payload.tanggal).trim(),
-      String(payload.idSiswa).trim(),
-      hasWafa ? wJilid : '',
-      hasWafa ? wHal : '',
-      hasTahfidz ? (tJuz || 'Juz 30') : '',
-      hasTahfidz ? tSurah : '',
-      hasTahfidz ? tAyat : '',
-      String(payload.catatan || '').trim(),
-      nWafaClean,
-      nTahfidzClean,
-      guruResolved
-    ];
+      var wJilid = String(payload.wafaJilid || '').trim();
+      var wHal = String(payload.wafaHalaman || '').trim();
+      var hasWafa = Boolean(wJilid && wHal);
 
-    sheet.getRange(rowIndex, 2, 1, updateData.length).setValues([updateData]);
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
+      var tJuz = String(payload.tahfidzJuz || '').trim();
+      var tSurah = String(payload.tahfidzSurah || '').trim();
+      var tAyat = String(payload.tahfidzAyat || '').trim();
+      var hasTahfidz = Boolean(tSurah && tSurah !== '-');
 
-    return { status: 'success', message: 'Capaian siswa berhasil diperbarui!' };
+      var nWafaClean = hasWafa ? String(payload.nilaiWafa || 'B').toUpperCase() : '';
+      var nTahfidzClean = hasTahfidz ? String(payload.nilaiTahfidz || 'B').toUpperCase() : '';
+
+      var updateData = [
+        String(payload.tanggal).trim(),
+        String(payload.idSiswa).trim(),
+        hasWafa ? wJilid : '',
+        hasWafa ? wHal : '',
+        hasTahfidz ? (tJuz || 'Juz 30') : '',
+        hasTahfidz ? tSurah : '',
+        hasTahfidz ? tAyat : '',
+        String(payload.catatan || '').trim(),
+        nWafaClean,
+        nTahfidzClean,
+        guruResolved
+      ];
+
+      sheet.getRange(rowIndex, 2, 1, updateData.length).setValues([updateData]);
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+
+      return { status: 'success', message: 'Capaian siswa berhasil diperbarui!' };
+    });
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }
@@ -555,31 +568,33 @@ function saveJadwalRecord(payload, authToken) {
       payload.idGuru = resolveEffectiveGuruForSession_(payload.idGuru, auth.session);
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = findSheetFlexibleHarian(ss, ['Jadwal', 'Data_Jadwal', 'Master_Jadwal']);
-    if (!sheet) {
-      sheet = ss.insertSheet('Jadwal');
-      sheet.getRange(1, 1, 1, 6).setValues([['ID_Jadwal', 'Kelas', 'Jam_Mulai', 'Jam_Selesai', 'Hari', 'ID_Guru']]);
-    }
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan jadwal. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheet = findSheetFlexibleHarian(ss, ['Jadwal', 'Data_Jadwal', 'Master_Jadwal']);
+      if (!sheet) {
+        sheet = ss.insertSheet('Jadwal');
+        sheet.getRange(1, 1, 1, 6).setValues([['ID_Jadwal', 'Kelas', 'Jam_Mulai', 'Jam_Selesai', 'Hari', 'ID_Guru']]);
+      }
 
-    var lookupMap = getTeacherLookupMapHarian(ss);
-    var guruResolved = resolveTeacherIdHarian(payload.idGuru, lookupMap);
-    var newId = ('JAD-' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMddHHmmss'));
+      var lookupMap = getTeacherLookupMapHarian(ss);
+      var guruResolved = resolveTeacherIdHarian(payload.idGuru, lookupMap);
+      var newId = ('JAD-' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMddHHmmss') + '-' + Math.floor(1000 + Math.random() * 9000));
 
-    var newRow = [
-      newId,
-      String(payload.kelas).trim(),
-      String(payload.jamMulai).trim(),
-      String(payload.jamSelesai).trim(),
-      String(payload.hari).trim(),
-      guruResolved
-    ];
+      var newRow = [
+        newId,
+        String(payload.kelas).trim(),
+        String(payload.jamMulai).trim(),
+        String(payload.jamSelesai).trim(),
+        String(payload.hari).trim(),
+        guruResolved
+      ];
 
-    sheet.appendRow(newRow);
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
+      sheet.appendRow(newRow);
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
 
-    return { status: 'success', message: 'Jadwal mengajar berhasil ditambahkan!', id: newId };
+      return { status: 'success', message: 'Jadwal mengajar berhasil ditambahkan!', id: newId };
+    });
   } catch (err) {
     Logger.log('Error saveJadwalRecord: ' + err.toString());
     return { status: 'error', message: err.toString() };
@@ -597,43 +612,53 @@ function updateJadwalRecord(payload, authToken) {
       payload.idGuru = resolveEffectiveGuruForSession_(payload.idGuru, auth.session);
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = findSheetFlexibleHarian(ss, ['Jadwal', 'Data_Jadwal', 'Master_Jadwal']);
-    if (!sheet || sheet.getLastRow() <= 1) {
-      return { status: 'error', message: 'Tabel Jadwal kosong.' };
-    }
-
-    var lookupMap = getTeacherLookupMapHarian(ss);
-    var data = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getDisplayValues();
-    var targetId = String(payload.id).trim().toLowerCase();
-    var rowIndex = -1;
-
-    for (var i = 0; i < data.length; i++) {
-      if (String(data[i][0] || '').trim().toLowerCase() === targetId) {
-        rowIndex = i + 2;
-        break;
+    return withScriptLockBackend_(15000, 'Server sedang sibuk memperbarui jadwal. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheet = findSheetFlexibleHarian(ss, ['Jadwal', 'Data_Jadwal', 'Master_Jadwal']);
+      if (!sheet || sheet.getLastRow() <= 1) {
+        return { status: 'error', message: 'Tabel Jadwal kosong.' };
       }
-    }
 
-    if (rowIndex === -1) {
-      return { status: 'error', message: 'Data sesi jadwal tidak ditemukan.' };
-    }
+      var lookupMap = getTeacherLookupMapHarian(ss);
+      var data = sheet.getRange(2, 1, sheet.getLastRow() - 1, 6).getDisplayValues();
+      var targetId = String(payload.id).trim().toLowerCase();
+      var rowIndex = -1;
 
-    var guruResolved = resolveTeacherIdHarian(payload.idGuru, lookupMap);
+      for (var i = 0; i < data.length; i++) {
+        if (String(data[i][0] || '').trim().toLowerCase() === targetId) {
+          rowIndex = i + 2;
+          break;
+        }
+      }
 
-    var updateData = [
-      String(payload.kelas).trim(),
-      String(payload.jamMulai).trim(),
-      String(payload.jamSelesai).trim(),
-      String(payload.hari).trim(),
-      guruResolved
-    ];
+      if (rowIndex === -1) {
+        return { status: 'error', message: 'Data sesi jadwal tidak ditemukan.' };
+      }
 
-    sheet.getRange(rowIndex, 2, 1, updateData.length).setValues([updateData]);
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
+      if (auth.session.role === 'guru') {
+        var rowGuruResolved = resolveTeacherIdHarian(data[rowIndex - 2][5], lookupMap);
+        var sesGuruResolved = resolveTeacherIdHarian(auth.session.idGuru || auth.session.nama, lookupMap);
+        if (rowGuruResolved && sesGuruResolved && rowGuruResolved !== sesGuruResolved) {
+          return { status: 'error', forbidden: true, message: 'Akses ditolak: Anda tidak berhak mengubah jadwal guru lain.' };
+        }
+      }
 
-    return { status: 'success', message: 'Sesi jadwal berhasil diperbarui!' };
+      var guruResolved = resolveTeacherIdHarian(payload.idGuru, lookupMap);
+
+      var updateData = [
+        String(payload.kelas).trim(),
+        String(payload.jamMulai).trim(),
+        String(payload.jamSelesai).trim(),
+        String(payload.hari).trim(),
+        guruResolved
+      ];
+
+      sheet.getRange(rowIndex, 2, 1, updateData.length).setValues([updateData]);
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+
+      return { status: 'success', message: 'Sesi jadwal berhasil diperbarui!' };
+    });
   } catch (err) {
     Logger.log('Error updateJadwalRecord: ' + err.toString());
     return { status: 'error', message: err.toString() };
@@ -648,41 +673,43 @@ function deleteJadwalRecord(idJadwal, authToken) {
       return { status: 'error', message: 'ID Jadwal tidak valid.' };
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = findSheetFlexibleHarian(ss, ['Jadwal', 'Data_Jadwal', 'Master_Jadwal']);
-    if (!sheet || sheet.getLastRow() <= 1) {
-      return { status: 'error', message: 'Tabel Jadwal kosong.' };
-    }
-
-    var data = sheet.getRange(2, 1, sheet.getLastRow() - 1, 6).getDisplayValues();
-    var targetId = String(idJadwal).trim().toLowerCase();
-    var rowIndex = -1;
-
-    for (var i = 0; i < data.length; i++) {
-      if (String(data[i][0] || '').trim().toLowerCase() === targetId) {
-        rowIndex = i + 2;
-        break;
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menghapus jadwal. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheet = findSheetFlexibleHarian(ss, ['Jadwal', 'Data_Jadwal', 'Master_Jadwal']);
+      if (!sheet || sheet.getLastRow() <= 1) {
+        return { status: 'error', message: 'Tabel Jadwal kosong.' };
       }
-    }
 
-    if (rowIndex === -1) {
-      return { status: 'error', message: 'Data jadwal tidak ditemukan.' };
-    }
+      var data = sheet.getRange(2, 1, sheet.getLastRow() - 1, 6).getDisplayValues();
+      var targetId = String(idJadwal).trim().toLowerCase();
+      var rowIndex = -1;
 
-    if (auth.session.role === 'guru') {
-      var lookupMap = getTeacherLookupMapHarian(ss);
-      var rowGuruResolved = resolveTeacherIdHarian(data[rowIndex - 2][5], lookupMap);
-      var sesGuruResolved = resolveTeacherIdHarian(auth.session.idGuru || auth.session.nama, lookupMap);
-      if (rowGuruResolved && sesGuruResolved && rowGuruResolved !== sesGuruResolved) {
-        return { status: 'error', forbidden: true, message: 'Akses ditolak: Anda tidak berhak menghapus jadwal guru lain.' };
+      for (var i = 0; i < data.length; i++) {
+        if (String(data[i][0] || '').trim().toLowerCase() === targetId) {
+          rowIndex = i + 2;
+          break;
+        }
       }
-    }
 
-    sheet.deleteRow(rowIndex);
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
+      if (rowIndex === -1) {
+        return { status: 'error', message: 'Data jadwal tidak ditemukan.' };
+      }
 
-    return { status: 'success', message: 'Sesi jadwal berhasil dihapus!' };
+      if (auth.session.role === 'guru') {
+        var lookupMap = getTeacherLookupMapHarian(ss);
+        var rowGuruResolved = resolveTeacherIdHarian(data[rowIndex - 2][5], lookupMap);
+        var sesGuruResolved = resolveTeacherIdHarian(auth.session.idGuru || auth.session.nama, lookupMap);
+        if (rowGuruResolved && sesGuruResolved && rowGuruResolved !== sesGuruResolved) {
+          return { status: 'error', forbidden: true, message: 'Akses ditolak: Anda tidak berhak menghapus jadwal guru lain.' };
+        }
+      }
+
+      sheet.deleteRow(rowIndex);
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+
+      return { status: 'success', message: 'Sesi jadwal berhasil dihapus!' };
+    });
   } catch (err) {
     Logger.log('Error deleteJadwalRecord: ' + err.toString());
     return { status: 'error', message: err.toString() };
@@ -889,6 +916,9 @@ function generateJurnalPDFServer(kelas, tglMulai, tglSelesai, settings, idGuru, 
     };
     var periodeText = formatTglDisplay(tglMulai) + ' s.d ' + formatTglDisplay(tglSelesai);
 
+    var escPdf = function(v) {
+      return (typeof escapeHtmlPdfBackend_ === 'function') ? escapeHtmlPdfBackend_(v) : String(v === undefined || v === null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    };
     var tableRows = '';
     if (data.length === 0) {
       tableRows = '<tr><td colspan="8" style="text-align: center; padding: 18px; color: #555;">Tidak ada data jurnal mengajar pada rentang filter ini.</td></tr>';
@@ -897,13 +927,13 @@ function generateJurnalPDFServer(kelas, tglMulai, tglSelesai, settings, idGuru, 
         var cleanKelasName = formatClassDisplayName(r.kelas);
         tableRows += '<tr>' +
           '<td style="text-align: center; width: 24px;">' + (idx + 1) + '</td>' +
-          '<td style="text-align: center; width: 62px; white-space: nowrap;">' + r.tanggal + '</td>' +
-          '<td style="text-align: center; width: 55px; font-weight: bold;">' + cleanKelasName + '</td>' +
-          '<td style="text-align: center; width: 65px; white-space: nowrap;">' + r.jam + '</td>' +
-          '<td>' + r.murajaah + '</td>' +
-          '<td>' + r.wafa + '</td>' +
-          '<td>' + r.tahfidz + '</td>' +
-          '<td>' + r.catatan + '</td>' +
+          '<td style="text-align: center; width: 62px; white-space: nowrap;">' + escPdf(r.tanggal) + '</td>' +
+          '<td style="text-align: center; width: 55px; font-weight: bold;">' + escPdf(cleanKelasName) + '</td>' +
+          '<td style="text-align: center; width: 65px; white-space: nowrap;">' + escPdf(r.jam) + '</td>' +
+          '<td>' + escPdf(r.murajaah) + '</td>' +
+          '<td>' + escPdf(r.wafa) + '</td>' +
+          '<td>' + escPdf(r.tahfidz) + '</td>' +
+          '<td>' + escPdf(r.catatan) + '</td>' +
         '</tr>';
       });
     }
@@ -938,7 +968,7 @@ function generateJurnalPDFServer(kelas, tglMulai, tglSelesai, settings, idGuru, 
           '<td class="kop-center">' +
             '<h2>' + safeNamaSekolahJurnal + '</h2>' +
             '<h3>REKAPITULASI JURNAL MENGAJAR AL-QUR\'AN</h3>' +
-            '<p>Rentang: ' + periodeText + ' &bull; TP 2026/2027</p>' +
+            '<p>Rentang: ' + escPdf(periodeText) + ' &bull; TP 2026/2027</p>' +
           '</td>' +
           '<td style="width: 75px; text-align: right; vertical-align: middle;">' +
             '<img src="' + logoWafaSrc + '" style="height: 50px; max-width: 75px; object-fit: contain;" alt="Wafa">' +
@@ -949,12 +979,12 @@ function generateJurnalPDFServer(kelas, tglMulai, tglSelesai, settings, idGuru, 
         '<tr>' +
           '<td class="meta-label">NAMA PENGAJAR</td>' +
           '<td class="meta-colon">:</td>' +
-          '<td class="meta-val">' + displayTeacherName + '</td>' +
+          '<td class="meta-val">' + escPdf(displayTeacherName) + '</td>' +
         '</tr>' +
         '<tr>' +
           '<td class="meta-label">KELAS BINAAN</td>' +
           '<td class="meta-colon">:</td>' +
-          '<td class="meta-val">' + displayClass + '</td>' +
+          '<td class="meta-val">' + escPdf(displayClass) + '</td>' +
         '</tr>' +
       '</table>' +
       '<table class="data-table">' +
@@ -1039,6 +1069,9 @@ function generateCapaianPDFServer(kelas, tglMulai, tglSelesai, settings, idGuru,
       ? urlLogoWafaCapaian
       : getLogoDataUriCached(urlLogoWafaCapaian, makeLogoCacheKeyCapaian('LOGO_WAFA_PDF', urlLogoWafaCapaian));
 
+    var escPdfCap = function(v) {
+      return (typeof escapeHtmlPdfBackend_ === 'function') ? escapeHtmlPdfBackend_(v) : String(v === undefined || v === null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    };
     var tableRows = '';
     if (list.length === 0) {
       tableRows = '<tr><td colspan="7" style="text-align:center; padding:12px; color:#666;">Tidak ada catatan setoran capaian siswa pada filter rentang ini.</td></tr>';
@@ -1046,12 +1079,12 @@ function generateCapaianPDFServer(kelas, tglMulai, tglSelesai, settings, idGuru,
       list.forEach(function (c, idx) {
         tableRows += '<tr>' +
           '<td style="text-align:center;">' + (idx + 1) + '</td>' +
-          '<td style="text-align:center;">' + (c.tanggal || '-') + '</td>' +
-          '<td><strong>' + (c.namaSiswa || '-') + '</strong></td>' +
-          '<td style="text-align:center;">' + (c.kelas || '-') + '</td>' +
-          '<td>' + (c.wafa || '-') + (c.nilaiWafa && c.nilaiWafa !== '-' ? ' (' + c.nilaiWafa + ')' : '') + '</td>' +
-          '<td>' + (c.tahfidz || '-') + (c.nilaiTahfidz && c.nilaiTahfidz !== '-' ? ' (' + c.nilaiTahfidz + ')' : '') + '</td>' +
-          '<td>' + (c.catatan || '-') + '</td>' +
+          '<td style="text-align:center;">' + escPdfCap(c.tanggal || '-') + '</td>' +
+          '<td><strong>' + escPdfCap(c.namaSiswa || '-') + '</strong></td>' +
+          '<td style="text-align:center;">' + escPdfCap(c.kelas || '-') + '</td>' +
+          '<td>' + escPdfCap(c.wafa || '-') + (c.nilaiWafa && c.nilaiWafa !== '-' ? ' (' + escPdfCap(c.nilaiWafa) + ')' : '') + '</td>' +
+          '<td>' + escPdfCap(c.tahfidz || '-') + (c.nilaiTahfidz && c.nilaiTahfidz !== '-' ? ' (' + escPdfCap(c.nilaiTahfidz) + ')' : '') + '</td>' +
+          '<td>' + escPdfCap(c.catatan || '-') + '</td>' +
         '</tr>';
       });
     }
@@ -1086,7 +1119,7 @@ function generateCapaianPDFServer(kelas, tglMulai, tglSelesai, settings, idGuru,
           '<td class="kop-center">' +
             '<h2>' + safeNamaSekolahCapaian + '</h2>' +
             '<h3>REKAPITULASI CAPAIAN SETORAN SISWA</h3>' +
-            '<p>Rentang: ' + periodeText + ' &bull; TP 2026/2027</p>' +
+            '<p>Rentang: ' + escPdfCap(periodeText) + ' &bull; TP 2026/2027</p>' +
           '</td>' +
           '<td style="width: 75px; text-align: right; vertical-align: middle;">' +
             '<img src="' + logoWafaSrc + '" style="height: 50px; max-width: 75px; object-fit: contain;" alt="Wafa">' +
@@ -1097,12 +1130,12 @@ function generateCapaianPDFServer(kelas, tglMulai, tglSelesai, settings, idGuru,
         '<tr>' +
           '<td class="meta-label">NAMA PENGAJAR</td>' +
           '<td class="meta-colon">:</td>' +
-          '<td class="meta-val">' + displayTeacherName + '</td>' +
+          '<td class="meta-val">' + escPdfCap(displayTeacherName) + '</td>' +
         '</tr>' +
         '<tr>' +
           '<td class="meta-label">KELAS BINAAN</td>' +
           '<td class="meta-colon">:</td>' +
-          '<td class="meta-val">' + displayClass + '</td>' +
+          '<td class="meta-val">' + escPdfCap(displayClass) + '</td>' +
         '</tr>' +
       '</table>' +
       '<table class="data-table">' +

@@ -340,39 +340,41 @@ function updateUserPassword(idUser, newPassword, authToken) {
       return { status: "error", message: "ID Pengguna dan Password baru tidak boleh kosong." };
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = ss.getSheetByName("Data_Pengguna");
-    if (!sheet || sheet.getLastRow() <= 1) {
-      return { status: "error", message: "Sheet Data_Pengguna tidak ditemukan." };
-    }
-
-    var data = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getDisplayValues();
-    var targetId = String(idUser).trim().toLowerCase();
-    var targetRowIndex = -1;
-
-    for (var i = 0; i < data.length; i++) {
-      if (String(data[i][0] || '').trim().toLowerCase() === targetId) {
-        targetRowIndex = i + 2; // Offset header baris ke-1
-        break;
+    return withScriptLockBackend_(15000, 'Server sedang sibuk memperbarui sandi pengguna. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheet = ss.getSheetByName("Data_Pengguna");
+      if (!sheet || sheet.getLastRow() <= 1) {
+        return { status: "error", message: "Sheet Data_Pengguna tidak ditemukan." };
       }
-    }
 
-    if (targetRowIndex === -1) {
-      return { status: "error", message: "Pengguna dengan ID tersebut tidak ditemukan." };
-    }
+      var data = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getDisplayValues();
+      var targetId = String(idUser).trim().toLowerCase();
+      var targetRowIndex = -1;
 
-    // Tulis password baru pada kolom ke-4 (Password)
-    sheet.getRange(targetRowIndex, 4).setValue(String(newPassword).trim());
-    SpreadsheetApp.flush();
+      for (var i = 0; i < data.length; i++) {
+        if (String(data[i][0] || '').trim().toLowerCase() === targetId) {
+          targetRowIndex = i + 2; // Offset header baris ke-1
+          break;
+        }
+      }
 
-    if (typeof invalidateDataCaches === 'function') {
-      invalidateDataCaches();
-    }
+      if (targetRowIndex === -1) {
+        return { status: "error", message: "Pengguna dengan ID tersebut tidak ditemukan." };
+      }
 
-    return {
-      status: "success",
-      message: "Password pengguna berhasil diperbarui!"
-    };
+      // Tulis password baru pada kolom ke-4 (Password)
+      sheet.getRange(targetRowIndex, 4).setValue(String(newPassword).trim());
+      SpreadsheetApp.flush();
+
+      if (typeof invalidateDataCaches_ === 'function') {
+        invalidateDataCaches_();
+      }
+
+      return {
+        status: "success",
+        message: "Password pengguna berhasil diperbarui!"
+      };
+    });
   } catch (err) {
     return { status: "error", message: "Gagal memperbarui password: " + err.toString() };
   }

@@ -1277,7 +1277,12 @@
                                 '</tr>';
                         });
                         tbody.innerHTML = html;
+                    } else if (res && res.message) {
+                        showToast(res.message, 'error');
                     }
+                })
+                .withFailureHandler(function (err) {
+                    showToast('Gagal memuat daftar siswa belum setor: ' + (err && err.message ? err.message : err), 'error');
                 })
                 .getSiswaBelumSetor(filterK, todayStr, idGuru, getAuthToken());
         }
@@ -1501,6 +1506,9 @@
                     });
                     tbody.innerHTML = html;
                 })
+                .withFailureHandler(function (err) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-rose-500">Gagal memuat jadwal: ' + (err && err.message ? err.message : err) + '</td></tr>';
+                })
                 .getMasterJadwal(idGuru, getAuthToken());
         }
     }
@@ -1537,8 +1545,21 @@
 
         var action = editId ? 'updateJadwalRecord' : 'saveJadwalRecord';
         if (typeof google !== 'undefined' && google.script && google.script.run) {
+            var btnSubmit = document.getElementById('btnSubmitJadwal');
+            var origBtnHtml = btnSubmit ? btnSubmit.innerHTML : '';
+            if (btnSubmit) {
+                btnSubmit.disabled = true;
+                btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Menyimpan...';
+            }
+            var resetSubmitBtn = function () {
+                if (btnSubmit) {
+                    btnSubmit.disabled = false;
+                    btnSubmit.innerHTML = origBtnHtml;
+                }
+            };
             google.script.run
                 .withSuccessHandler(function (res) {
+                    resetSubmitBtn();
                     if (res && res.status === 'success') {
                         showToast(res.message || 'Jadwal disimpan!', 'success');
                         cancelEditJadwal();
@@ -1547,6 +1568,10 @@
                     } else {
                         showToast('Gagal menyimpan jadwal: ' + (res ? res.message : ''), 'error');
                     }
+                })
+                .withFailureHandler(function (err) {
+                    resetSubmitBtn();
+                    showToast('Gagal terhubung ke server: ' + (err && err.message ? err.message : err), 'error');
                 })[action](payload, getAuthToken());
         }
     }
@@ -1562,9 +1587,16 @@
         if (typeof google !== 'undefined' && google.script && google.script.run) {
             google.script.run
                 .withSuccessHandler(function (res) {
-                    showToast(res.message || 'Jadwal dihapus.', 'info');
-                    loadMasterJadwalList();
-                    renderJurnalJamOptions();
+                    if (res && res.status === 'success') {
+                        showToast(res.message || 'Jadwal dihapus.', 'success');
+                        loadMasterJadwalList();
+                        renderJurnalJamOptions();
+                    } else {
+                        showToast((res && res.message) ? res.message : 'Gagal menghapus jadwal.', 'error');
+                    }
+                })
+                .withFailureHandler(function (err) {
+                    showToast('Gagal menghapus jadwal: ' + (err && err.message ? err.message : err), 'error');
                 })
                 .deleteJadwalRecord(idJadwal, getAuthToken());
         }

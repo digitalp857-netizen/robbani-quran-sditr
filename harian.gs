@@ -666,52 +666,54 @@ function savePresensiBatch(payloadList, idGuru, kelas, authToken) {
       return { status: 'error', message: 'Data presensi kosong.' };
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = findSheetFlexibleHarian(ss, ['Presensi', 'Data_Presensi', 'Presensi_Siswa']);
-    if (!sheet) {
-      sheet = ss.insertSheet('Presensi');
-      sheet.getRange(1, 1, 1, 7).setValues([['ID_Presensi', 'Tanggal', 'ID_Siswa', 'Status', 'Keterangan', 'ID_Guru', 'Kelas']]);
-    }
-
-    var targetDate = String(payloadList[0].tanggal).trim();
-    var lookupMap = getTeacherLookupMapHarian(ss);
-    var guruResolved = resolveTeacherIdHarian(idGuru, lookupMap);
-
-    var lastRow = sheet.getLastRow();
-    var existingRows = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, 7).getDisplayValues() : [];
-
-    var rowMap = {};
-    for (var i = 0; i < existingRows.length; i++) {
-      var rTgl = String(existingRows[i][1] || '').trim();
-      var rIdSiswa = String(existingRows[i][2] || '').trim();
-      if (isSameDateHarian(rTgl, targetDate)) {
-        rowMap[rIdSiswa] = i + 2;
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan presensi siswa. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheet = findSheetFlexibleHarian(ss, ['Presensi', 'Data_Presensi', 'Presensi_Siswa']);
+      if (!sheet) {
+        sheet = ss.insertSheet('Presensi');
+        sheet.getRange(1, 1, 1, 7).setValues([['ID_Presensi', 'Tanggal', 'ID_Siswa', 'Status', 'Keterangan', 'ID_Guru', 'Kelas']]);
       }
-    }
 
-    var toInsert = [];
+      var targetDate = String(payloadList[0].tanggal).trim();
+      var lookupMap = getTeacherLookupMapHarian(ss);
+      var guruResolved = resolveTeacherIdHarian(idGuru, lookupMap);
 
-    payloadList.forEach(function (item) {
-      var sId = String(item.idSiswa).trim();
-      var status = String(item.status || 'Hadir').trim();
-      var ket = String(item.keterangan || '').trim();
-      var rowGuru = resolveTeacherIdHarian(item.idGuru || guruResolved, lookupMap);
+      var lastRow = sheet.getLastRow();
+      var existingRows = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, 7).getDisplayValues() : [];
 
-      if (rowMap[sId]) {
-        sheet.getRange(rowMap[sId], 4, 1, 4).setValues([[status, ket, rowGuru, kelas]]);
-      } else {
-        var newId = ('ATT-' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMdd') + '-' + Math.floor(1000 + Math.random() * 9000));
-        toInsert.push([newId, targetDate, sId, status, ket, rowGuru, kelas]);
+      var rowMap = {};
+      for (var i = 0; i < existingRows.length; i++) {
+        var rTgl = String(existingRows[i][1] || '').trim();
+        var rIdSiswa = String(existingRows[i][2] || '').trim();
+        if (isSameDateHarian(rTgl, targetDate)) {
+          rowMap[rIdSiswa] = i + 2;
+        }
       }
+
+      var toInsert = [];
+
+      payloadList.forEach(function (item) {
+        var sId = String(item.idSiswa).trim();
+        var status = String(item.status || 'Hadir').trim();
+        var ket = String(item.keterangan || '').trim();
+        var rowGuru = resolveTeacherIdHarian(item.idGuru || guruResolved, lookupMap);
+
+        if (rowMap[sId]) {
+          sheet.getRange(rowMap[sId], 4, 1, 4).setValues([[status, ket, rowGuru, kelas]]);
+        } else {
+          var newId = ('ATT-' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMdd') + '-' + Math.floor(1000 + Math.random() * 9000));
+          toInsert.push([newId, targetDate, sId, status, ket, rowGuru, kelas]);
+        }
+      });
+
+      if (toInsert.length > 0) {
+        sheet.getRange(sheet.getLastRow() + 1, 1, toInsert.length, 7).setValues(toInsert);
+      }
+
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+      return { status: 'success', message: 'Presensi ' + payloadList.length + ' siswa berhasil disimpan!' };
     });
-
-    if (toInsert.length > 0) {
-      sheet.getRange(sheet.getLastRow() + 1, 1, toInsert.length, 7).setValues(toInsert);
-    }
-
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-    return { status: 'success', message: 'Presensi ' + payloadList.length + ' siswa berhasil disimpan!' };
   } catch (err) {
     Logger.log('Error savePresensiBatch: ' + err.toString());
     return { status: 'error', message: err.toString() };
@@ -778,44 +780,46 @@ function saveJurnal(payload, authToken) {
       payload.idGuru = resolveEffectiveGuruForSession_(payload.idGuru, auth.session);
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = findSheetFlexibleHarian(ss, ['Jurnal', 'Data_Jurnal', 'Jurnal_Mengajar']);
-    if (!sheet) {
-      sheet = ss.insertSheet('Jurnal');
-      sheet.getRange(1, 1, 1, 14).setValues([[
-        'ID_Jurnal', 'Tanggal', 'ID_Jadwal', 'Kelas', 'Jam_Ngajar', 'Surah_Murajaah',
-        'Wafa_Jilid', 'Wafa_Halaman', 'Tahfidz_Juz', 'Tahfidz_Surah', 'Tahfidz_Ayat',
-        'Siswa_Absen', 'Catatan', 'ID_Guru'
-      ]]);
-    }
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan jurnal mengajar. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheet = findSheetFlexibleHarian(ss, ['Jurnal', 'Data_Jurnal', 'Jurnal_Mengajar']);
+      if (!sheet) {
+        sheet = ss.insertSheet('Jurnal');
+        sheet.getRange(1, 1, 1, 14).setValues([[
+          'ID_Jurnal', 'Tanggal', 'ID_Jadwal', 'Kelas', 'Jam_Ngajar', 'Surah_Murajaah',
+          'Wafa_Jilid', 'Wafa_Halaman', 'Tahfidz_Juz', 'Tahfidz_Surah', 'Tahfidz_Ayat',
+          'Siswa_Absen', 'Catatan', 'ID_Guru'
+        ]]);
+      }
 
-    var lookupMap = getTeacherLookupMapHarian(ss);
-    var guruResolved = resolveTeacherIdHarian(payload.idGuru, lookupMap);
-    var newId = ('JUR-' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMddHHmmss'));
-    var surahStr = Array.isArray(payload.surahMurajaah) ? payload.surahMurajaah.join(', ') : String(payload.surahMurajaah || '');
+      var lookupMap = getTeacherLookupMapHarian(ss);
+      var guruResolved = resolveTeacherIdHarian(payload.idGuru, lookupMap);
+      var newId = ('JUR-' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMddHHmmss') + '-' + Math.floor(1000 + Math.random() * 9000));
+      var surahStr = Array.isArray(payload.surahMurajaah) ? payload.surahMurajaah.join(', ') : String(payload.surahMurajaah || '');
 
-    var newRow = [
-      newId,
-      String(payload.tanggal).trim(),
-      payload.idJadwal || '-',
-      String(payload.kelas).trim(),
-      String(payload.jamNgajar || '').trim(),
-      surahStr,
-      String(payload.wafaJilid || '').trim(),
-      String(payload.wafaHalaman || '').trim(),
-      String(payload.tahfidzJuz || 'Juz 30').trim(),
-      String(payload.tahfidzSurah || '').trim(),
-      String(payload.tahfidzAyat || '').trim(),
-      String(payload.siswaAbsen || '-').trim(),
-      String(payload.catatan || '').trim(),
-      guruResolved
-    ];
+      var newRow = [
+        newId,
+        String(payload.tanggal).trim(),
+        payload.idJadwal || '-',
+        String(payload.kelas).trim(),
+        String(payload.jamNgajar || '').trim(),
+        surahStr,
+        String(payload.wafaJilid || '').trim(),
+        String(payload.wafaHalaman || '').trim(),
+        String(payload.tahfidzJuz || 'Juz 30').trim(),
+        String(payload.tahfidzSurah || '').trim(),
+        String(payload.tahfidzAyat || '').trim(),
+        String(payload.siswaAbsen || '-').trim(),
+        String(payload.catatan || '').trim(),
+        guruResolved
+      ];
 
-    sheet.appendRow(newRow);
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
+      sheet.appendRow(newRow);
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
 
-    return { status: 'success', message: 'Jurnal mengajar berhasil disimpan!', id: newId };
+      return { status: 'success', message: 'Jurnal mengajar berhasil disimpan!', id: newId };
+    });
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }
@@ -832,52 +836,63 @@ function updateJurnal(payload, authToken) {
       payload.idGuru = resolveEffectiveGuruForSession_(payload.idGuru, auth.session);
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = findSheetFlexibleHarian(ss, ['Jurnal', 'Data_Jurnal', 'Jurnal_Mengajar']);
-    if (!sheet || sheet.getLastRow() <= 1) {
-      return { status: 'error', message: 'Tabel Jurnal kosong.' };
-    }
-
-    var lookupMap = getTeacherLookupMapHarian(ss);
-    var data = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getDisplayValues();
-    var targetId = String(payload.id).trim().toLowerCase();
-    var rowIndex = -1;
-
-    for (var i = 0; i < data.length; i++) {
-      if (String(data[i][0] || '').trim().toLowerCase() === targetId) {
-        rowIndex = i + 2;
-        break;
+    return withScriptLockBackend_(15000, 'Server sedang sibuk memperbarui jurnal mengajar. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheet = findSheetFlexibleHarian(ss, ['Jurnal', 'Data_Jurnal', 'Jurnal_Mengajar']);
+      if (!sheet || sheet.getLastRow() <= 1) {
+        return { status: 'error', message: 'Tabel Jurnal kosong.' };
       }
-    }
 
-    if (rowIndex === -1) {
-      return { status: 'error', message: 'Data jurnal tidak ditemukan.' };
-    }
+      var lookupMap = getTeacherLookupMapHarian(ss);
+      var lastCol = Math.max(sheet.getLastColumn(), 14);
+      var data = sheet.getRange(2, 1, sheet.getLastRow() - 1, lastCol).getDisplayValues();
+      var targetId = String(payload.id).trim().toLowerCase();
+      var rowIndex = -1;
 
-    var surahStr = Array.isArray(payload.surahMurajaah) ? payload.surahMurajaah.join(', ') : String(payload.surahMurajaah || '');
-    var guruResolved = resolveTeacherIdHarian(payload.idGuru, lookupMap);
+      for (var i = 0; i < data.length; i++) {
+        if (String(data[i][0] || '').trim().toLowerCase() === targetId) {
+          rowIndex = i + 2;
+          break;
+        }
+      }
 
-    var updateData = [
-      String(payload.tanggal).trim(),
-      payload.idJadwal || '-',
-      String(payload.kelas).trim(),
-      String(payload.jamNgajar || '').trim(),
-      surahStr,
-      String(payload.wafaJilid || '').trim(),
-      String(payload.wafaHalaman || '').trim(),
-      String(payload.tahfidzJuz || 'Juz 30').trim(),
-      String(payload.tahfidzSurah || '').trim(),
-      String(payload.tahfidzAyat || '').trim(),
-      String(payload.siswaAbsen || '-').trim(),
-      String(payload.catatan || '').trim(),
-      guruResolved
-    ];
+      if (rowIndex === -1) {
+        return { status: 'error', message: 'Data jurnal tidak ditemukan.' };
+      }
 
-    sheet.getRange(rowIndex, 2, 1, updateData.length).setValues([updateData]);
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
+      if (auth.session.role === 'guru') {
+        var rowGuruResolved = resolveTeacherIdHarian(data[rowIndex - 2][13], lookupMap);
+        var sesGuruResolved = resolveTeacherIdHarian(auth.session.idGuru || auth.session.nama, lookupMap);
+        if (rowGuruResolved && sesGuruResolved && rowGuruResolved !== sesGuruResolved) {
+          return { status: 'error', forbidden: true, message: 'Akses ditolak: Anda tidak berhak mengubah jurnal guru lain.' };
+        }
+      }
 
-    return { status: 'success', message: 'Jurnal mengajar berhasil diperbarui!' };
+      var surahStr = Array.isArray(payload.surahMurajaah) ? payload.surahMurajaah.join(', ') : String(payload.surahMurajaah || '');
+      var guruResolved = resolveTeacherIdHarian(payload.idGuru, lookupMap);
+
+      var updateData = [
+        String(payload.tanggal).trim(),
+        payload.idJadwal || '-',
+        String(payload.kelas).trim(),
+        String(payload.jamNgajar || '').trim(),
+        surahStr,
+        String(payload.wafaJilid || '').trim(),
+        String(payload.wafaHalaman || '').trim(),
+        String(payload.tahfidzJuz || 'Juz 30').trim(),
+        String(payload.tahfidzSurah || '').trim(),
+        String(payload.tahfidzAyat || '').trim(),
+        String(payload.siswaAbsen || '-').trim(),
+        String(payload.catatan || '').trim(),
+        guruResolved
+      ];
+
+      sheet.getRange(rowIndex, 2, 1, updateData.length).setValues([updateData]);
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+
+      return { status: 'success', message: 'Jurnal mengajar berhasil diperbarui!' };
+    });
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }

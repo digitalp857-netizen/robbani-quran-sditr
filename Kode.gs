@@ -77,13 +77,64 @@ function onOpen() {
   }
 }
 
+var SCRIPT_LOCK_DEPTH_ = 0;
+
+function assertSpreadsheetUiContext_() {
+  var ui = SpreadsheetApp.getUi();
+  if (!ui) {
+    throw new Error('Fungsi menu hanya dapat dijalankan melalui antarmuka Google Sheets.');
+  }
+  return ui;
+}
+
+function withScriptLockBackend_(waitMs, busyMessage, fn) {
+  if (SCRIPT_LOCK_DEPTH_ > 0) {
+    return fn();
+  }
+  var lock = LockService.getScriptLock();
+  var locked = lock.tryLock(waitMs || 15000);
+  if (!locked) {
+    return {
+      status: 'error',
+      busy: true,
+      message: busyMessage || 'Server sedang sibuk memproses penyimpanan data lain. Silakan coba simpan kembali beberapa detik lagi.'
+    };
+  }
+  try {
+    SCRIPT_LOCK_DEPTH_++;
+    return fn();
+  } finally {
+    SCRIPT_LOCK_DEPTH_ = Math.max(0, SCRIPT_LOCK_DEPTH_ - 1);
+    if (SCRIPT_LOCK_DEPTH_ === 0) {
+      try {
+        lock.releaseLock();
+      } catch (eRelease) {}
+    }
+  }
+}
+
+function escapeHtmlPdfBackend_(val) {
+  if (val === undefined || val === null) return '';
+  return String(val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function menuHarmonizeDatabase() {
+  try {
+    assertSpreadsheetUiContext_();
+  } catch (eUi) {
+    return { status: 'error', forbidden: true, message: 'Akses ditolak: Fungsi ini hanya dapat dijalankan melalui menu Google Sheets.' };
+  }
   AUTH_INTERNAL_MENU_BYPASS_ = true;
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var res = (typeof harmonizeDatabaseSafe === 'function')
-      ? harmonizeDatabaseSafe(ss)
-      : { status: 'error', message: 'Fungsi harmonizeDatabaseSafe belum dimuat dari setup.gs.' };
+    var res = (typeof harmonizeDatabaseSafe_ === 'function')
+      ? harmonizeDatabaseSafe_(ss)
+      : { status: 'error', message: 'Fungsi harmonizeDatabaseSafe_ belum dimuat dari setup.gs.' };
 
     if (res && res.status === 'success') {
       ss.toast('Sinkronisasi guru, siswa, dan akun login berhasil!', 'Sukses', 6);
@@ -98,12 +149,17 @@ function menuHarmonizeDatabase() {
 }
 
 function menuSetupDatabase() {
+  try {
+    assertSpreadsheetUiContext_();
+  } catch (eUi) {
+    return { status: 'error', forbidden: true, message: 'Akses ditolak: Fungsi ini hanya dapat dijalankan melalui menu Google Sheets.' };
+  }
   AUTH_INTERNAL_MENU_BYPASS_ = true;
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var res = (typeof setupDatabase === 'function')
-      ? setupDatabase()
-      : { status: 'error', message: 'Fungsi setupDatabase belum dimuat dari setup.gs.' };
+    var res = (typeof setupDatabase_ === 'function')
+      ? setupDatabase_()
+      : { status: 'error', message: 'Fungsi setupDatabase_ belum dimuat dari setup.gs.' };
 
     if (res && res.status === 'success') {
       ss.toast('Skema tabel database berhasil divalidasi!', 'Sukses', 6);
@@ -118,6 +174,11 @@ function menuSetupDatabase() {
 }
 
 function menuSeedDummyDatabase() {
+  try {
+    assertSpreadsheetUiContext_();
+  } catch (eUi) {
+    return { status: 'error', forbidden: true, message: 'Akses ditolak: Fungsi ini hanya dapat dijalankan melalui menu Google Sheets.' };
+  }
   AUTH_INTERNAL_MENU_BYPASS_ = true;
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -138,6 +199,11 @@ function menuSeedDummyDatabase() {
 }
 
 function menuClearDummyDatabase() {
+  try {
+    assertSpreadsheetUiContext_();
+  } catch (eUi) {
+    return { status: 'error', forbidden: true, message: 'Akses ditolak: Fungsi ini hanya dapat dijalankan melalui menu Google Sheets.' };
+  }
   AUTH_INTERNAL_MENU_BYPASS_ = true;
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -170,11 +236,7 @@ function getAppCacheVersion() {
     var ver = cache.get('ROBBANI_CACHE_VER');
     if (ver) return ver;
     var props = PropertiesService.getScriptProperties();
-    ver = props.getProperty('ROBBANI_CACHE_VER');
-    if (!ver) {
-      ver = '1';
-      props.setProperty('ROBBANI_CACHE_VER', ver);
-    }
+    ver = props.getProperty('ROBBANI_CACHE_VER') || '1';
     cache.put('ROBBANI_CACHE_VER', ver, 21600); // 6 jam
     return ver;
   } catch (e) {
@@ -182,7 +244,7 @@ function getAppCacheVersion() {
   }
 }
 
-function invalidateDataCaches() {
+function invalidateDataCaches_() {
   try {
     var nextVer = String(Date.now());
     var cache = CacheService.getScriptCache();
@@ -190,7 +252,7 @@ function invalidateDataCaches() {
     var props = PropertiesService.getScriptProperties();
     props.setProperty('ROBBANI_CACHE_VER', nextVer);
   } catch (e) {
-    Logger.log('Notice invalidateDataCaches: ' + e.toString());
+    Logger.log('Notice invalidateDataCaches_: ' + e.toString());
   }
 }
 
@@ -640,25 +702,27 @@ function saveAppSettings(payload, authToken) {
     var auth = verifyAuthSessionServer(authToken, ['admin'], payload);
     if (!auth.ok) return auth.errorRes;
     if (!payload) return { status: 'error', message: 'Data pengaturan kosong.' };
-    var current = getAppSettings();
-    var waka1 = String(payload.namaWakaAlquran1 || payload.namaWakaAlquran || current.namaWakaAlquran1 || '').trim();
-    var nipWaka1 = String(payload.nipWakaAlquran1 !== undefined ? payload.nipWakaAlquran1 : (payload.nipWakaAlquran || '')).trim();
-    var waka2 = String(payload.namaWakaAlquran2 || payload.namaWakaAlquran || current.namaWakaAlquran2 || waka1).trim();
-    var nipWaka2 = String(payload.nipWakaAlquran2 !== undefined ? payload.nipWakaAlquran2 : (payload.nipWakaAlquran || '')).trim();
-    var clean = {
-      namaKepalaSekolah: String(payload.namaKepalaSekolah || current.namaKepalaSekolah || '').trim(),
-      nipKepalaSekolah: String(payload.nipKepalaSekolah || '').trim(),
-      namaWakaAlquran1: waka1,
-      nipWakaAlquran1: nipWaka1,
-      namaWakaAlquran2: waka2,
-      nipWakaAlquran2: nipWaka2,
-      namaWakaAlquran: waka2 || waka1,
-      nipWakaAlquran: nipWaka2 || nipWaka1
-    };
-    var props = PropertiesService.getScriptProperties();
-    props.setProperty('ROBBANI_APP_SETTINGS', JSON.stringify(clean));
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-    return { status: 'success', message: 'Pengaturan pejabat penandatangan berhasil disimpan!', settings: clean };
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan pengaturan pejabat. Silakan coba lagi.', function () {
+      var current = getAppSettings();
+      var waka1 = String(payload.namaWakaAlquran1 || payload.namaWakaAlquran || current.namaWakaAlquran1 || '').trim();
+      var nipWaka1 = String(payload.nipWakaAlquran1 !== undefined ? payload.nipWakaAlquran1 : (payload.nipWakaAlquran || '')).trim();
+      var waka2 = String(payload.namaWakaAlquran2 || payload.namaWakaAlquran || current.namaWakaAlquran2 || waka1).trim();
+      var nipWaka2 = String(payload.nipWakaAlquran2 !== undefined ? payload.nipWakaAlquran2 : (payload.nipWakaAlquran || '')).trim();
+      var clean = {
+        namaKepalaSekolah: String(payload.namaKepalaSekolah || current.namaKepalaSekolah || '').trim(),
+        nipKepalaSekolah: String(payload.nipKepalaSekolah || '').trim(),
+        namaWakaAlquran1: waka1,
+        nipWakaAlquran1: nipWaka1,
+        namaWakaAlquran2: waka2,
+        nipWakaAlquran2: nipWaka2,
+        namaWakaAlquran: waka2 || waka1,
+        nipWakaAlquran: nipWaka2 || nipWaka1
+      };
+      var props = PropertiesService.getScriptProperties();
+      props.setProperty('ROBBANI_APP_SETTINGS', JSON.stringify(clean));
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+      return { status: 'success', message: 'Pengaturan pejabat penandatangan berhasil disimpan!', settings: clean };
+    });
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }
@@ -726,9 +790,11 @@ function saveDailyNoteTemplates(templatesList, authToken) {
       return { status: 'error', message: 'Minimal harus ada 1 template catatan harian.' };
     }
 
-    PropertiesService.getScriptProperties().setProperty('ROBBANI_DAILY_NOTE_TEMPLATES', JSON.stringify(cleanList));
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-    return { status: 'success', message: 'Template catatan harian berhasil disimpan!', templates: cleanList };
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan template catatan harian. Silakan coba lagi.', function () {
+      PropertiesService.getScriptProperties().setProperty('ROBBANI_DAILY_NOTE_TEMPLATES', JSON.stringify(cleanList));
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+      return { status: 'success', message: 'Template catatan harian berhasil disimpan!', templates: cleanList };
+    });
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }
@@ -940,53 +1006,55 @@ function saveBrandingSettings(payload, authToken) {
     var auth = verifyAuthSessionServer(authToken, ['admin'], payload);
     if (!auth.ok) return auth.errorRes;
     if (!payload) return { status: 'error', message: 'Data identitas branding kosong.' };
-    var current = getBrandingSettings();
-    var merged = {
-      logoUtamaUrl: normalizeGoogleDriveImageUrlBackend(payload.logoUtamaUrl || current.logoUtamaUrl || 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0'),
-      logoSidebarUrl: normalizeGoogleDriveImageUrlBackend(payload.logoSidebarUrl || current.logoSidebarUrl || 'https://lh3.googleusercontent.com/d/1tBfEmEKCQAHQCDUzjU1xdueGnqHXLpeQ'),
-      logoDokumenUrl: normalizeGoogleDriveImageUrlBackend(payload.logoDokumenUrl || payload.logoSekolahUrl || current.logoDokumenUrl || 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0'),
-      logoWafaUrl: normalizeGoogleDriveImageUrlBackend(payload.logoWafaUrl || current.logoWafaUrl || 'https://lh3.googleusercontent.com/d/1dVXUFJPAsLKqM2ni8Tw1K-qKi1OKTWGi'),
-      logoPreloaderUrl: normalizeGoogleDriveImageUrlBackend(payload.logoPreloaderUrl !== undefined ? payload.logoPreloaderUrl : (current.logoPreloaderUrl || '')),
-      backgroundWatermarkUrl: normalizeGoogleDriveImageUrlBackend(
-        payload.backgroundWatermarkUrl !== undefined
-          ? payload.backgroundWatermarkUrl
-          : (current.backgroundWatermarkUrl || '')
-      ) || '',
-      loginBackgroundUrl: normalizeGoogleDriveImageUrlBackend(
-        payload.loginBackgroundUrl !== undefined
-          ? payload.loginBackgroundUrl
-          : (current.loginBackgroundUrl || '')
-      ) || '',
-      backgroundWatermarkOffsetX: clampIntRangeBackend(
-        payload.backgroundWatermarkOffsetX !== undefined ? payload.backgroundWatermarkOffsetX : current.backgroundWatermarkOffsetX,
-        -50, 50, 0
-      ),
-      backgroundWatermarkOffsetY: clampIntRangeBackend(
-        payload.backgroundWatermarkOffsetY !== undefined ? payload.backgroundWatermarkOffsetY : current.backgroundWatermarkOffsetY,
-        -50, 50, 0
-      ),
-      backgroundWatermarkZoom: clampIntRangeBackend(
-        payload.backgroundWatermarkZoom !== undefined ? payload.backgroundWatermarkZoom : current.backgroundWatermarkZoom,
-        50, 220, 105
-      ),
-      backgroundWatermarkOpacity: clampIntRangeBackend(
-        payload.backgroundWatermarkOpacity !== undefined ? payload.backgroundWatermarkOpacity : current.backgroundWatermarkOpacity,
-        3, 35, 9
-      ),
-      headerTitle: String(payload.headerTitle || current.headerTitle || "Monitoring Pembelajaran Al-Qur'an & Tahfidz").trim(),
-      headerSubtitle: String(payload.headerSubtitle || current.headerSubtitle || payload.namaSekolah || "SDIT ROBBANI BANJARBARU").trim(),
-      namaAplikasi: String(payload.namaAplikasi || current.namaAplikasi || '').trim(),
-      subAplikasi: String(payload.subAplikasi || current.subAplikasi || '').trim(),
-      namaSekolah: String(payload.namaSekolah || current.namaSekolah || '').trim(),
-      alamatSekolah: String(payload.alamatSekolah || current.alamatSekolah || '').trim(),
-      footerCopyright: String(payload.footerCopyright || current.footerCopyright || '').trim(),
-      footerDeveloper: String(payload.footerDeveloper || current.footerDeveloper || '').trim()
-    };
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan identitas sekolah. Silakan coba lagi.', function () {
+      var current = getBrandingSettings();
+      var merged = {
+        logoUtamaUrl: normalizeGoogleDriveImageUrlBackend(payload.logoUtamaUrl || current.logoUtamaUrl || 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0'),
+        logoSidebarUrl: normalizeGoogleDriveImageUrlBackend(payload.logoSidebarUrl || current.logoSidebarUrl || 'https://lh3.googleusercontent.com/d/1tBfEmEKCQAHQCDUzjU1xdueGnqHXLpeQ'),
+        logoDokumenUrl: normalizeGoogleDriveImageUrlBackend(payload.logoDokumenUrl || payload.logoSekolahUrl || current.logoDokumenUrl || 'https://lh3.googleusercontent.com/d/1jGtDm05O5l_GZ0iqKQ1JYJTef5GGraY0'),
+        logoWafaUrl: normalizeGoogleDriveImageUrlBackend(payload.logoWafaUrl || current.logoWafaUrl || 'https://lh3.googleusercontent.com/d/1dVXUFJPAsLKqM2ni8Tw1K-qKi1OKTWGi'),
+        logoPreloaderUrl: normalizeGoogleDriveImageUrlBackend(payload.logoPreloaderUrl !== undefined ? payload.logoPreloaderUrl : (current.logoPreloaderUrl || '')),
+        backgroundWatermarkUrl: normalizeGoogleDriveImageUrlBackend(
+          payload.backgroundWatermarkUrl !== undefined
+            ? payload.backgroundWatermarkUrl
+            : (current.backgroundWatermarkUrl || '')
+        ) || '',
+        loginBackgroundUrl: normalizeGoogleDriveImageUrlBackend(
+          payload.loginBackgroundUrl !== undefined
+            ? payload.loginBackgroundUrl
+            : (current.loginBackgroundUrl || '')
+        ) || '',
+        backgroundWatermarkOffsetX: clampIntRangeBackend(
+          payload.backgroundWatermarkOffsetX !== undefined ? payload.backgroundWatermarkOffsetX : current.backgroundWatermarkOffsetX,
+          -50, 50, 0
+        ),
+        backgroundWatermarkOffsetY: clampIntRangeBackend(
+          payload.backgroundWatermarkOffsetY !== undefined ? payload.backgroundWatermarkOffsetY : current.backgroundWatermarkOffsetY,
+          -50, 50, 0
+        ),
+        backgroundWatermarkZoom: clampIntRangeBackend(
+          payload.backgroundWatermarkZoom !== undefined ? payload.backgroundWatermarkZoom : current.backgroundWatermarkZoom,
+          50, 220, 105
+        ),
+        backgroundWatermarkOpacity: clampIntRangeBackend(
+          payload.backgroundWatermarkOpacity !== undefined ? payload.backgroundWatermarkOpacity : current.backgroundWatermarkOpacity,
+          3, 35, 9
+        ),
+        headerTitle: String(payload.headerTitle || current.headerTitle || "Monitoring Pembelajaran Al-Qur'an & Tahfidz").trim(),
+        headerSubtitle: String(payload.headerSubtitle || current.headerSubtitle || payload.namaSekolah || "SDIT ROBBANI BANJARBARU").trim(),
+        namaAplikasi: String(payload.namaAplikasi || current.namaAplikasi || '').trim(),
+        subAplikasi: String(payload.subAplikasi || current.subAplikasi || '').trim(),
+        namaSekolah: String(payload.namaSekolah || current.namaSekolah || '').trim(),
+        alamatSekolah: String(payload.alamatSekolah || current.alamatSekolah || '').trim(),
+        footerCopyright: String(payload.footerCopyright || current.footerCopyright || '').trim(),
+        footerDeveloper: String(payload.footerDeveloper || current.footerDeveloper || '').trim()
+      };
 
-    var props = PropertiesService.getScriptProperties();
-    props.setProperty('ROBBANI_BRANDING_SETTINGS', JSON.stringify(merged));
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-    return { status: 'success', message: 'Identitas & branding sekolah berhasil disimpan!', branding: merged };
+      var props = PropertiesService.getScriptProperties();
+      props.setProperty('ROBBANI_BRANDING_SETTINGS', JSON.stringify(merged));
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+      return { status: 'success', message: 'Identitas & branding sekolah berhasil disimpan!', branding: merged };
+    });
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }
@@ -1063,81 +1131,83 @@ function saveAdminGuru(payload, authToken) {
     if (!payload || !payload.namaGuru) {
       return { status: 'error', message: 'Nama guru wajib diisi.' };
     }
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheetGuru = ss.getSheetByName('Data_Guru');
-    var sheetUser = ss.getSheetByName('Data_Pengguna');
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan data guru. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheetGuru = ss.getSheetByName('Data_Guru');
+      var sheetUser = ss.getSheetByName('Data_Pengguna');
 
-    if (!sheetGuru) {
-      sheetGuru = ss.insertSheet('Data_Guru');
-      sheetGuru.appendRow(['ID_Guru', 'Nama_Guru']);
-    }
-    if (!sheetUser) {
-      sheetUser = ss.insertSheet('Data_Pengguna');
-      sheetUser.appendRow(['ID_User', 'Nama_Pengguna', 'Role', 'Password', 'ID_Guru']);
-    }
+      if (!sheetGuru) {
+        sheetGuru = ss.insertSheet('Data_Guru');
+        sheetGuru.appendRow(['ID_Guru', 'Nama_Guru']);
+      }
+      if (!sheetUser) {
+        sheetUser = ss.insertSheet('Data_Pengguna');
+        sheetUser.appendRow(['ID_User', 'Nama_Pengguna', 'Role', 'Password', 'ID_Guru']);
+      }
 
-    var idGuru = String(payload.idGuru || '').trim();
-    var namaGuru = String(payload.namaGuru || '').trim();
-    var role = String(payload.role || 'guru').trim().toLowerCase();
-    var password = String(payload.password || '').trim();
+      var idGuru = String(payload.idGuru || '').trim();
+      var namaGuru = String(payload.namaGuru || '').trim();
+      var role = String(payload.role || 'guru').trim().toLowerCase();
+      var password = String(payload.password || '').trim();
 
-    var gData = sheetGuru.getLastRow() > 1 ? sheetGuru.getRange(2, 1, sheetGuru.getLastRow() - 1, 2).getDisplayValues() : [];
-    var targetRowGuru = -1;
+      var gData = sheetGuru.getLastRow() > 1 ? sheetGuru.getRange(2, 1, sheetGuru.getLastRow() - 1, 2).getDisplayValues() : [];
+      var targetRowGuru = -1;
 
-    if (idGuru) {
-      for (var i = 0; i < gData.length; i++) {
-        if (String(gData[i][0] || '').trim().toLowerCase() === idGuru.toLowerCase()) {
-          targetRowGuru = i + 2;
+      if (idGuru) {
+        for (var i = 0; i < gData.length; i++) {
+          if (String(gData[i][0] || '').trim().toLowerCase() === idGuru.toLowerCase()) {
+            targetRowGuru = i + 2;
+            break;
+          }
+        }
+      }
+
+      if (targetRowGuru === -1) {
+        // Auto-generate ID_Guru jika baru
+        if (!idGuru) {
+          var maxNum = 0;
+          for (var j = 0; j < gData.length; j++) {
+            var curId = String(gData[j][0] || '').trim();
+            var m = curId.match(/\d+/);
+            if (m) {
+              var n = parseInt(m[0], 10);
+              if (n > maxNum) maxNum = n;
+            }
+          }
+          idGuru = 'G-' + ('00' + (maxNum + 1)).slice(-3);
+        }
+        sheetGuru.appendRow([idGuru, namaGuru]);
+      } else {
+        sheetGuru.getRange(targetRowGuru, 2).setValue(namaGuru);
+      }
+
+      // Sinkronkan akun login di Data_Pengguna
+      var uData = sheetUser.getLastRow() > 1 ? sheetUser.getRange(2, 1, sheetUser.getLastRow() - 1, 5).getDisplayValues() : [];
+      var targetRowUser = -1;
+      for (var u = 0; u < uData.length; u++) {
+        if (String(uData[u][4] || '').trim().toLowerCase() === idGuru.toLowerCase() ||
+            String(uData[u][0] || '').trim().toLowerCase() === idGuru.toLowerCase()) {
+          targetRowUser = u + 2;
           break;
         }
       }
-    }
 
-    if (targetRowGuru === -1) {
-      // Auto-generate ID_Guru jika baru
-      if (!idGuru) {
-        var maxNum = 0;
-        for (var j = 0; j < gData.length; j++) {
-          var curId = String(gData[j][0] || '').trim();
-          var m = curId.match(/\d+/);
-          if (m) {
-            var n = parseInt(m[0], 10);
-            if (n > maxNum) maxNum = n;
-          }
+      var defaultPass = password || '123456';
+      if (targetRowUser === -1) {
+        sheetUser.appendRow([idGuru, namaGuru, role, defaultPass, idGuru]);
+      } else {
+        sheetUser.getRange(targetRowUser, 2).setValue(namaGuru);
+        sheetUser.getRange(targetRowUser, 3).setValue(role);
+        if (password) {
+          sheetUser.getRange(targetRowUser, 4).setValue(password);
         }
-        idGuru = 'G-' + ('00' + (maxNum + 1)).slice(-3);
+        sheetUser.getRange(targetRowUser, 5).setValue(idGuru);
       }
-      sheetGuru.appendRow([idGuru, namaGuru]);
-    } else {
-      sheetGuru.getRange(targetRowGuru, 2).setValue(namaGuru);
-    }
 
-    // Sinkronkan akun login di Data_Pengguna
-    var uData = sheetUser.getLastRow() > 1 ? sheetUser.getRange(2, 1, sheetUser.getLastRow() - 1, 5).getDisplayValues() : [];
-    var targetRowUser = -1;
-    for (var u = 0; u < uData.length; u++) {
-      if (String(uData[u][4] || '').trim().toLowerCase() === idGuru.toLowerCase() ||
-          String(uData[u][0] || '').trim().toLowerCase() === idGuru.toLowerCase()) {
-        targetRowUser = u + 2;
-        break;
-      }
-    }
-
-    var defaultPass = password || '123456';
-    if (targetRowUser === -1) {
-      sheetUser.appendRow([idGuru, namaGuru, role, defaultPass, idGuru]);
-    } else {
-      sheetUser.getRange(targetRowUser, 2).setValue(namaGuru);
-      sheetUser.getRange(targetRowUser, 3).setValue(role);
-      if (password) {
-        sheetUser.getRange(targetRowUser, 4).setValue(password);
-      }
-      sheetUser.getRange(targetRowUser, 5).setValue(idGuru);
-    }
-
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-    return { status: 'success', message: 'Data guru ' + namaGuru + ' (' + idGuru + ') berhasil disimpan!' };
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+      return { status: 'success', message: 'Data guru ' + namaGuru + ' (' + idGuru + ') berhasil disimpan!' };
+    });
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }
@@ -1148,34 +1218,36 @@ function deleteAdminGuru(idGuru, authToken) {
     var auth = verifyAuthSessionServer(authToken, ['admin']);
     if (!auth.ok) return auth.errorRes;
     if (!idGuru) return { status: 'error', message: 'ID Guru tidak valid.' };
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheetGuru = ss.getSheetByName('Data_Guru');
-    var sheetUser = ss.getSheetByName('Data_Pengguna');
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menghapus data guru. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheetGuru = ss.getSheetByName('Data_Guru');
+      var sheetUser = ss.getSheetByName('Data_Pengguna');
 
-    if (sheetGuru && sheetGuru.getLastRow() > 1) {
-      var gData = sheetGuru.getRange(2, 1, sheetGuru.getLastRow() - 1, 1).getDisplayValues();
-      for (var i = gData.length - 1; i >= 0; i--) {
-        if (String(gData[i][0] || '').trim().toLowerCase() === idGuru.toLowerCase()) {
-          sheetGuru.deleteRow(i + 2);
-          break;
+      if (sheetGuru && sheetGuru.getLastRow() > 1) {
+        var gData = sheetGuru.getRange(2, 1, sheetGuru.getLastRow() - 1, 1).getDisplayValues();
+        for (var i = gData.length - 1; i >= 0; i--) {
+          if (String(gData[i][0] || '').trim().toLowerCase() === idGuru.toLowerCase()) {
+            sheetGuru.deleteRow(i + 2);
+            break;
+          }
         }
       }
-    }
 
-    if (sheetUser && sheetUser.getLastRow() > 1) {
-      var uData = sheetUser.getRange(2, 1, sheetUser.getLastRow() - 1, 5).getDisplayValues();
-      for (var j = uData.length - 1; j >= 0; j--) {
-        if (String(uData[j][4] || '').trim().toLowerCase() === idGuru.toLowerCase() ||
-            String(uData[j][0] || '').trim().toLowerCase() === idGuru.toLowerCase()) {
-          sheetUser.deleteRow(j + 2);
-          break;
+      if (sheetUser && sheetUser.getLastRow() > 1) {
+        var uData = sheetUser.getRange(2, 1, sheetUser.getLastRow() - 1, 5).getDisplayValues();
+        for (var j = uData.length - 1; j >= 0; j--) {
+          if (String(uData[j][4] || '').trim().toLowerCase() === idGuru.toLowerCase() ||
+              String(uData[j][0] || '').trim().toLowerCase() === idGuru.toLowerCase()) {
+            sheetUser.deleteRow(j + 2);
+            break;
+          }
         }
       }
-    }
 
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-    return { status: 'success', message: 'Guru berhasil dihapus dari sistem.' };
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+      return { status: 'success', message: 'Guru berhasil dihapus dari sistem.' };
+    });
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }
@@ -1217,7 +1289,7 @@ function compareKelasItemsBackend(aId, aNama, bId, bNama) {
   return ka.raw.localeCompare(kb.raw);
 }
 
-function sortDataKelasSheetBackend(sheetKelas) {
+function sortDataKelasSheetBackend_(sheetKelas) {
   if (!sheetKelas || sheetKelas.getLastRow() <= 1) return;
   var numRows = sheetKelas.getLastRow() - 1;
   var range = sheetKelas.getRange(2, 1, numRows, 2);
@@ -1240,7 +1312,7 @@ function sortDataKelasSheetBackend(sheetKelas) {
   range.setValues(padded);
 }
 
-function cascadeRenameClassIdBackend(ss, oldIdKelas, newIdKelas) {
+function cascadeRenameClassIdBackend_(ss, oldIdKelas, newIdKelas) {
   if (!ss || !oldIdKelas || !newIdKelas) return;
   var oldLower = String(oldIdKelas).trim().toLowerCase();
   if (oldLower === String(newIdKelas).trim().toLowerCase() && String(oldIdKelas).trim() === String(newIdKelas).trim()) {
@@ -1345,60 +1417,62 @@ function saveAdminKelas(payload, authToken) {
     if (!payload || !payload.idKelas) {
       return { status: 'error', message: 'Nama atau Kode Rombel Kelas wajib diisi.' };
     }
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheetKelas = ss.getSheetByName('Data_Kelas');
-    if (!sheetKelas) {
-      sheetKelas = ss.insertSheet('Data_Kelas');
-      sheetKelas.appendRow(['ID_Kelas', 'Nama_Kelas']);
-    }
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan data kelas. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheetKelas = ss.getSheetByName('Data_Kelas');
+      if (!sheetKelas) {
+        sheetKelas = ss.insertSheet('Data_Kelas');
+        sheetKelas.appendRow(['ID_Kelas', 'Nama_Kelas']);
+      }
 
-    var oldIdKelas = String(payload.oldIdKelas || '').trim();
-    var idKelas = String(payload.idKelas).trim();
-    var namaKelas = String(payload.namaKelas || ('Kelas ' + idKelas)).trim();
+      var oldIdKelas = String(payload.oldIdKelas || '').trim();
+      var idKelas = String(payload.idKelas).trim();
+      var namaKelas = String(payload.namaKelas || ('Kelas ' + idKelas)).trim();
 
-    var kData = sheetKelas.getLastRow() > 1 ? sheetKelas.getRange(2, 1, sheetKelas.getLastRow() - 1, 2).getDisplayValues() : [];
+      var kData = sheetKelas.getLastRow() > 1 ? sheetKelas.getRange(2, 1, sheetKelas.getLastRow() - 1, 2).getDisplayValues() : [];
 
-    if (oldIdKelas) {
-      var oldRow = -1;
-      var dupRow = -1;
-      for (var i = 0; i < kData.length; i++) {
-        var existingLower = String(kData[i][0] || '').trim().toLowerCase();
-        if (existingLower === oldIdKelas.toLowerCase()) {
-          oldRow = i + 2;
-        } else if (existingLower === idKelas.toLowerCase()) {
-          dupRow = i + 2;
+      if (oldIdKelas) {
+        var oldRow = -1;
+        var dupRow = -1;
+        for (var i = 0; i < kData.length; i++) {
+          var existingLower = String(kData[i][0] || '').trim().toLowerCase();
+          if (existingLower === oldIdKelas.toLowerCase()) {
+            oldRow = i + 2;
+          } else if (existingLower === idKelas.toLowerCase()) {
+            dupRow = i + 2;
+          }
         }
-      }
-      if (oldIdKelas.toLowerCase() !== idKelas.toLowerCase() && dupRow !== -1) {
-        return { status: 'error', message: 'Kode / ID Kelas "' + idKelas + '" sudah digunakan oleh rombel lain.' };
-      }
-      if (oldRow !== -1) {
-        sheetKelas.getRange(oldRow, 1, 1, 2).setValues([[idKelas, namaKelas]]);
-        if (oldIdKelas !== idKelas) {
-          cascadeRenameClassIdBackend(ss, oldIdKelas, idKelas);
+        if (oldIdKelas.toLowerCase() !== idKelas.toLowerCase() && dupRow !== -1) {
+          return { status: 'error', message: 'Kode / ID Kelas "' + idKelas + '" sudah digunakan oleh rombel lain.' };
+        }
+        if (oldRow !== -1) {
+          sheetKelas.getRange(oldRow, 1, 1, 2).setValues([[idKelas, namaKelas]]);
+          if (oldIdKelas !== idKelas) {
+            cascadeRenameClassIdBackend_(ss, oldIdKelas, idKelas);
+          }
+        } else {
+          sheetKelas.appendRow([idKelas, namaKelas]);
         }
       } else {
-        sheetKelas.appendRow([idKelas, namaKelas]);
-      }
-    } else {
-      var targetRow = -1;
-      for (var j = 0; j < kData.length; j++) {
-        if (String(kData[j][0] || '').trim().toLowerCase() === idKelas.toLowerCase()) {
-          targetRow = j + 2;
-          break;
+        var targetRow = -1;
+        for (var j = 0; j < kData.length; j++) {
+          if (String(kData[j][0] || '').trim().toLowerCase() === idKelas.toLowerCase()) {
+            targetRow = j + 2;
+            break;
+          }
+        }
+        if (targetRow === -1) {
+          sheetKelas.appendRow([idKelas, namaKelas]);
+        } else {
+          sheetKelas.getRange(targetRow, 2).setValue(namaKelas);
         }
       }
-      if (targetRow === -1) {
-        sheetKelas.appendRow([idKelas, namaKelas]);
-      } else {
-        sheetKelas.getRange(targetRow, 2).setValue(namaKelas);
-      }
-    }
 
-    sortDataKelasSheetBackend(sheetKelas);
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-    return { status: 'success', message: 'Kelas ' + namaKelas + ' berhasil disimpan!' };
+      sortDataKelasSheetBackend_(sheetKelas);
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+      return { status: 'success', message: 'Kelas ' + namaKelas + ' berhasil disimpan!' };
+    });
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }
@@ -1409,21 +1483,23 @@ function deleteAdminKelas(idKelas, authToken) {
     var auth = verifyAuthSessionServer(authToken, ['admin']);
     if (!auth.ok) return auth.errorRes;
     if (!idKelas) return { status: 'error', message: 'ID Kelas tidak valid.' };
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheetKelas = ss.getSheetByName('Data_Kelas');
-    if (sheetKelas && sheetKelas.getLastRow() > 1) {
-      var kData = sheetKelas.getRange(2, 1, sheetKelas.getLastRow() - 1, 1).getDisplayValues();
-      for (var i = kData.length - 1; i >= 0; i--) {
-        if (String(kData[i][0] || '').trim().toLowerCase() === idKelas.toLowerCase()) {
-          sheetKelas.deleteRow(i + 2);
-          break;
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menghapus data kelas. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheetKelas = ss.getSheetByName('Data_Kelas');
+      if (sheetKelas && sheetKelas.getLastRow() > 1) {
+        var kData = sheetKelas.getRange(2, 1, sheetKelas.getLastRow() - 1, 1).getDisplayValues();
+        for (var i = kData.length - 1; i >= 0; i--) {
+          if (String(kData[i][0] || '').trim().toLowerCase() === idKelas.toLowerCase()) {
+            sheetKelas.deleteRow(i + 2);
+            break;
+          }
         }
+        sortDataKelasSheetBackend_(sheetKelas);
       }
-      sortDataKelasSheetBackend(sheetKelas);
-    }
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-    return { status: 'success', message: 'Kelas berhasil dihapus!' };
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+      return { status: 'success', message: 'Kelas berhasil dihapus!' };
+    });
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }
@@ -1522,45 +1598,73 @@ function saveAdminSiswa(payload, authToken) {
     if (!payload || !payload.nama) {
       return { status: 'error', message: 'Nama siswa wajib diisi.' };
     }
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheetSiswa = ss.getSheetByName('Data_Siswa');
-    if (!sheetSiswa) {
-      sheetSiswa = ss.insertSheet('Data_Siswa');
-      sheetSiswa.appendRow(['ID_Siswa', 'Nama_Siswa', 'NIS', 'NISN', 'Kelas', 'ID_Guru']);
-    }
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan data siswa. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheetSiswa = ss.getSheetByName('Data_Siswa');
+      if (!sheetSiswa) {
+        sheetSiswa = ss.insertSheet('Data_Siswa');
+        sheetSiswa.appendRow(['ID_Siswa', 'Nama_Siswa', 'NIS', 'NISN', 'Kelas', 'ID_Guru']);
+      }
 
-    var idSiswa = String(payload.idSiswa || '').trim();
-    var nama = String(payload.nama || '').trim();
-    var nis = String(payload.nis || '').trim();
-    var nisn = String(payload.nisn || '').trim();
-    var kelas = String(payload.kelas || '').trim();
-    var idGuru = String(payload.idGuru || '').trim();
+      var idSiswa = String(payload.idSiswa || '').trim();
+      var nama = String(payload.nama || '').trim();
+      var nis = String(payload.nis || '').trim();
+      var nisn = String(payload.nisn || '').trim();
+      var kelas = String(payload.kelas || '').trim();
+      var idGuru = String(payload.idGuru || '').trim();
 
-    var sData = sheetSiswa.getLastRow() > 1 ? sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, 6).getDisplayValues() : [];
-    var targetRow = -1;
+      var colsInfo = resolveDataSiswaHeaderColsBackend_(sheetSiswa);
+      var kelasLookup = buildKelasLookupMapBackend_(ss);
+      var sData = sheetSiswa.getLastRow() > 1
+        ? sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, colsInfo.lastCol).getDisplayValues()
+        : [];
+      var targetRow = -1;
 
-    if (idSiswa) {
-      for (var i = 0; i < sData.length; i++) {
-        if (String(sData[i][0] || '').trim().toLowerCase() === idSiswa.toLowerCase()) {
-          targetRow = i + 2;
-          break;
+      if (idSiswa) {
+        for (var i = 0; i < sData.length; i++) {
+          if (String(sData[i][colsInfo.id] || '').trim().toLowerCase() === idSiswa.toLowerCase()) {
+            targetRow = i + 2;
+            break;
+          }
         }
       }
-    }
 
-    if (targetRow === -1) {
-      // Auto-generate idSiswa unik jika baru
-      if (!idSiswa) {
-        idSiswa = 'S-' + Date.now();
+      if (targetRow === -1) {
+        if (!idSiswa) {
+          idSiswa = 'S-' + Date.now() + '-' + Math.floor(100 + Math.random() * 900);
+        }
+        var newRow = [];
+        for (var c = 0; c < colsInfo.lastCol; c++) newRow.push('');
+        newRow[colsInfo.id] = idSiswa;
+        newRow[colsInfo.nama] = nama;
+        if (colsInfo.nis >= 0) newRow[colsInfo.nis] = nis;
+        if (colsInfo.nisn >= 0) newRow[colsInfo.nisn] = nisn;
+        applyKelasUpdateToSiswaRow_(newRow, colsInfo, kelas, kelasLookup);
+        if (colsInfo.guru >= 0) newRow[colsInfo.guru] = idGuru;
+
+        var appendIdx = Math.max(sheetSiswa.getLastRow() + 1, 2);
+        if (colsInfo.nis >= 0) sheetSiswa.getRange(appendIdx, colsInfo.nis + 1, 1, 1).setNumberFormat('@');
+        if (colsInfo.nisn >= 0) sheetSiswa.getRange(appendIdx, colsInfo.nisn + 1, 1, 1).setNumberFormat('@');
+        sheetSiswa.getRange(appendIdx, 1, 1, colsInfo.lastCol).setValues([newRow]);
+      } else {
+        var rowVals = sData[targetRow - 2].slice();
+        while (rowVals.length < colsInfo.lastCol) rowVals.push('');
+        rowVals[colsInfo.id] = idSiswa;
+        rowVals[colsInfo.nama] = nama;
+        if (colsInfo.nis >= 0) rowVals[colsInfo.nis] = nis;
+        if (colsInfo.nisn >= 0) rowVals[colsInfo.nisn] = nisn;
+        applyKelasUpdateToSiswaRow_(rowVals, colsInfo, kelas, kelasLookup);
+        if (colsInfo.guru >= 0) rowVals[colsInfo.guru] = idGuru;
+
+        if (colsInfo.nis >= 0) sheetSiswa.getRange(targetRow, colsInfo.nis + 1, 1, 1).setNumberFormat('@');
+        if (colsInfo.nisn >= 0) sheetSiswa.getRange(targetRow, colsInfo.nisn + 1, 1, 1).setNumberFormat('@');
+        sheetSiswa.getRange(targetRow, 1, 1, colsInfo.lastCol).setValues([rowVals]);
       }
-      sheetSiswa.appendRow([idSiswa, nama, nis, nisn, kelas, idGuru]);
-    } else {
-      sheetSiswa.getRange(targetRow, 1, 1, 6).setValues([[idSiswa, nama, nis, nisn, kelas, idGuru]]);
-    }
 
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-    return { status: 'success', message: 'Data siswa ' + nama + ' berhasil disimpan!' };
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+      return { status: 'success', message: 'Data siswa ' + nama + ' berhasil disimpan!' };
+    });
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }
@@ -1571,20 +1675,23 @@ function deleteAdminSiswa(idSiswa, authToken) {
     var auth = verifyAuthSessionServer(authToken, ['admin']);
     if (!auth.ok) return auth.errorRes;
     if (!idSiswa) return { status: 'error', message: 'ID Siswa tidak valid.' };
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheetSiswa = ss.getSheetByName('Data_Siswa');
-    if (sheetSiswa && sheetSiswa.getLastRow() > 1) {
-      var sData = sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, 1).getDisplayValues();
-      for (var i = sData.length - 1; i >= 0; i--) {
-        if (String(sData[i][0] || '').trim().toLowerCase() === idSiswa.toLowerCase()) {
-          sheetSiswa.deleteRow(i + 2);
-          break;
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menghapus data siswa. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheetSiswa = ss.getSheetByName('Data_Siswa');
+      if (sheetSiswa && sheetSiswa.getLastRow() > 1) {
+        var colsInfo = resolveDataSiswaHeaderColsBackend_(sheetSiswa);
+        var sData = sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, colsInfo.lastCol).getDisplayValues();
+        for (var i = sData.length - 1; i >= 0; i--) {
+          if (String(sData[i][colsInfo.id] || '').trim().toLowerCase() === idSiswa.toLowerCase()) {
+            sheetSiswa.deleteRow(i + 2);
+            break;
+          }
         }
       }
-    }
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-    return { status: 'success', message: 'Data siswa berhasil dihapus!' };
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+      return { status: 'success', message: 'Data siswa berhasil dihapus!' };
+    });
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }
@@ -1601,85 +1708,101 @@ function saveBulkAdminSiswa(studentsList, authToken) {
       return { status: 'error', message: 'Daftar siswa untuk diimpor kosong.' };
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheetSiswa = ss.getSheetByName('Data_Siswa');
-    if (!sheetSiswa) {
-      sheetSiswa = ss.insertSheet('Data_Siswa');
-      sheetSiswa.appendRow(['ID_Siswa', 'Nama_Siswa', 'NIS', 'NISN', 'Kelas', 'ID_Guru']);
-    }
-
-    var existingData = (sheetSiswa.getLastRow() > 1)
-      ? sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, 6).getDisplayValues()
-      : [];
-
-    var existingMap = {};
-    for (var e = 0; e < existingData.length; e++) {
-      var exNama = String(existingData[e][1] || '').trim().toLowerCase();
-      var exNis = String(existingData[e][2] || '').trim();
-      var exNisn = String(existingData[e][3] || '').trim();
-      var exKelas = canonicalClassCode(existingData[e][4] || '');
-
-      if (exNis && exNis !== '-') existingMap['nis:' + exNis] = true;
-      if (exNisn && exNisn !== '-') existingMap['nisn:' + exNisn] = true;
-      if (exNama && exKelas) existingMap['nk:' + exNama + '_' + exKelas] = true;
-    }
-
-    var toInsert = [];
-    var nowTs = Date.now();
-    var skippedCount = 0;
-
-    for (var i = 0; i < studentsList.length; i++) {
-      var s = studentsList[i];
-      var nama = String(s.nama || s.namaSiswa || '').trim();
-      var nis = String(s.nis || '').trim();
-      var nisn = String(s.nisn || '').trim();
-      var kelas = String(s.kelas || s.namaKelas || s.idKelas || '').trim();
-      var idGuru = String(s.idGuru || s.guruPengajar || '').trim();
-
-      if (!nama) {
-        skippedCount++;
-        continue;
+    return withScriptLockBackend_(15000, 'Server sedang sibuk mengimpor data siswa. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheetSiswa = ss.getSheetByName('Data_Siswa');
+      if (!sheetSiswa) {
+        sheetSiswa = ss.insertSheet('Data_Siswa');
+        sheetSiswa.appendRow(['ID_Siswa', 'Nama_Siswa', 'NIS', 'NISN', 'Kelas', 'ID_Guru']);
       }
 
-      // Deteksi duplikasi ketat
-      var isDup = false;
-      if (nis && nis !== '-' && existingMap['nis:' + nis]) isDup = true;
-      if (nisn && nisn !== '-' && existingMap['nisn:' + nisn]) isDup = true;
-      var cK = canonicalClassCode(kelas);
-      if (nama && cK && existingMap['nk:' + nama.toLowerCase() + '_' + cK]) isDup = true;
+      var colsInfo = resolveDataSiswaHeaderColsBackend_(sheetSiswa);
+      var kelasLookup = buildKelasLookupMapBackend_(ss);
+      var existingData = (sheetSiswa.getLastRow() > 1)
+        ? sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, colsInfo.lastCol).getDisplayValues()
+        : [];
 
-      if (isDup) {
-        skippedCount++;
-        continue;
+      var existingMap = {};
+      for (var e = 0; e < existingData.length; e++) {
+        var exNama = String(existingData[e][colsInfo.nama] || '').trim().toLowerCase();
+        var exNis = colsInfo.nis >= 0 ? String(existingData[e][colsInfo.nis] || '').trim() : '';
+        var exNisn = colsInfo.nisn >= 0 ? String(existingData[e][colsInfo.nisn] || '').trim() : '';
+        var exKelasRaw = colsInfo.kelas >= 0 ? existingData[e][colsInfo.kelas] : (colsInfo.idKelas >= 0 ? existingData[e][colsInfo.idKelas] : '');
+        var exKelas = canonicalClassCode(exKelasRaw || '');
+
+        if (exNis && exNis !== '-') existingMap['nis:' + exNis] = true;
+        if (exNisn && exNisn !== '-') existingMap['nisn:' + exNisn] = true;
+        if (exNama && exKelas) existingMap['nk:' + exNama + '_' + exKelas] = true;
       }
 
-      var newId = 'S-' + (nowTs + i);
-      toInsert.push([newId, nama, nis || '-', nisn || '-', kelas || '1 A', idGuru || '']);
+      var toInsert = [];
+      var nowTs = Date.now();
+      var skippedCount = 0;
 
-      // Tandai di peta agar tidak dobel dalam berkas yang sama
-      if (nis && nis !== '-') existingMap['nis:' + nis] = true;
-      if (nisn && nisn !== '-') existingMap['nisn:' + nisn] = true;
-      if (nama && cK) existingMap['nk:' + nama.toLowerCase() + '_' + cK] = true;
-    }
+      for (var i = 0; i < studentsList.length; i++) {
+        var s = studentsList[i];
+        var nama = String(s.nama || s.namaSiswa || '').trim();
+        var nis = String(s.nis || '').trim();
+        var nisn = String(s.nisn || '').trim();
+        var kelas = String(s.kelas || s.namaKelas || s.idKelas || '').trim() || '1 A';
+        var idGuru = String(s.idGuru || s.guruPengajar || '').trim();
 
-    if (toInsert.length > 0) {
-      sheetSiswa.getRange(sheetSiswa.getLastRow() + 1, 1, toInsert.length, 6).setValues(toInsert);
-    }
+        if (!nama) {
+          skippedCount++;
+          continue;
+        }
 
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
+        // Deteksi duplikasi ketat
+        var isDup = false;
+        if (nis && nis !== '-' && existingMap['nis:' + nis]) isDup = true;
+        if (nisn && nisn !== '-' && existingMap['nisn:' + nisn]) isDup = true;
+        var cK = canonicalClassCode(kelas);
+        if (nama && cK && existingMap['nk:' + nama.toLowerCase() + '_' + cK]) isDup = true;
 
-    var msg = 'Berhasil mengimpor ' + toInsert.length + ' siswa baru!';
-    if (skippedCount > 0) {
-      msg += ' (' + skippedCount + ' baris dilewati karena duplikasi/kosong).';
-    }
+        if (isDup) {
+          skippedCount++;
+          continue;
+        }
 
-    return {
-      status: 'success',
-      message: msg,
-      importedCount: toInsert.length,
-      skippedCount: skippedCount
-    };
+        var newId = 'S-' + (nowTs + i);
+        var newRow = [];
+        for (var colIdx = 0; colIdx < colsInfo.lastCol; colIdx++) newRow.push('');
+        newRow[colsInfo.id] = newId;
+        newRow[colsInfo.nama] = nama;
+        if (colsInfo.nis >= 0) newRow[colsInfo.nis] = nis || '-';
+        if (colsInfo.nisn >= 0) newRow[colsInfo.nisn] = nisn || '-';
+        applyKelasUpdateToSiswaRow_(newRow, colsInfo, kelas, kelasLookup);
+        if (colsInfo.guru >= 0) newRow[colsInfo.guru] = idGuru || '';
+        toInsert.push(newRow);
+
+        // Tandai di peta agar tidak dobel dalam berkas yang sama
+        if (nis && nis !== '-') existingMap['nis:' + nis] = true;
+        if (nisn && nisn !== '-') existingMap['nisn:' + nisn] = true;
+        if (nama && cK) existingMap['nk:' + nama.toLowerCase() + '_' + cK] = true;
+      }
+
+      if (toInsert.length > 0) {
+        var startRow = Math.max(sheetSiswa.getLastRow() + 1, 2);
+        if (colsInfo.nis >= 0) sheetSiswa.getRange(startRow, colsInfo.nis + 1, toInsert.length, 1).setNumberFormat('@');
+        if (colsInfo.nisn >= 0) sheetSiswa.getRange(startRow, colsInfo.nisn + 1, toInsert.length, 1).setNumberFormat('@');
+        sheetSiswa.getRange(startRow, 1, toInsert.length, colsInfo.lastCol).setValues(toInsert);
+      }
+
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+
+      var msg = 'Berhasil mengimpor ' + toInsert.length + ' siswa baru!';
+      if (skippedCount > 0) {
+        msg += ' (' + skippedCount + ' baris dilewati karena duplikasi/kosong).';
+      }
+
+      return {
+        status: 'success',
+        message: msg,
+        importedCount: toInsert.length,
+        skippedCount: skippedCount
+      };
+    });
   } catch (err) {
     Logger.log('Error saveBulkAdminSiswa: ' + err.toString());
     return { status: 'error', message: err.toString() };
@@ -1841,8 +1964,8 @@ function ensureNewClassesRegisteredBackend_(ss, classNamesList, kelasLookup) {
   }
   if (added.length > 0) {
     sheetKelas.getRange(sheetKelas.getLastRow() + 1, 1, added.length, 2).setValues(added);
-    if (typeof sortDataKelasSheetBackend === 'function') {
-      sortDataKelasSheetBackend(sheetKelas);
+    if (typeof sortDataKelasSheetBackend_ === 'function') {
+      sortDataKelasSheetBackend_(sheetKelas);
     }
   }
   return added;
@@ -1918,287 +2041,275 @@ function getAdminAllSiswaSnapshot(authToken) {
 }
 
 function graduateAdminKelas6(payload, authToken) {
-  var lock = LockService.getScriptLock();
-  if (!lock.tryLock(15000)) {
-    return { status: 'error', message: 'Server sedang sibuk memproses perubahan data siswa. Silakan coba lagi sebentar.' };
-  }
   try {
     var auth = verifyAuthSessionServer(authToken, ['admin'], payload);
     if (!auth.ok) return auth.errorRes;
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheetSiswa = ss.getSheetByName('Data_Siswa');
-    if (!sheetSiswa || sheetSiswa.getLastRow() <= 1) {
-      return { status: 'error', message: 'Sheet Data_Siswa kosong atau tidak ditemukan.' };
-    }
-
-    var tahunLulus = String((payload && payload.tahunLulus) || '').trim() || Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy');
-    var createBackup = (!payload || payload.createBackup !== false);
-    var graduateAllGrade6 = Boolean(payload && payload.graduateAllGrade6);
-    var targetIdMap = null;
-    if (!graduateAllGrade6 && payload && Array.isArray(payload.targetIds) && payload.targetIds.length > 0) {
-      targetIdMap = {};
-      for (var t = 0; t < payload.targetIds.length; t++) {
-        var tid = String(payload.targetIds[t] || '').trim().toLowerCase();
-        if (tid) targetIdMap[tid] = true;
+    return withScriptLockBackend_(15000, 'Server sedang sibuk memproses perubahan data siswa. Silakan coba lagi sebentar.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheetSiswa = ss.getSheetByName('Data_Siswa');
+      if (!sheetSiswa || sheetSiswa.getLastRow() <= 1) {
+        return { status: 'error', message: 'Sheet Data_Siswa kosong atau tidak ditemukan.' };
       }
-    }
 
-    var colsInfo = resolveDataSiswaHeaderColsBackend_(sheetSiswa);
-    var sData = sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, colsInfo.lastCol).getDisplayValues();
-    var todayStr = Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy-MM-dd HH:mm');
-
-    var remainingRows = [];
-    var alumniRows = [];
-    for (var i = 0; i < sData.length; i++) {
-      var row = sData[i];
-      var idS = String(row[colsInfo.id] || '').trim();
-      var nama = String(row[colsInfo.nama] || '').trim();
-      var kelas = String(row[colsInfo.kelas] || '').trim();
-      if (!kelas && colsInfo.idKelas >= 0) kelas = String(row[colsInfo.idKelas] || '').trim();
-      if (!nama && !idS) continue;
-
-      var isGrade6 = (extractGradeDigitSiswaBackend_(kelas) === '6');
-      var shouldGraduate = targetIdMap ? Boolean(idS && targetIdMap[idS.toLowerCase()]) : isGrade6;
-      if (shouldGraduate) {
-        alumniRows.push([
-          idS || ('S-LEGACY-' + (i + 2)),
-          nama,
-          String(row[colsInfo.nis] || '').trim() || '-',
-          String(row[colsInfo.nisn] || '').trim() || '-',
-          kelas,
-          String(row[colsInfo.guru] || '').trim(),
-          'Lulus',
-          tahunLulus,
-          todayStr
-        ]);
-      } else {
-        remainingRows.push(row);
+      var tahunLulus = String((payload && payload.tahunLulus) || '').trim() || Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy');
+      var createBackup = (!payload || payload.createBackup !== false);
+      var graduateAllGrade6 = Boolean(payload && payload.graduateAllGrade6);
+      var targetIdMap = null;
+      if (!graduateAllGrade6 && payload && Array.isArray(payload.targetIds) && payload.targetIds.length > 0) {
+        targetIdMap = {};
+        for (var t = 0; t < payload.targetIds.length; t++) {
+          var tid = String(payload.targetIds[t] || '').trim().toLowerCase();
+          if (tid) targetIdMap[tid] = true;
+        }
       }
-    }
 
-    if (alumniRows.length === 0) {
-      return { status: 'error', message: 'Tidak ada siswa aktif Kelas 6 yang perlu diluluskan.' };
-    }
+      var colsInfo = resolveDataSiswaHeaderColsBackend_(sheetSiswa);
+      var sData = sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, colsInfo.lastCol).getDisplayValues();
+      var todayStr = Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy-MM-dd HH:mm');
 
-    var backupSheetName = '';
-    if (createBackup) {
-      backupSheetName = createDataSiswaBackupSheetBackend_(ss, 'Lulus6_' + tahunLulus);
-    }
+      var remainingRows = [];
+      var alumniRows = [];
+      for (var i = 0; i < sData.length; i++) {
+        var row = sData[i];
+        var idS = String(row[colsInfo.id] || '').trim();
+        var nama = String(row[colsInfo.nama] || '').trim();
+        var kelas = String(row[colsInfo.kelas] || '').trim();
+        if (!kelas && colsInfo.idKelas >= 0) kelas = String(row[colsInfo.idKelas] || '').trim();
+        if (!nama && !idS) continue;
 
-    var sheetAlumni = ensureDataAlumniSheetBackend_(ss);
-    appendRowsToDataAlumniBackend_(sheetAlumni, alumniRows);
-    rewriteDataSiswaRowsSafeBackend_(sheetSiswa, colsInfo, remainingRows);
+        var isGrade6 = (extractGradeDigitSiswaBackend_(kelas) === '6');
+        var shouldGraduate = targetIdMap ? Boolean(idS && targetIdMap[idS.toLowerCase()]) : isGrade6;
+        if (shouldGraduate) {
+          alumniRows.push([
+            idS || ('S-LEGACY-' + (i + 2)),
+            nama,
+            String(row[colsInfo.nis] || '').trim() || '-',
+            String(row[colsInfo.nisn] || '').trim() || '-',
+            kelas,
+            String(row[colsInfo.guru] || '').trim(),
+            'Lulus',
+            tahunLulus,
+            todayStr
+          ]);
+        } else {
+          remainingRows.push(row);
+        }
+      }
 
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
+      if (alumniRows.length === 0) {
+        return { status: 'error', message: 'Tidak ada siswa aktif Kelas 6 yang perlu diluluskan.' };
+      }
 
-    return {
-      status: 'success',
-      graduatedCount: alumniRows.length,
-      remainingCount: remainingRows.length,
-      backupSheetName: backupSheetName,
-      message: 'Berhasil meluluskan ' + alumniRows.length + ' siswa Kelas 6 ke arsip Data_Alumni (' + tahunLulus + ').'
-    };
+      var backupSheetName = '';
+      if (createBackup) {
+        backupSheetName = createDataSiswaBackupSheetBackend_(ss, 'Lulus6_' + tahunLulus);
+      }
+
+      var sheetAlumni = ensureDataAlumniSheetBackend_(ss);
+      appendRowsToDataAlumniBackend_(sheetAlumni, alumniRows);
+      rewriteDataSiswaRowsSafeBackend_(sheetSiswa, colsInfo, remainingRows);
+
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+
+      return {
+        status: 'success',
+        graduatedCount: alumniRows.length,
+        remainingCount: remainingRows.length,
+        backupSheetName: backupSheetName,
+        message: 'Berhasil meluluskan ' + alumniRows.length + ' siswa Kelas 6 ke arsip Data_Alumni (' + tahunLulus + ').'
+      };
+    });
   } catch (err) {
     Logger.log('Error graduateAdminKelas6: ' + err.toString());
     return { status: 'error', message: err.toString() };
-  } finally {
-    lock.releaseLock();
   }
 }
 
 function executeNewAcademicYearSync(payload, authToken) {
-  var lock = LockService.getScriptLock();
-  if (!lock.tryLock(15000)) {
-    return { status: 'error', message: 'Server sedang sibuk memproses sinkronisasi tahun ajaran. Silakan coba lagi sebentar.' };
-  }
   try {
     var auth = verifyAuthSessionServer(authToken, ['admin'], payload);
     if (!auth.ok) return auth.errorRes;
     if (!payload) return { status: 'error', message: 'Payload sinkronisasi tahun ajaran kosong.' };
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheetSiswa = ss.getSheetByName('Data_Siswa');
-    if (!sheetSiswa) {
-      sheetSiswa = ss.insertSheet('Data_Siswa');
-      sheetSiswa.appendRow(['ID_Siswa', 'Nama_Siswa', 'NIS', 'NISN', 'Kelas', 'ID_Guru']);
-    }
-
-    var tahunAjaranBaru = String(payload.tahunAjaranBaru || '').trim() || 'Tahun Ajaran Baru';
-    var createBackup = (payload.createBackup !== false);
-    var resetGuruBinaan = Boolean(payload.resetGuruBinaan);
-    var archiveStatusLabel = String(payload.archiveStatusLabel || 'Mutasi/Pindah').trim() || 'Mutasi/Pindah';
-
-    var updates = Array.isArray(payload.updates) ? payload.updates : [];
-    var inserts = Array.isArray(payload.inserts) ? payload.inserts : [];
-    var archiveUnmatchedIds = Array.isArray(payload.archiveUnmatchedIds) ? payload.archiveUnmatchedIds : [];
-
-    var updateMap = {};
-    for (var u = 0; u < updates.length; u++) {
-      var up = updates[u];
-      var uId = String((up && up.idSiswa) || '').trim().toLowerCase();
-      if (uId) updateMap[uId] = up;
-    }
-
-    var archiveMap = {};
-    for (var a = 0; a < archiveUnmatchedIds.length; a++) {
-      var aId = String(archiveUnmatchedIds[a] || '').trim().toLowerCase();
-      if (aId) archiveMap[aId] = true;
-    }
-
-    var backupSheetName = '';
-    if (createBackup && sheetSiswa.getLastRow() > 1) {
-      backupSheetName = createDataSiswaBackupSheetBackend_(ss, 'Sync_' + tahunAjaranBaru);
-    }
-
-    var colsInfo = resolveDataSiswaHeaderColsBackend_(sheetSiswa);
-    var kelasLookup = buildKelasLookupMapBackend_(ss);
-    var incomingClasses = [];
-    for (var cu = 0; cu < updates.length; cu++) {
-      if (updates[cu] && updates[cu].kelasBaru) incomingClasses.push(updates[cu].kelasBaru);
-    }
-    for (var ci = 0; ci < inserts.length; ci++) {
-      if (inserts[ci] && (inserts[ci].kelasBaru || inserts[ci].kelas)) {
-        incomingClasses.push(inserts[ci].kelasBaru || inserts[ci].kelas);
-      }
-    }
-    var addedClasses = ensureNewClassesRegisteredBackend_(ss, incomingClasses, kelasLookup);
-    var sData = (sheetSiswa.getLastRow() > 1)
-      ? sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, colsInfo.lastCol).getDisplayValues()
-      : [];
-    var todayStr = Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy-MM-dd HH:mm');
-
-    var nextRows = [];
-    var alumniRows = [];
-    var updatedCount = 0;
-    var existingKeyMap = {};
-
-    for (var i = 0; i < sData.length; i++) {
-      var row = sData[i].slice();
-      var idS = String(row[colsInfo.id] || '').trim();
-      var idLow = idS.toLowerCase();
-      var namaCur = String(row[colsInfo.nama] || '').trim();
-      if (!namaCur && !idS) continue;
-
-      if (idLow && archiveMap[idLow]) {
-        var oldKelas = String(row[colsInfo.kelas] || '').trim();
-        if (!oldKelas && colsInfo.idKelas >= 0) oldKelas = String(row[colsInfo.idKelas] || '').trim();
-        alumniRows.push([
-          idS,
-          namaCur,
-          String(row[colsInfo.nis] || '').trim() || '-',
-          String(row[colsInfo.nisn] || '').trim() || '-',
-          oldKelas,
-          String(row[colsInfo.guru] || '').trim(),
-          archiveStatusLabel,
-          tahunAjaranBaru,
-          todayStr
-        ]);
-        continue;
+    return withScriptLockBackend_(15000, 'Server sedang sibuk memproses sinkronisasi tahun ajaran. Silakan coba lagi sebentar.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheetSiswa = ss.getSheetByName('Data_Siswa');
+      if (!sheetSiswa) {
+        sheetSiswa = ss.insertSheet('Data_Siswa');
+        sheetSiswa.appendRow(['ID_Siswa', 'Nama_Siswa', 'NIS', 'NISN', 'Kelas', 'ID_Guru']);
       }
 
-      if (idLow && updateMap[idLow]) {
-        var upItem = updateMap[idLow];
-        if (upItem.kelasBaru) {
-          applyKelasUpdateToSiswaRow_(row, colsInfo, upItem.kelasBaru, kelasLookup);
-        }
-        if (upItem.nama && String(upItem.nama).trim()) {
-          row[colsInfo.nama] = String(upItem.nama).trim();
-        }
-        if (upItem.nis && String(upItem.nis).trim() && String(upItem.nis).trim() !== '-') {
-          row[colsInfo.nis] = String(upItem.nis).trim();
-        }
-        if (upItem.nisn && String(upItem.nisn).trim() && String(upItem.nisn).trim() !== '-') {
-          row[colsInfo.nisn] = String(upItem.nisn).trim();
-        }
-        var explicitGuru = String(upItem.idGuruBaru || '').trim();
-        if (explicitGuru) {
-          row[colsInfo.guru] = explicitGuru;
-        } else if (resetGuruBinaan) {
-          row[colsInfo.guru] = '';
-        }
-        updatedCount++;
+      var tahunAjaranBaru = String(payload.tahunAjaranBaru || '').trim() || 'Tahun Ajaran Baru';
+      var createBackup = (payload.createBackup !== false);
+      var resetGuruBinaan = Boolean(payload.resetGuruBinaan);
+      var archiveStatusLabel = String(payload.archiveStatusLabel || 'Mutasi/Pindah').trim() || 'Mutasi/Pindah';
+
+      var updates = Array.isArray(payload.updates) ? payload.updates : [];
+      var inserts = Array.isArray(payload.inserts) ? payload.inserts : [];
+      var archiveUnmatchedIds = Array.isArray(payload.archiveUnmatchedIds) ? payload.archiveUnmatchedIds : [];
+
+      var updateMap = {};
+      for (var u = 0; u < updates.length; u++) {
+        var up = updates[u];
+        var uId = String((up && up.idSiswa) || '').trim().toLowerCase();
+        if (uId) updateMap[uId] = up;
       }
 
-      var finalNis = String(row[colsInfo.nis] || '').trim();
-      var finalNisn = String(row[colsInfo.nisn] || '').trim();
-      var finalNama = String(row[colsInfo.nama] || '').trim().toLowerCase();
-      var finalKelas = canonicalClassCode(String(row[colsInfo.kelas] || '').trim());
-      if (finalNis && finalNis !== '-') existingKeyMap['nis:' + finalNis] = true;
-      if (finalNisn && finalNisn !== '-') existingKeyMap['nisn:' + finalNisn] = true;
-      if (finalNama && finalKelas) existingKeyMap['nk:' + finalNama + '_' + finalKelas] = true;
+      var archiveMap = {};
+      for (var a = 0; a < archiveUnmatchedIds.length; a++) {
+        var aId = String(archiveUnmatchedIds[a] || '').trim().toLowerCase();
+        if (aId) archiveMap[aId] = true;
+      }
 
-      nextRows.push(row);
-    }
+      var backupSheetName = '';
+      if (createBackup && sheetSiswa.getLastRow() > 1) {
+        backupSheetName = createDataSiswaBackupSheetBackend_(ss, 'Sync_' + tahunAjaranBaru);
+      }
 
-    var insertedCount = 0;
-    var nowTs = Date.now();
-    for (var n = 0; n < inserts.length; n++) {
-      var ins = inserts[n];
-      if (!ins) continue;
-      var insNama = String(ins.nama || '').trim();
-      if (!insNama) continue;
-      var insNis = String(ins.nis || '').trim();
-      var insNisn = String(ins.nisn || '').trim();
-      var insKelas = String(ins.kelasBaru || ins.kelas || '').trim() || 'Kelas 1 A';
-      var insGuru = String(ins.idGuruBaru || ins.idGuru || '').trim();
-      var cK = canonicalClassCode(insKelas);
+      var colsInfo = resolveDataSiswaHeaderColsBackend_(sheetSiswa);
+      var kelasLookup = buildKelasLookupMapBackend_(ss);
+      var incomingClasses = [];
+      for (var cu = 0; cu < updates.length; cu++) {
+        if (updates[cu] && updates[cu].kelasBaru) incomingClasses.push(updates[cu].kelasBaru);
+      }
+      for (var ci = 0; ci < inserts.length; ci++) {
+        if (inserts[ci] && (inserts[ci].kelasBaru || inserts[ci].kelas)) {
+          incomingClasses.push(inserts[ci].kelasBaru || inserts[ci].kelas);
+        }
+      }
+      var addedClasses = ensureNewClassesRegisteredBackend_(ss, incomingClasses, kelasLookup);
+      var sData = (sheetSiswa.getLastRow() > 1)
+        ? sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, colsInfo.lastCol).getDisplayValues()
+        : [];
+      var todayStr = Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy-MM-dd HH:mm');
 
-      var isDup = false;
-      if (insNis && insNis !== '-' && existingKeyMap['nis:' + insNis]) isDup = true;
-      if (insNisn && insNisn !== '-' && existingKeyMap['nisn:' + insNisn]) isDup = true;
-      if (insNama && cK && existingKeyMap['nk:' + insNama.toLowerCase() + '_' + cK]) isDup = true;
-      if (isDup) continue;
+      var nextRows = [];
+      var alumniRows = [];
+      var updatedCount = 0;
+      var existingKeyMap = {};
 
-      var newRow = [];
-      for (var c = 0; c < colsInfo.lastCol; c++) newRow.push('');
-      newRow[colsInfo.id] = 'S-' + nowTs + '-' + (n + 1);
-      newRow[colsInfo.nama] = insNama;
-      newRow[colsInfo.nis] = insNis || '-';
-      newRow[colsInfo.nisn] = insNisn || '-';
-      applyKelasUpdateToSiswaRow_(newRow, colsInfo, insKelas, kelasLookup);
-      newRow[colsInfo.guru] = insGuru;
-      nextRows.push(newRow);
-      insertedCount++;
+      for (var i = 0; i < sData.length; i++) {
+        var row = sData[i].slice();
+        var idS = String(row[colsInfo.id] || '').trim();
+        var idLow = idS.toLowerCase();
+        var namaCur = String(row[colsInfo.nama] || '').trim();
+        if (!namaCur && !idS) continue;
 
-      if (insNis && insNis !== '-') existingKeyMap['nis:' + insNis] = true;
-      if (insNisn && insNisn !== '-') existingKeyMap['nisn:' + insNisn] = true;
-      if (insNama && cK) existingKeyMap['nk:' + insNama.toLowerCase() + '_' + cK] = true;
-    }
+        if (idLow && archiveMap[idLow]) {
+          var oldKelas = String(row[colsInfo.kelas] || '').trim();
+          if (!oldKelas && colsInfo.idKelas >= 0) oldKelas = String(row[colsInfo.idKelas] || '').trim();
+          alumniRows.push([
+            idS,
+            namaCur,
+            String(row[colsInfo.nis] || '').trim() || '-',
+            String(row[colsInfo.nisn] || '').trim() || '-',
+            oldKelas,
+            String(row[colsInfo.guru] || '').trim(),
+            archiveStatusLabel,
+            tahunAjaranBaru,
+            todayStr
+          ]);
+          continue;
+        }
 
-    if (alumniRows.length > 0) {
-      var sheetAlumni = ensureDataAlumniSheetBackend_(ss);
-      appendRowsToDataAlumniBackend_(sheetAlumni, alumniRows);
-    }
-    rewriteDataSiswaRowsSafeBackend_(sheetSiswa, colsInfo, nextRows);
+        if (idLow && updateMap[idLow]) {
+          var upItem = updateMap[idLow];
+          if (upItem.kelasBaru) {
+            applyKelasUpdateToSiswaRow_(row, colsInfo, upItem.kelasBaru, kelasLookup);
+          }
+          if (upItem.nama && String(upItem.nama).trim()) {
+            row[colsInfo.nama] = String(upItem.nama).trim();
+          }
+          if (upItem.nis && String(upItem.nis).trim() && String(upItem.nis).trim() !== '-') {
+            row[colsInfo.nis] = String(upItem.nis).trim();
+          }
+          if (upItem.nisn && String(upItem.nisn).trim() && String(upItem.nisn).trim() !== '-') {
+            row[colsInfo.nisn] = String(upItem.nisn).trim();
+          }
+          var explicitGuru = String(upItem.idGuruBaru || '').trim();
+          if (explicitGuru) {
+            row[colsInfo.guru] = explicitGuru;
+          } else if (resetGuruBinaan) {
+            row[colsInfo.guru] = '';
+          }
+          updatedCount++;
+        }
 
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
+        var finalNis = String(row[colsInfo.nis] || '').trim();
+        var finalNisn = String(row[colsInfo.nisn] || '').trim();
+        var finalNama = String(row[colsInfo.nama] || '').trim().toLowerCase();
+        var finalKelas = canonicalClassCode(String(row[colsInfo.kelas] || '').trim());
+        if (finalNis && finalNis !== '-') existingKeyMap['nis:' + finalNis] = true;
+        if (finalNisn && finalNisn !== '-') existingKeyMap['nisn:' + finalNisn] = true;
+        if (finalNama && finalKelas) existingKeyMap['nk:' + finalNama + '_' + finalKelas] = true;
 
-    return {
-      status: 'success',
-      updatedCount: updatedCount,
-      insertedCount: insertedCount,
-      archivedCount: alumniRows.length,
-      addedClassesCount: addedClasses.length,
-      resetGuruApplied: resetGuruBinaan,
-      backupSheetName: backupSheetName,
-      message: 'Sinkronisasi Tahun Ajaran ' + tahunAjaranBaru + ' selesai: ' + updatedCount + ' siswa diperbarui, ' + insertedCount + ' siswa baru ditambahkan, ' + alumniRows.length + ' diarsipkan' + (addedClasses.length > 0 ? ', ' + addedClasses.length + ' rombel baru didaftarkan.' : '.')
-    };
+        nextRows.push(row);
+      }
+
+      var insertedCount = 0;
+      var nowTs = Date.now();
+      for (var n = 0; n < inserts.length; n++) {
+        var ins = inserts[n];
+        if (!ins) continue;
+        var insNama = String(ins.nama || '').trim();
+        if (!insNama) continue;
+        var insNis = String(ins.nis || '').trim();
+        var insNisn = String(ins.nisn || '').trim();
+        var insKelas = String(ins.kelasBaru || ins.kelas || '').trim() || 'Kelas 1 A';
+        var insGuru = String(ins.idGuruBaru || ins.idGuru || '').trim();
+        var cK = canonicalClassCode(insKelas);
+
+        var isDup = false;
+        if (insNis && insNis !== '-' && existingKeyMap['nis:' + insNis]) isDup = true;
+        if (insNisn && insNisn !== '-' && existingKeyMap['nisn:' + insNisn]) isDup = true;
+        if (insNama && cK && existingKeyMap['nk:' + insNama.toLowerCase() + '_' + cK]) isDup = true;
+        if (isDup) continue;
+
+        var newRow = [];
+        for (var c = 0; c < colsInfo.lastCol; c++) newRow.push('');
+        newRow[colsInfo.id] = 'S-' + nowTs + '-' + (n + 1);
+        newRow[colsInfo.nama] = insNama;
+        newRow[colsInfo.nis] = insNis || '-';
+        newRow[colsInfo.nisn] = insNisn || '-';
+        applyKelasUpdateToSiswaRow_(newRow, colsInfo, insKelas, kelasLookup);
+        newRow[colsInfo.guru] = insGuru;
+        nextRows.push(newRow);
+        insertedCount++;
+
+        if (insNis && insNis !== '-') existingKeyMap['nis:' + insNis] = true;
+        if (insNisn && insNisn !== '-') existingKeyMap['nisn:' + insNisn] = true;
+        if (insNama && cK) existingKeyMap['nk:' + insNama.toLowerCase() + '_' + cK] = true;
+      }
+
+      if (alumniRows.length > 0) {
+        var sheetAlumni = ensureDataAlumniSheetBackend_(ss);
+        appendRowsToDataAlumniBackend_(sheetAlumni, alumniRows);
+      }
+      rewriteDataSiswaRowsSafeBackend_(sheetSiswa, colsInfo, nextRows);
+
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+
+      return {
+        status: 'success',
+        updatedCount: updatedCount,
+        insertedCount: insertedCount,
+        archivedCount: alumniRows.length,
+        addedClassesCount: addedClasses.length,
+        resetGuruApplied: resetGuruBinaan,
+        backupSheetName: backupSheetName,
+        message: 'Sinkronisasi Tahun Ajaran ' + tahunAjaranBaru + ' selesai: ' + updatedCount + ' siswa diperbarui, ' + insertedCount + ' siswa baru ditambahkan, ' + alumniRows.length + ' diarsipkan' + (addedClasses.length > 0 ? ', ' + addedClasses.length + ' rombel baru didaftarkan.' : '.')
+      };
+    });
   } catch (err) {
     Logger.log('Error executeNewAcademicYearSync: ' + err.toString());
     return { status: 'error', message: err.toString() };
-  } finally {
-    lock.releaseLock();
   }
 }
 
 function bulkMoveOrArchiveAdminSiswa(payload, authToken) {
-  var lock = LockService.getScriptLock();
-  if (!lock.tryLock(15000)) {
-    return { status: 'error', message: 'Server sedang sibuk memproses data siswa. Silakan coba lagi.' };
-  }
   try {
     var auth = verifyAuthSessionServer(authToken, ['admin'], payload);
     if (!auth.ok) return auth.errorRes;
@@ -2216,93 +2327,86 @@ function bulkMoveOrArchiveAdminSiswa(payload, authToken) {
       return { status: 'error', message: 'Pilih rombel/kelas tujuan terlebih dahulu.' };
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheetSiswa = ss.getSheetByName('Data_Siswa');
-    if (!sheetSiswa || sheetSiswa.getLastRow() <= 1) {
-      return { status: 'error', message: 'Sheet Data_Siswa kosong.' };
-    }
-
-    var selectedMap = {};
-    for (var s = 0; s < payload.studentIds.length; s++) {
-      var sid = String(payload.studentIds[s] || '').trim().toLowerCase();
-      if (sid) selectedMap[sid] = true;
-    }
-
-    var colsInfo = resolveDataSiswaHeaderColsBackend_(sheetSiswa);
-    var kelasLookup = buildKelasLookupMapBackend_(ss);
-    var incomingClasses = [];
-    for (var cu = 0; cu < updates.length; cu++) {
-      if (updates[cu] && updates[cu].kelasBaru) incomingClasses.push(updates[cu].kelasBaru);
-    }
-    for (var ci = 0; ci < inserts.length; ci++) {
-      if (inserts[ci] && (inserts[ci].kelasBaru || inserts[ci].kelas)) {
-        incomingClasses.push(inserts[ci].kelasBaru || inserts[ci].kelas);
+    return withScriptLockBackend_(15000, 'Server sedang sibuk memproses data siswa. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheetSiswa = ss.getSheetByName('Data_Siswa');
+      if (!sheetSiswa || sheetSiswa.getLastRow() <= 1) {
+        return { status: 'error', message: 'Sheet Data_Siswa kosong.' };
       }
-    }
-    var addedClasses = ensureNewClassesRegisteredBackend_(ss, incomingClasses, kelasLookup);
-    var sData = sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, colsInfo.lastCol).getDisplayValues();
-    var todayStr = Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy-MM-dd HH:mm');
 
-    var nextRows = [];
-    var alumniRows = [];
-    var affectedCount = 0;
+      var selectedMap = {};
+      for (var s = 0; s < payload.studentIds.length; s++) {
+        var sid = String(payload.studentIds[s] || '').trim().toLowerCase();
+        if (sid) selectedMap[sid] = true;
+      }
 
-    for (var i = 0; i < sData.length; i++) {
-      var row = sData[i].slice();
-      var idS = String(row[colsInfo.id] || '').trim();
-      var nama = String(row[colsInfo.nama] || '').trim();
-      if (!nama && !idS) continue;
+      var colsInfo = resolveDataSiswaHeaderColsBackend_(sheetSiswa);
+      var kelasLookup = buildKelasLookupMapBackend_(ss);
+      if (action === 'move' && targetKelas) {
+        ensureNewClassesRegisteredBackend_(ss, [targetKelas], kelasLookup);
+      }
+      var sData = sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, colsInfo.lastCol).getDisplayValues();
+      var todayStr = Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy-MM-dd HH:mm');
 
-      if (idS && selectedMap[idS.toLowerCase()]) {
-        affectedCount++;
-        if (action === 'archive') {
-          var kLast = String(row[colsInfo.kelas] || '').trim();
-          if (!kLast && colsInfo.idKelas >= 0) kLast = String(row[colsInfo.idKelas] || '').trim();
-          alumniRows.push([
-            idS,
-            nama,
-            String(row[colsInfo.nis] || '').trim() || '-',
-            String(row[colsInfo.nisn] || '').trim() || '-',
-            kLast,
-            String(row[colsInfo.guru] || '').trim(),
-            archiveStatus,
-            tahunArsip,
-            todayStr
-          ]);
-          continue;
-        } else {
-          applyKelasUpdateToSiswaRow_(row, colsInfo, targetKelas, kelasLookup);
-          if (resetGuru) row[colsInfo.guru] = '';
+      var nextRows = [];
+      var alumniRows = [];
+      var affectedCount = 0;
+
+      for (var i = 0; i < sData.length; i++) {
+        var row = sData[i].slice();
+        var idS = String(row[colsInfo.id] || '').trim();
+        var nama = String(row[colsInfo.nama] || '').trim();
+        if (!nama && !idS) continue;
+
+        if (idS && selectedMap[idS.toLowerCase()]) {
+          affectedCount++;
+          if (action === 'archive') {
+            var kLast = String(row[colsInfo.kelas] || '').trim();
+            if (!kLast && colsInfo.idKelas >= 0) kLast = String(row[colsInfo.idKelas] || '').trim();
+            alumniRows.push([
+              idS,
+              nama,
+              String(row[colsInfo.nis] || '').trim() || '-',
+              String(row[colsInfo.nisn] || '').trim() || '-',
+              kLast,
+              String(row[colsInfo.guru] || '').trim(),
+              archiveStatus,
+              tahunArsip,
+              todayStr
+            ]);
+            continue;
+          } else {
+            applyKelasUpdateToSiswaRow_(row, colsInfo, targetKelas, kelasLookup);
+            if (resetGuru) row[colsInfo.guru] = '';
+          }
         }
+        nextRows.push(row);
       }
-      nextRows.push(row);
-    }
 
-    if (affectedCount === 0) {
-      return { status: 'error', message: 'Siswa terpilih tidak ditemukan di database.' };
-    }
+      if (affectedCount === 0) {
+        return { status: 'error', message: 'Siswa terpilih tidak ditemukan di database.' };
+      }
 
-    if (alumniRows.length > 0) {
-      var sheetAlumni = ensureDataAlumniSheetBackend_(ss);
-      appendRowsToDataAlumniBackend_(sheetAlumni, alumniRows);
-    }
-    rewriteDataSiswaRowsSafeBackend_(sheetSiswa, colsInfo, nextRows);
+      if (alumniRows.length > 0) {
+        var sheetAlumni = ensureDataAlumniSheetBackend_(ss);
+        appendRowsToDataAlumniBackend_(sheetAlumni, alumniRows);
+      }
+      rewriteDataSiswaRowsSafeBackend_(sheetSiswa, colsInfo, nextRows);
 
-    SpreadsheetApp.flush();
-    if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
+      SpreadsheetApp.flush();
+      if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
 
-    return {
-      status: 'success',
-      affectedCount: affectedCount,
-      message: (action === 'archive')
-        ? (affectedCount + ' siswa berhasil diarsipkan ke Data_Alumni (' + archiveStatus + ').')
-        : (affectedCount + ' siswa berhasil dipindahkan ke ' + targetKelas + (resetGuru ? ' (guru binaan dikosongkan)' : '') + '.')
-    };
+      return {
+        status: 'success',
+        affectedCount: affectedCount,
+        message: (action === 'archive')
+          ? (affectedCount + ' siswa berhasil diarsipkan ke Data_Alumni (' + archiveStatus + ').')
+          : (affectedCount + ' siswa berhasil dipindahkan ke ' + targetKelas + (resetGuru ? ' (guru binaan dikosongkan)' : '') + '.')
+      };
+    });
   } catch (err) {
     Logger.log('Error bulkMoveOrArchiveAdminSiswa: ' + err.toString());
     return { status: 'error', message: err.toString() };
-  } finally {
-    lock.releaseLock();
   }
 }
 
@@ -2317,43 +2421,48 @@ function assignBatchStudentsToGroups(assignments, authToken) {
       return { status: 'error', message: 'Data penugasan kelompok kosong.' };
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheetSiswa = ss.getSheetByName('Data_Siswa');
-    if (!sheetSiswa || sheetSiswa.getLastRow() <= 1) {
-      return { status: 'error', message: 'Sheet Data_Siswa tidak ditemukan.' };
-    }
-
-    var sData = sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, 6).getValues();
-    var assignMap = {};
-    for (var a = 0; a < assignments.length; a++) {
-      var item = assignments[a];
-      var sId = String(item.idSiswa || '').trim().toLowerCase();
-      var gId = String(item.idGuru || '').trim();
-      if (sId) {
-        assignMap[sId] = gId;
+    return withScriptLockBackend_(15000, 'Server sedang sibuk menyimpan pembagian kelompok. Silakan coba lagi.', function () {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheetSiswa = ss.getSheetByName('Data_Siswa');
+      if (!sheetSiswa || sheetSiswa.getLastRow() <= 1) {
+        return { status: 'error', message: 'Sheet Data_Siswa tidak ditemukan.' };
       }
-    }
 
-    var updatedCount = 0;
-    for (var r = 0; r < sData.length; r++) {
-      var rowSId = String(sData[r][0] || '').trim().toLowerCase();
-      if (assignMap.hasOwnProperty(rowSId)) {
-        sData[r][5] = assignMap[rowSId]; // Kolom index 5 adalah ID_Guru
-        updatedCount++;
+      var colsInfo = resolveDataSiswaHeaderColsBackend_(sheetSiswa);
+      var sData = sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, colsInfo.lastCol).getValues();
+      var assignMap = {};
+      for (var a = 0; a < assignments.length; a++) {
+        var item = assignments[a];
+        var sId = String(item.idSiswa || '').trim().toLowerCase();
+        var gId = String(item.idGuru || '').trim();
+        if (sId) {
+          assignMap[sId] = gId;
+        }
       }
-    }
 
-    if (updatedCount > 0) {
-      sheetSiswa.getRange(2, 1, sData.length, 6).setValues(sData);
-      SpreadsheetApp.flush();
-      if (typeof invalidateDataCaches === 'function') invalidateDataCaches();
-    }
+      var updatedCount = 0;
+      for (var r = 0; r < sData.length; r++) {
+        var rowSId = String(sData[r][colsInfo.id] || '').trim().toLowerCase();
+        if (assignMap.hasOwnProperty(rowSId)) {
+          sData[r][colsInfo.guru] = assignMap[rowSId];
+          updatedCount++;
+        }
+      }
 
-    return {
-      status: 'success',
-      message: 'Berhasil menugaskan ' + updatedCount + ' siswa ke kelompok pembimbing!',
-      updatedCount: updatedCount
-    };
+      if (updatedCount > 0) {
+        if (colsInfo.nis >= 0) sheetSiswa.getRange(2, colsInfo.nis + 1, sData.length, 1).setNumberFormat('@');
+        if (colsInfo.nisn >= 0) sheetSiswa.getRange(2, colsInfo.nisn + 1, sData.length, 1).setNumberFormat('@');
+        sheetSiswa.getRange(2, 1, sData.length, colsInfo.lastCol).setValues(sData);
+        SpreadsheetApp.flush();
+        if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+      }
+
+      return {
+        status: 'success',
+        message: 'Berhasil menugaskan ' + updatedCount + ' siswa ke kelompok pembimbing!',
+        updatedCount: updatedCount
+      };
+    });
   } catch (err) {
     Logger.log('Error assignBatchStudentsToGroups: ' + err.toString());
     return { status: 'error', message: err.toString() };
