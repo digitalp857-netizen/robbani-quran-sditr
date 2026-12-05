@@ -1972,17 +1972,32 @@
         var btnS = document.getElementById('tabBtnTaSync');
         var paneL = document.getElementById('paneTaLulus');
         var paneS = document.getElementById('paneTaSync');
+        var footL = document.getElementById('footerTaLulusActions');
+        var footS = document.getElementById('footerTaSyncActions');
+        var footNote = document.getElementById('footerTaWizardNote');
+        var b1 = document.getElementById('badgeNumTa1');
+        var b2 = document.getElementById('badgeNumTa2');
 
         if (tab === 'sync') {
             if (btnS) btnS.className = 'px-4 py-2 font-extrabold text-xs border-b-2 border-indigo-600 text-indigo-700 transition inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer';
             if (btnL) btnL.className = 'px-4 py-2 font-semibold text-xs border-b-2 border-transparent text-gray-500 hover:text-gray-800 transition inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer';
+            if (b2) b2.className = 'w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] inline-flex items-center justify-center font-black';
+            if (b1) b1.className = 'w-5 h-5 rounded-full bg-slate-300 text-slate-700 text-[10px] inline-flex items-center justify-center font-black';
             if (paneS) paneS.classList.remove('hidden');
             if (paneL) paneL.classList.add('hidden');
+            if (footS) footS.classList.remove('hidden');
+            if (footL) footL.classList.add('hidden');
+            if (footNote) footNote.innerHTML = 'Siswa lama yang cocok mempertahankan <strong>ID_Siswa</strong> aslinya.';
         } else {
             if (btnL) btnL.className = 'px-4 py-2 font-extrabold text-xs border-b-2 border-indigo-600 text-indigo-700 transition inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer';
             if (btnS) btnS.className = 'px-4 py-2 font-semibold text-xs border-b-2 border-transparent text-gray-500 hover:text-gray-800 transition inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer';
+            if (b1) b1.className = 'w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] inline-flex items-center justify-center font-black';
+            if (b2) b2.className = 'w-5 h-5 rounded-full bg-slate-300 text-slate-700 text-[10px] inline-flex items-center justify-center font-black';
             if (paneL) paneL.classList.remove('hidden');
             if (paneS) paneS.classList.add('hidden');
+            if (footL) footL.classList.remove('hidden');
+            if (footS) footS.classList.add('hidden');
+            if (footNote) footNote.innerHTML = 'Arsip kelulusan tersimpan aman di sheet <strong>Data_Alumni</strong>.';
         }
     }
 
@@ -1991,6 +2006,8 @@
         var k6Txt = document.getElementById('taKelas6CountText');
         var alTxt = document.getElementById('taAlumniCountText');
         var btnGrad = document.getElementById('btnExecuteGraduateKelas6');
+        var warnBox = document.getElementById('taSyncKelas6Warning');
+        var warnCnt = document.getElementById('taSyncKelas6WarningCount');
         if (box) box.innerHTML = '<div class="py-4 text-center text-gray-400"><i class="fa-solid fa-spinner fa-spin mr-1.5 text-indigo-600"></i> Membaca snapshot data siswa...</div>';
 
         var renderSnapshot = function (students, kelasList, k6List, alumniCount) {
@@ -2000,6 +2017,8 @@
             if (k6Txt) k6Txt.textContent = taSnapshotKelas6.length + ' Siswa';
             if (alTxt) alTxt.textContent = (alumniCount || 0) + ' Alumni';
             if (btnGrad) btnGrad.disabled = (taSnapshotKelas6.length === 0);
+            if (warnBox) warnBox.classList.toggle('hidden', taSnapshotKelas6.length === 0);
+            if (warnCnt) warnCnt.textContent = String(taSnapshotKelas6.length);
 
             if (!box) return;
             if (taSnapshotKelas6.length === 0) {
@@ -2063,6 +2082,7 @@
                 var payload = {
                     tahunLulus: tahunLulus,
                     createBackup: createBackup,
+                    graduateAllGrade6: true,
                     targetIds: taSnapshotKelas6.map(function (s) { return s.idSiswa; }).filter(Boolean)
                 };
                 if (typeof google !== 'undefined' && google.script && google.script.run) {
@@ -2295,6 +2315,8 @@
         var updates = [];
         var inserts = [];
         var matchedOldIdMap = {};
+        var duplicateCount = 0;
+        var emptyClassCount = 0;
 
         for (var i = startRow; i < rawAoa.length; i++) {
             var r = rawAoa[i];
@@ -2342,7 +2364,14 @@
             }
 
             if (matched) {
-                matchedOldIdMap[matched.idSiswa] = true;
+                var dedupKey = matched.idSiswa || ('__row__' + normalizeTaMatchName(matched.nama) + '_' + String(matched.nis || ''));
+                if (matchedOldIdMap[dedupKey]) {
+                    duplicateCount++;
+                    continue;
+                }
+                matchedOldIdMap[dedupKey] = true;
+                var isKelasKosong = !targetKelasNorm;
+                if (isKelasKosong) emptyClassCount++;
                 var effectiveKelasBaru = targetKelasNorm || formatClassDisplay(matched.kelas || '');
                 updates.push({
                     type: 'update',
@@ -2352,6 +2381,7 @@
                     nisn: (rawNisn && rawNisn !== '-') ? rawNisn : matched.nisn,
                     kelasLama: formatClassDisplay(matched.kelas || rawKelasLama || '-'),
                     kelasBaru: effectiveKelasBaru,
+                    kelasKosong: isKelasKosong,
                     idGuruBaru: '', // Dikontrol oleh checkbox Reset Guru di server
                     matchBy: matchBy
                 });
@@ -2371,7 +2401,8 @@
 
         var unmatched = [];
         (taSnapshotStudents || []).forEach(function (st) {
-            if (!matchedOldIdMap[st.idSiswa]) {
+            var dedupKey = st.idSiswa || ('__row__' + normalizeTaMatchName(st.nama) + '_' + String(st.nis || ''));
+            if (!matchedOldIdMap[dedupKey]) {
                 unmatched.push({
                     type: 'unmatched',
                     idSiswa: st.idSiswa,
@@ -2384,7 +2415,7 @@
             }
         });
 
-        taSyncPlan = { updates: updates, inserts: inserts, unmatched: unmatched, same: [] };
+        taSyncPlan = { updates: updates, inserts: inserts, unmatched: unmatched, same: [], duplicateCount: duplicateCount, emptyClassCount: emptyClassCount };
         taUnmatchedArchiveSelection = {};
 
         var allCnt = updates.length + inserts.length + unmatched.length;
@@ -2403,7 +2434,10 @@
         if (btnSync) btnSync.disabled = (updates.length === 0 && inserts.length === 0);
 
         renderTaSyncPreviewTable('all');
-        showToast('Analisis selesai: ' + updates.length + ' siswa lama cocok (ID utuh), ' + inserts.length + ' siswa baru, ' + unmatched.length + ' tidak ada di Excel.', 'success');
+        var toastMsg = 'Analisis selesai: ' + updates.length + ' siswa lama cocok (ID utuh), ' + inserts.length + ' siswa baru, ' + unmatched.length + ' tidak ada di Excel.';
+        if (duplicateCount > 0) toastMsg += ' (' + duplicateCount + ' baris duplikat dilewati).';
+        if (emptyClassCount > 0) toastMsg += ' (' + emptyClassCount + ' siswa kolom Kelas Baru masih kosong).';
+        showToast(toastMsg, emptyClassCount > 0 ? 'info' : 'success');
     }
 
     function renderTaSyncPreviewTable(filterMode) {
@@ -2438,7 +2472,11 @@
         tbody.innerHTML = rows.map(function (r, idx) {
             var statusHtml = '';
             if (r.type === 'update') {
-                statusHtml = '<span class="inline-flex items-center whitespace-nowrap bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full font-bold text-[10px]">Naik / Pindah (' + escapeHtmlAdmin(r.matchBy) + ')</span>';
+                if (r.kelasKosong) {
+                    statusHtml = '<span class="inline-flex items-center whitespace-nowrap bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold text-[10px]">Kelas Tetap (Belum Diisi)</span>';
+                } else {
+                    statusHtml = '<span class="inline-flex items-center whitespace-nowrap bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full font-bold text-[10px]">Naik / Pindah (' + escapeHtmlAdmin(r.matchBy) + ')</span>';
+                }
             } else if (r.type === 'insert') {
                 statusHtml = '<span class="inline-flex items-center whitespace-nowrap bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold text-[10px]">Siswa Baru</span>';
             } else {
@@ -2464,6 +2502,13 @@
         if (!idSiswa) return;
         if (checked) taUnmatchedArchiveSelection[idSiswa] = true;
         else delete taUnmatchedArchiveSelection[idSiswa];
+        var btnSync = document.getElementById('btnExecuteTaSync');
+        if (btnSync) {
+            var uCnt = (taSyncPlan.updates || []).length;
+            var iCnt = (taSyncPlan.inserts || []).length;
+            var aCnt = Object.keys(taUnmatchedArchiveSelection).length;
+            btnSync.disabled = (uCnt === 0 && iCnt === 0 && aCnt === 0);
+        }
     }
 
     function executeTaSyncSubmit() {

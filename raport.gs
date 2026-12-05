@@ -765,7 +765,8 @@ function saveRaportLayoutSettings(layoutPayload, authToken) {
       watermarkImageUrl: (current.watermarkImageUrl !== undefined) ? String(current.watermarkImageUrl || '').trim() : DEFAULT_RAPORT_WATERMARK_URL,
       logoSekolahHeight: cleanLayout.logoSekolah.heightPx,
       logoWafaHeight: cleanLayout.logoWafa.heightPx,
-      raportLayout: cleanLayout
+      raportLayout: cleanLayout,
+      deskripsiPredikatRules: sanitizeRaportDeskripsiRulesServer(current.deskripsiPredikatRules)
     };
     props.setProperty('ROBBANI_RAPORT_SETTINGS', JSON.stringify(stored));
     if (typeof invalidateDataCaches === 'function') invalidateDataCaches();

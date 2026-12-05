@@ -1,3 +1,27 @@
+# DOKUMEN REVISI SISTEM TAHAP 50.1 (revisi.md)
+================================================================================
+STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
+Tanggal Penyelesaian: 2026-12-05
+Rilis GAS Web App: Versi `@31`
+Modul: Perbaikan Stacking Context 9 Modal (`modals.html` `z-[60]`), Layout 4 Zona Pengaturan & Master Siswa (Anti-Bertumpuk Saat Sidebar Terbuka), serta Penguatan Integritas Data Rapor & Tahun Ajaran Baru ([modals.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/modals.html), [view_pengaturan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_pengaturan.html), [view_kelompok.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_kelompok.html), [view_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_raport.html), [css.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/css.html), [raport.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/raport.gs), [Kode.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/Kode.gs), [js_admin.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_admin.html), [tw_compiled.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/tw_compiled.html))
+================================================================================
+
+### 1. Kebutuhan & Hasil Implementasi Tahap 50.1 (Sesuai Audit Mendalam `/standar`):
+1. **Perbaikan Total *Stacking Context* 9 Modal ([modals.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/modals.html), [view_pengaturan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_pengaturan.html), [view_kelompok.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_kelompok.html), [view_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_raport.html)):**
+   - Memindahkan seluruh 9 modal (`#modalAdminGuru`, `#modalAdminKelas`, `#modalAdminSiswa`, `#modalImportSiswaExcel`, `#modalTahunAjaranBaru`, `#modalManageKelompok`, `#modalEditNisRaport`, `#modalCatatanQuickFill`, `#modalPilihAksiRaport`) keluar dari `<main relative z-10>` ke [modals.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/modals.html) (`z-[60]`), menaikkan `#modalConfirmAction` ke `z-[70]`, dan memperluas aturan `.hidden` `:not([class*="xl:"])` di [css.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/css.html) sehingga **0 modal** pernah tertutup Header (`z-30`) maupun Sidebar (`z-50`).
+   - Merombak `#modalTahunAjaranBaru` menggunakan **1 footer sticky adaptif** (`#footerTaLulusActions` & `#footerTaSyncActions` yang otomatis berganti mengikuti tab aktif), banner `#taSyncKelas6Warning` di Tab 2, serta keterangan pengisian pada `Tahun / Angkatan Lulus *`.
+2. **Audit Responsif 4 Zona & Anti-Bertumpuk Saat Sidebar Terbuka ([view_pengaturan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_pengaturan.html), [modals.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/modals.html)):**
+   - **Master Data Siswa:** Menyusun header menjadi `flex-col gap-3` (judul penuh → filter & search `sm:grid-cols-2` → grup 3 tombol sejajar 1 baris utuh baik saat sidebar terbuka maupun tertutup), merampingkan lebar kolom non-nama agar `NAMA SISWA` lega, serta merapikan `#paginationMasterSiswa` (`flex-wrap`) dan dropdown `#barBulkActionSiswa`.
+   - **Tablet Portrait (`640–1023px`):** Menaikkan breakpoint wadah 2-kolom Pengaturan dari `md:` ke `lg:` agar konten Pengaturan tidak pernah terjepit saat sidebar dibuka.
+   - **Seksi 2D Nilai Deskripsi Rapor 3 Tingkat:** Menaikkan grid dari `md:grid-cols-12` menjadi `xl:grid-cols-12` agar badge tidak berimpit dengan input nilai saat sidebar + sub-menu terbuka.
+   - **HP (`< 640px`):** Membuat footer `#modalTahunAjaranBaru` & `#modalImportSiswaExcel` menjadi `flex-col-reverse sm:flex-row` dan menambahkan `overflow-x-auto whitespace-nowrap` pada tab input Excel.
+3. **Penguatan Logika Rapor & Tahun Ajaran ([raport.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/raport.gs), [Kode.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/Kode.gs), [js_admin.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_admin.html)):**
+   - Mempertahankan `deskripsiPredikatRules` di dalam `saveRaportLayoutSettings()` agar aturan 3 tingkat tidak ter-reset saat menyimpan tata letak kop/watermark.
+   - Membatasi reset guru binaan di `executeNewAcademicYearSync()` hanya pada siswa yang ada di `updates` (aman untuk Excel parsial), otomatis mendaftarkan rombel baru ke `Data_Kelas` via `ensureNewClassesRegisteredBackend_()`, serta mendukung kelulusan baris Kelas 6 manual tanpa `ID_Siswa` (`S-LEGACY-*`).
+   - Memperkuat `buildTaSyncPreviewFromRawRows()` untuk melewati baris duplikat dalam 1 file Excel dan menandai `Kelas Tetap (Belum Diisi)` bila kolom `Kelas Baru` kosong.
+
+---
+
 # DOKUMEN REVISI SISTEM TAHAP 50 (revisi.md)
 ================================================================================
 STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)

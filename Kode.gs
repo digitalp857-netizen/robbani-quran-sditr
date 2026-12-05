@@ -1814,6 +1814,40 @@ function applyKelasUpdateToSiswaRow_(row, colsInfo, newKelasRaw, kelasLookup) {
   }
 }
 
+function ensureNewClassesRegisteredBackend_(ss, classNamesList, kelasLookup) {
+  if (!classNamesList || classNamesList.length === 0) return [];
+  var sheetKelas = ss.getSheetByName('Data_Kelas');
+  if (!sheetKelas) {
+    sheetKelas = ss.insertSheet('Data_Kelas');
+    sheetKelas.appendRow(['ID_Kelas', 'Nama_Kelas']);
+  }
+  var added = [];
+  for (var i = 0; i < classNamesList.length; i++) {
+    var raw = String(classNamesList[i] || '').trim();
+    if (!raw || raw === '-') continue;
+    var cCode = canonicalClassCode(raw);
+    if (!cCode) continue;
+    if (kelasLookup[cCode] || kelasLookup[raw.toLowerCase()]) continue;
+
+    var stripped = raw.replace(/^kelas\s*/i, '').trim();
+    var kId = stripped.replace(/\s+/g, '').toUpperCase() || raw.toUpperCase();
+    var kNama = /^kelas\s+/i.test(raw) ? raw : ('Kelas ' + stripped);
+    var newObj = { id: kId, nama: kNama };
+    kelasLookup[cCode] = newObj;
+    kelasLookup[raw.toLowerCase()] = newObj;
+    kelasLookup[kId.toLowerCase()] = newObj;
+    kelasLookup[kNama.toLowerCase()] = newObj;
+    added.push([kId, kNama]);
+  }
+  if (added.length > 0) {
+    sheetKelas.getRange(sheetKelas.getLastRow() + 1, 1, added.length, 2).setValues(added);
+    if (typeof sortDataKelasSheetBackend === 'function') {
+      sortDataKelasSheetBackend(sheetKelas);
+    }
+  }
+  return added;
+}
+
 function getAdminAllSiswaSnapshot(authToken) {
   try {
     var auth = verifyAuthSessionServer(authToken, ['admin']);
@@ -1900,8 +1934,9 @@ function graduateAdminKelas6(payload, authToken) {
 
     var tahunLulus = String((payload && payload.tahunLulus) || '').trim() || Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy');
     var createBackup = (!payload || payload.createBackup !== false);
+    var graduateAllGrade6 = Boolean(payload && payload.graduateAllGrade6);
     var targetIdMap = null;
-    if (payload && Array.isArray(payload.targetIds) && payload.targetIds.length > 0) {
+    if (!graduateAllGrade6 && payload && Array.isArray(payload.targetIds) && payload.targetIds.length > 0) {
       targetIdMap = {};
       for (var t = 0; t < payload.targetIds.length; t++) {
         var tid = String(payload.targetIds[t] || '').trim().toLowerCase();
@@ -1927,7 +1962,7 @@ function graduateAdminKelas6(payload, authToken) {
       var shouldGraduate = targetIdMap ? Boolean(idS && targetIdMap[idS.toLowerCase()]) : isGrade6;
       if (shouldGraduate) {
         alumniRows.push([
-          idS,
+          idS || ('S-LEGACY-' + (i + 2)),
           nama,
           String(row[colsInfo.nis] || '').trim() || '-',
           String(row[colsInfo.nisn] || '').trim() || '-',
@@ -2019,6 +2054,16 @@ function executeNewAcademicYearSync(payload, authToken) {
 
     var colsInfo = resolveDataSiswaHeaderColsBackend_(sheetSiswa);
     var kelasLookup = buildKelasLookupMapBackend_(ss);
+    var incomingClasses = [];
+    for (var cu = 0; cu < updates.length; cu++) {
+      if (updates[cu] && updates[cu].kelasBaru) incomingClasses.push(updates[cu].kelasBaru);
+    }
+    for (var ci = 0; ci < inserts.length; ci++) {
+      if (inserts[ci] && (inserts[ci].kelasBaru || inserts[ci].kelas)) {
+        incomingClasses.push(inserts[ci].kelasBaru || inserts[ci].kelas);
+      }
+    }
+    var addedClasses = ensureNewClassesRegisteredBackend_(ss, incomingClasses, kelasLookup);
     var sData = (sheetSiswa.getLastRow() > 1)
       ? sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, colsInfo.lastCol).getDisplayValues()
       : [];
@@ -2074,8 +2119,6 @@ function executeNewAcademicYearSync(payload, authToken) {
           row[colsInfo.guru] = '';
         }
         updatedCount++;
-      } else if (resetGuruBinaan) {
-        row[colsInfo.guru] = '';
       }
 
       var finalNis = String(row[colsInfo.nis] || '').trim();
@@ -2138,9 +2181,10 @@ function executeNewAcademicYearSync(payload, authToken) {
       updatedCount: updatedCount,
       insertedCount: insertedCount,
       archivedCount: alumniRows.length,
+      addedClassesCount: addedClasses.length,
       resetGuruApplied: resetGuruBinaan,
       backupSheetName: backupSheetName,
-      message: 'Sinkronisasi Tahun Ajaran ' + tahunAjaranBaru + ' selesai: ' + updatedCount + ' siswa diperbarui, ' + insertedCount + ' siswa baru ditambahkan, ' + alumniRows.length + ' diarsipkan.'
+      message: 'Sinkronisasi Tahun Ajaran ' + tahunAjaranBaru + ' selesai: ' + updatedCount + ' siswa diperbarui, ' + insertedCount + ' siswa baru ditambahkan, ' + alumniRows.length + ' diarsipkan' + (addedClasses.length > 0 ? ', ' + addedClasses.length + ' rombel baru didaftarkan.' : '.')
     };
   } catch (err) {
     Logger.log('Error executeNewAcademicYearSync: ' + err.toString());
@@ -2186,6 +2230,16 @@ function bulkMoveOrArchiveAdminSiswa(payload, authToken) {
 
     var colsInfo = resolveDataSiswaHeaderColsBackend_(sheetSiswa);
     var kelasLookup = buildKelasLookupMapBackend_(ss);
+    var incomingClasses = [];
+    for (var cu = 0; cu < updates.length; cu++) {
+      if (updates[cu] && updates[cu].kelasBaru) incomingClasses.push(updates[cu].kelasBaru);
+    }
+    for (var ci = 0; ci < inserts.length; ci++) {
+      if (inserts[ci] && (inserts[ci].kelasBaru || inserts[ci].kelas)) {
+        incomingClasses.push(inserts[ci].kelasBaru || inserts[ci].kelas);
+      }
+    }
+    var addedClasses = ensureNewClassesRegisteredBackend_(ss, incomingClasses, kelasLookup);
     var sData = sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, colsInfo.lastCol).getDisplayValues();
     var todayStr = Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy-MM-dd HH:mm');
 

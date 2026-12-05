@@ -219,62 +219,7 @@
     </div>
 </div> <!-- /#viewKelompokList -->
 
-<!-- ======================================================== -->
-<!-- MODAL: KELOLA PESERTA KELOMPOK (ADMIN & PENGATURAN)      -->
-<!-- ======================================================== -->
-<div id="modalManageKelompok"
-    class="fixed inset-0 bg-gray-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3.5 no-print">
-    <div
-        class="bg-white rounded-2xl card-shadow border border-gray-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
-        <div class="flex items-center justify-between border-b pb-3">
-            <div class="flex items-center gap-2">
-                <i class="fa-solid fa-user-pen text-robbaniBlue text-lg"></i>
-                <h3 class="font-black text-sm sm:text-base text-gray-900">Ubah Penugasan Guru Pembimbing Siswa</h3>
-            </div>
-            <button type="button" onclick="closeModalManageKelompok()"
-                class="text-gray-400 hover:text-gray-600 cursor-pointer">
-                <i class="fa-solid fa-xmark text-lg"></i>
-            </button>
-        </div>
-
-        <div class="space-y-3">
-            <div>
-                <label class="block text-xs font-bold text-gray-600 mb-1">Pilih Siswa *</label>
-                <select id="modalManageSiswaSelect"
-                    class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-gray-50 outline-none font-bold text-gray-800">
-                    <!-- Diisi via JS -->
-                </select>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-xs font-bold text-gray-600 mb-1">Guru Pembimbing Baru *</label>
-                    <select id="modalManageGuruSelect"
-                        class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-gray-50 outline-none font-bold text-gray-800">
-                        <!-- Diisi via JS -->
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-gray-600 mb-1">Kelas *</label>
-                    <select id="modalManageKelasSelect"
-                        class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-gray-50 outline-none font-bold text-gray-800">
-                        <!-- Diisi via JS -->
-                    </select>
-                </div>
-            </div>
-        </div>
-
-        <div class="flex justify-end gap-2 pt-3 border-t">
-            <button type="button" onclick="closeModalManageKelompok()"
-                class="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100">Batal</button>
-            <button type="button" id="btnSaveManageKelompok" onclick="submitReassignStudent()"
-                class="px-5 py-2 rounded-xl text-xs font-extrabold bg-robbaniBlue hover:bg-robbaniBlueDark text-white shadow-sm flex items-center gap-1.5">
-                <i class="fa-solid fa-floppy-disk"></i>
-                <span>Simpan Perubahan</span>
-            </button>
-        </div>
-    </div>
-</div>
+<!-- Catatan: #modalManageKelompok dipindahkan ke modals.html agar selalu tampil di atas Header & Sidebar -->
 
 <!-- ======================================================== -->
 <!-- SUB-VIEW 2: PENYUSUNAN OTOMATIS KELOMPOK (FULL PAGE VIEW) -->
