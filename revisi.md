@@ -1,3 +1,24 @@
+# DOKUMEN REVISI SISTEM TAHAP 50.3 (revisi.md)
+================================================================================
+STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
+Tanggal Penyelesaian: 2026-12-07
+Rilis GAS Web App: Versi `@33`
+Modul: Perhitungan Nilai Rapor Otomatis Khusus Kolom Terisi (Tahfidz & Wafa), Auto-Koreksi Nilai Tersimpan Lama, Versioned Cache `RAPORT_DATA_V2_`, Status Kelengkapan Rekap Tahfidz & Aktivasi `AUDIT.md` ([AUDIT.md](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/AUDIT.md), [raport.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/raport.gs), [js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html))
+================================================================================
+
+### 1. Kebutuhan & Hasil Implementasi Tahap 50.3 (Sesuai `/audit`):
+1. **Perhitungan Otomatis Hanya Kolom yang Terisi ([raport.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/raport.gs), [js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html)):**
+   - Memperbarui `hitungNilaiRaporTahfidz()`, `hitungTahfidzClient()`, `hitungNilaiRaporWafa()`, dan `hitungWafaClient()` agar sel kosong (`""` atau `-`) **tidak dianggap `0` dan tidak ikut jadi pembagi rata-rata** (mis. Harian `83` + 3 surah `85, 85, 81` dengan 1 surah kosong kini bernilai **`83`**, bukan `70`).
+   - Menangani seluruh *edge case* secara seragam: hanya Harian terisi (`Math.round(harian)`), hanya Ulangan terisi (`Math.round(rataUlangan)`), kedua sisi terisi (`Math.round((harian + 2 * rataUlangan) / 3)`), semua kosong (`""` / `"-"`), serta angka `0` yang diketik eksplisit tetap dihitung.
+2. **Auto-Koreksi Nilai Tersimpan Lama, Predikat 3 Tingkat & Cache `V2`:**
+   - Memprioritaskan hitung ulang dari komponen terisi di `getRaportStudentsData()`, `buildSingleRaportPageHtml()`, tabel Quick Input, tabel Rekap, dan Preview Rapor (`resolveDisplayRaportScoreClient()`) sehingga siswa yang sudah terlanjur tersimpan `70` langsung terkoreksi ke `83` berikut peningkatan predikat deskripsi 3 tingkat (`yang cukup baik` → `yang baik`), sambil tetap menjaga *fallback* data historis bila seluruh komponen kosong.
+   - Menaikkan prefix cache server rapor dari `RAPORT_DATA_` menjadi `RAPORT_DATA_V2_` agar cache lama langsung digantikan hasil hitungan baru.
+3. **Penyesuaian Status Kelengkapan Tahfidz & Auto-Provision `AUDIT.md`:**
+   - Mengubah syarat badge **`Lengkap`** & kartu KPI Tahfidz di `renderRaportRekapTables()` dan `renderRekapTahfidzBody()` menjadi `Harian terisi` dan `minimal 1 surah ulangan terisi` (`uArr.some(isFilledRaportScoreClient)`).
+   - Membuat berkas dongle resmi [AUDIT.md](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/AUDIT.md) di root workspace.
+
+---
+
 # DOKUMEN REVISI SISTEM TAHAP 50.2 (revisi.md)
 ================================================================================
 STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)

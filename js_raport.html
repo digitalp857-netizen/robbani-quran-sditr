@@ -2258,60 +2258,78 @@
         return html;
     }
 
+    function isFilledRaportScoreClient(v) {
+        var rs = String(v === undefined || v === null ? '' : v).trim();
+        if (rs === '' || rs === '-') return false;
+        return !isNaN(parseFloat(rs.replace(',', '.')));
+    }
+
+    function resolveDisplayRaportScoreClient(calcVal, storedVal) {
+        if (calcVal !== '-' && calcVal !== '' && calcVal !== undefined && calcVal !== null) {
+            return calcVal;
+        }
+        if (storedVal !== '' && storedVal !== '-' && storedVal !== undefined && storedVal !== null) {
+            return storedVal;
+        }
+        return '-';
+    }
+
     /**
      * FORMULA MATEMATIS CLIENT-SIDE RESMI
-     * Teori Tajwid & Teori Gharib opsional: jika kosong tidak ikut pembagi rata-rata.
+     * Hanya menghitung kolom nilai yang terisi angka (kolom kosong / '-' tidak ikut pembagi).
      */
     function hitungWafaClient(harian, fashahah, tajwid, kelancaran, irama, teoriTajwid, teoriGharib) {
         var hRaw = String(harian === undefined || harian === null ? '' : harian).trim();
+        var hNum = (hRaw !== '' && hRaw !== '-') ? parseFloat(hRaw.replace(',', '.')) : NaN;
+        var hasHarian = !isNaN(hNum);
+
         var rawAspects = [fashahah, tajwid, kelancaran, irama, teoriTajwid, teoriGharib];
         var filledAspects = [];
         for (var idx = 0; idx < rawAspects.length; idx++) {
             var rs = String(rawAspects[idx] === undefined || rawAspects[idx] === null ? '' : rawAspects[idx]).trim();
-            if (rs !== '') {
-                var num = parseFloat(rs);
+            if (rs !== '' && rs !== '-') {
+                var num = parseFloat(rs.replace(',', '.'));
                 if (!isNaN(num)) filledAspects.push(num);
             }
         }
-        if (hRaw === '' && filledAspects.length === 0) return '-';
+        if (!hasHarian && filledAspects.length === 0) return '-';
+        if (hasHarian && filledAspects.length === 0) return Math.round(hNum);
 
-        var h = parseFloat(hRaw) || 0;
         var sumA = 0;
         for (var j = 0; j < filledAspects.length; j++) {
             sumA += filledAspects[j];
         }
-        var rataUlangan = filledAspects.length > 0 ? (sumA / filledAspects.length) : 0;
-        return Math.round((h + (2 * rataUlangan)) / 3);
+        var rataUlangan = sumA / filledAspects.length;
+        if (!hasHarian) return Math.round(rataUlangan);
+
+        return Math.round((hNum + (2 * rataUlangan)) / 3);
     }
 
     function hitungTahfidzClient(harian, ulangan1OrList, ulangan2) {
-        var list = [];
-        var hasAnyU = false;
-        if (Array.isArray(ulangan1OrList)) {
-            for (var i = 0; i < ulangan1OrList.length; i++) {
-                var rawU = String(ulangan1OrList[i] === undefined || ulangan1OrList[i] === null ? '' : ulangan1OrList[i]).trim();
-                if (rawU !== '') hasAnyU = true;
-                list.push(parseFloat(rawU) || 0);
-            }
-        } else {
-            var s1 = String(ulangan1OrList === undefined || ulangan1OrList === null ? '' : ulangan1OrList).trim();
-            var s2 = String(ulangan2 === undefined || ulangan2 === null ? '' : ulangan2).trim();
-            if (s1 !== '' || s2 !== '') hasAnyU = true;
-            list.push(parseFloat(s1) || 0);
-            list.push(parseFloat(s2) || 0);
-        }
-
         var hRaw = String(harian === undefined || harian === null ? '' : harian).trim();
-        if (hRaw === '' && !hasAnyU) return '-';
+        var hNum = (hRaw !== '' && hRaw !== '-') ? parseFloat(hRaw.replace(',', '.')) : NaN;
+        var hasHarian = !isNaN(hNum);
 
-        var h = parseFloat(hRaw) || 0;
-        if (list.length === 0) return Math.round(h);
-        var sumU = 0;
-        for (var j = 0; j < list.length; j++) {
-            sumU += list[j];
+        var rawList = Array.isArray(ulangan1OrList) ? ulangan1OrList : [ulangan1OrList, ulangan2];
+        var filledUlangan = [];
+        for (var i = 0; i < rawList.length; i++) {
+            var rs = String(rawList[i] === undefined || rawList[i] === null ? '' : rawList[i]).trim();
+            if (rs !== '' && rs !== '-') {
+                var num = parseFloat(rs.replace(',', '.'));
+                if (!isNaN(num)) filledUlangan.push(num);
+            }
         }
-        var rataUlangan = sumU / list.length;
-        return Math.round((h + (2 * rataUlangan)) / 3);
+        if (!hasHarian && filledUlangan.length === 0) return '-';
+        if (hasHarian && filledUlangan.length === 0) return Math.round(hNum);
+
+        var sumU = 0;
+        for (var j = 0; j < filledUlangan.length; j++) {
+            sumU += filledUlangan[j];
+        }
+        var rataUlangan = sumU / filledUlangan.length;
+        if (!hasHarian) return Math.round(rataUlangan);
+
+        return Math.round((hNum + (2 * rataUlangan)) / 3);
     }
 
     function getStudentTahfidzUlanganList(st, targetCount) {
@@ -3255,7 +3273,10 @@
         var html = '';
         var mobHtml = '';
         currentRaportStudents.forEach(function (s, idx) {
-            var nW = s.nilaiRaporWafa || hitungWafaClient(s.wafaHarian, s.wafaFashahah, s.wafaTajwid, s.wafaKelancaran, s.wafaIrama, s.wafaTeoriTajwid, s.wafaTeoriGharib);
+            var nW = resolveDisplayRaportScoreClient(
+                hitungWafaClient(s.wafaHarian, s.wafaFashahah, s.wafaTajwid, s.wafaKelancaran, s.wafaIrama, s.wafaTeoriTajwid, s.wafaTeoriGharib),
+                s.nilaiRaporWafa
+            );
             var hasNote = Boolean(s.catatanGuru && s.catatanGuru.trim());
 
             var teoriCellsHtml = showTeori
@@ -3416,7 +3437,10 @@
         var mobHtml = '';
         currentRaportStudents.forEach(function (s, idx) {
             var uList = getStudentTahfidzUlanganList(s, partCount);
-            var nT = s.nilaiRaporTahfidz || hitungTahfidzClient(s.tahfidzHarian, uList);
+            var nT = resolveDisplayRaportScoreClient(
+                hitungTahfidzClient(s.tahfidzHarian, uList),
+                s.nilaiRaporTahfidz
+            );
             var hasNote = Boolean(s.catatanGuru && s.catatanGuru.trim());
             var uCellsHtml = '';
             var mobPartsHtml = '';
@@ -3716,7 +3740,7 @@
         currentRaportStudents.forEach(function (s) {
             var isWComplete = Boolean(s.wafaHarian !== '' && s.wafaFashahah !== '' && s.wafaTajwid !== '' && s.wafaKelancaran !== '' && s.wafaIrama !== '');
             var uArr = getStudentTahfidzUlanganList(s, activePartCount);
-            var isTComplete = Boolean(s.tahfidzHarian !== '' && uArr.length > 0 && uArr.every(function (v) { return v !== ''; }));
+            var isTComplete = Boolean(isFilledRaportScoreClient(s.tahfidzHarian) && uArr.length > 0 && uArr.some(isFilledRaportScoreClient));
 
             if (isWComplete) wafaLengkap++;
             if (isTComplete) tahfidzLengkap++;
@@ -3769,7 +3793,10 @@
                 ? '<span class="inline-flex items-center justify-center whitespace-nowrap bg-emerald-100 text-emerald-900 border border-emerald-300 font-extrabold text-[10px] px-2 py-0.5 rounded-full">Lengkap</span>'
                 : '<span class="inline-flex items-center justify-center whitespace-nowrap bg-rose-100 text-rose-800 border border-rose-300 font-black text-[10px] px-2 py-0.5 rounded-full">Belum Diisi</span>';
 
-            var nW = s.nilaiRaporWafa || hitungWafaClient(s.wafaHarian, s.wafaFashahah, s.wafaTajwid, s.wafaKelancaran, s.wafaIrama, s.wafaTeoriTajwid, s.wafaTeoriGharib);
+            var nW = resolveDisplayRaportScoreClient(
+                hitungWafaClient(s.wafaHarian, s.wafaFashahah, s.wafaTajwid, s.wafaKelancaran, s.wafaIrama, s.wafaTeoriTajwid, s.wafaTeoriGharib),
+                s.nilaiRaporWafa
+            );
             var teoriTdHtml = showTeori
                 ? ('<td class="p-2.5 text-center text-emerald-800 font-semibold">' + (s.wafaTeoriTajwid || '<span class="text-slate-300">-</span>') + '</td>' +
                     '<td class="p-2.5 text-center text-emerald-800 font-semibold">' + (s.wafaTeoriGharib || '<span class="text-slate-300">-</span>') + '</td>')
@@ -3829,12 +3856,15 @@
         var html = '';
         currentRaportStudents.forEach(function (s, idx) {
             var uArr = getStudentTahfidzUlanganList(s, partCount);
-            var isComplete = Boolean(s.tahfidzHarian !== '' && uArr.length > 0 && uArr.every(function (v) { return v !== ''; }));
+            var isComplete = Boolean(isFilledRaportScoreClient(s.tahfidzHarian) && uArr.length > 0 && uArr.some(isFilledRaportScoreClient));
             var badgeStatus = isComplete
                 ? '<span class="inline-flex items-center justify-center whitespace-nowrap bg-emerald-100 text-emerald-900 border border-emerald-300 font-extrabold text-[10px] px-2 py-0.5 rounded-full">Lengkap</span>'
                 : '<span class="inline-flex items-center justify-center whitespace-nowrap bg-rose-100 text-rose-800 border border-rose-300 font-black text-[10px] px-2 py-0.5 rounded-full">Belum Diisi</span>';
 
-            var nT = s.nilaiRaporTahfidz || hitungTahfidzClient(s.tahfidzHarian, uArr);
+            var nT = resolveDisplayRaportScoreClient(
+                hitungTahfidzClient(s.tahfidzHarian, uArr),
+                s.nilaiRaporTahfidz
+            );
             var uCellsHtml = '';
             uArr.forEach(function (uVal) {
                 uCellsHtml += '<td class="p-2.5 text-center">' + (uVal || '<span class="text-rose-400">-</span>') + '</td>';
@@ -3989,12 +4019,14 @@
 
         // Rekalkulasi final rumus rapor untuk seluruh siswa
         currentRaportStudents.forEach(function (st) {
-            st.nilaiRaporWafa = hitungWafaClient(st.wafaHarian, st.wafaFashahah, st.wafaTajwid, st.wafaKelancaran, st.wafaIrama, st.wafaTeoriTajwid, st.wafaTeoriGharib);
+            var calcWFinal = hitungWafaClient(st.wafaHarian, st.wafaFashahah, st.wafaTajwid, st.wafaKelancaran, st.wafaIrama, st.wafaTeoriTajwid, st.wafaTeoriGharib);
+            st.nilaiRaporWafa = (calcWFinal !== '-') ? calcWFinal : '';
             var uArr = getStudentTahfidzUlanganList(st);
             st.tahfidzUlanganList = uArr;
             st.tahfidzUlangan1 = uArr[0] || '';
             st.tahfidzUlangan2 = uArr[1] || '';
-            st.nilaiRaporTahfidz = hitungTahfidzClient(st.tahfidzHarian, uArr);
+            var calcTFinal = hitungTahfidzClient(st.tahfidzHarian, uArr);
+            st.nilaiRaporTahfidz = (calcTFinal !== '-') ? calcTFinal : '';
         });
 
         isSavingRaportBatch = true;
@@ -4888,7 +4920,10 @@
         var elWBaik = findEl('previewWafaDeskripsiBaik');
         var elWBimbingan = findEl('previewWafaDeskripsiBimbingan');
 
-        var nWafa = st.nilaiRaporWafa || hitungWafaClient(st.wafaHarian, st.wafaFashahah, st.wafaTajwid, st.wafaKelancaran, st.wafaIrama, st.wafaTeoriTajwid, st.wafaTeoriGharib);
+        var nWafa = resolveDisplayRaportScoreClient(
+            hitungWafaClient(st.wafaHarian, st.wafaFashahah, st.wafaTajwid, st.wafaKelancaran, st.wafaIrama, st.wafaTeoriTajwid, st.wafaTeoriGharib),
+            st.nilaiRaporWafa
+        );
 
         if (elWJilid) elWJilid.innerText = st.wafaJilid || 'Wafa 2';
         if (elWCapLbl) {
@@ -4949,7 +4984,10 @@
         var elTBaik = findEl('previewTahfidzDeskripsiBaik');
         var elTBimbingan = findEl('previewTahfidzDeskripsiBimbingan');
 
-        var nTahfidz = st.nilaiRaporTahfidz || hitungTahfidzClient(st.tahfidzHarian, getStudentTahfidzUlanganList(st));
+        var nTahfidz = resolveDisplayRaportScoreClient(
+            hitungTahfidzClient(st.tahfidzHarian, getStudentTahfidzUlanganList(st)),
+            st.nilaiRaporTahfidz
+        );
 
         if (elTTarget) elTTarget.innerText = st.tahfidzTarget || 'Q.S. Al-Infithar s.d. Q.S. An-Nazi\'at';
         if (elTCapaian) elTCapaian.innerText = st.tahfidzCapaian || 'Q.S. At-Takwir: Selesai';

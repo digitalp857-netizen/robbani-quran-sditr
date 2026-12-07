@@ -115,45 +115,57 @@ function ensureRaportDatabaseSchema_(ssTarget) {
  */
 function hitungNilaiRaporWafa(harian, fashahah, tajwid, kelancaran, irama, teoriTajwid, teoriGharib) {
   var hRaw = String(harian === undefined || harian === null ? '' : harian).trim();
+  var hNum = (hRaw !== '' && hRaw !== '-') ? parseFloat(hRaw.replace(',', '.')) : NaN;
+  var hasHarian = !isNaN(hNum);
+
   var rawAspects = [fashahah, tajwid, kelancaran, irama, teoriTajwid, teoriGharib];
   var filledAspects = [];
   for (var idx = 0; idx < rawAspects.length; idx++) {
     var rs = String(rawAspects[idx] === undefined || rawAspects[idx] === null ? '' : rawAspects[idx]).trim();
-    if (rs !== '') {
-      var num = parseFloat(rs);
+    if (rs !== '' && rs !== '-') {
+      var num = parseFloat(rs.replace(',', '.'));
       if (!isNaN(num)) filledAspects.push(num);
     }
   }
-  if (hRaw === '' && filledAspects.length === 0) return '';
+  if (!hasHarian && filledAspects.length === 0) return '';
+  if (hasHarian && filledAspects.length === 0) return Math.round(hNum);
 
-  var h = parseFloat(hRaw) || 0;
   var sumA = 0;
   for (var j = 0; j < filledAspects.length; j++) {
     sumA += filledAspects[j];
   }
-  var rataUlangan = filledAspects.length > 0 ? (sumA / filledAspects.length) : 0;
-  var nilaiAkhir = (h + (2 * rataUlangan)) / 3;
+  var rataUlangan = sumA / filledAspects.length;
+  if (!hasHarian) return Math.round(rataUlangan);
+
+  var nilaiAkhir = (hNum + (2 * rataUlangan)) / 3;
   return Math.round(nilaiAkhir);
 }
 
 function hitungNilaiRaporTahfidz(harian, ulangan1OrList, ulangan2) {
-  var h = parseFloat(harian) || 0;
-  var list = [];
-  if (Array.isArray(ulangan1OrList)) {
-    for (var i = 0; i < ulangan1OrList.length; i++) {
-      list.push(parseFloat(ulangan1OrList[i]) || 0);
+  var hRaw = String(harian === undefined || harian === null ? '' : harian).trim();
+  var hNum = (hRaw !== '' && hRaw !== '-') ? parseFloat(hRaw.replace(',', '.')) : NaN;
+  var hasHarian = !isNaN(hNum);
+
+  var rawList = Array.isArray(ulangan1OrList) ? ulangan1OrList : [ulangan1OrList, ulangan2];
+  var filledUlangan = [];
+  for (var i = 0; i < rawList.length; i++) {
+    var rs = String(rawList[i] === undefined || rawList[i] === null ? '' : rawList[i]).trim();
+    if (rs !== '' && rs !== '-') {
+      var num = parseFloat(rs.replace(',', '.'));
+      if (!isNaN(num)) filledUlangan.push(num);
     }
-  } else {
-    list.push(parseFloat(ulangan1OrList) || 0);
-    list.push(parseFloat(ulangan2) || 0);
   }
-  if (list.length === 0) return Math.round(h);
+  if (!hasHarian && filledUlangan.length === 0) return '';
+  if (hasHarian && filledUlangan.length === 0) return Math.round(hNum);
+
   var sumU = 0;
-  for (var j = 0; j < list.length; j++) {
-    sumU += list[j];
+  for (var j = 0; j < filledUlangan.length; j++) {
+    sumU += filledUlangan[j];
   }
-  var rataUlangan = sumU / list.length;
-  var nilaiAkhir = (h + (2 * rataUlangan)) / 3;
+  var rataUlangan = sumU / filledUlangan.length;
+  if (!hasHarian) return Math.round(rataUlangan);
+
+  var nilaiAkhir = (hNum + (2 * rataUlangan)) / 3;
   return Math.round(nilaiAkhir);
 }
 
@@ -998,8 +1010,8 @@ function getRaportStudentsData(idGuru, idKelas, semester, tahunPelajaran, authTo
     var cacheVer = (typeof getAppCacheVersion === 'function') ? getAppCacheVersion() : '1';
     var modeFlag = isPreviewAccess ? 'P' : 'E';
     var cacheKey = (typeof buildSafeCacheKey_ === 'function')
-      ? buildSafeCacheKey_('RAPORT_DATA_', [cacheVer, sLast, gLast, rLast, modeFlag, idGuru, idKelas, targetSem, targetTP])
-      : ('RAPORT_DATA_' + cacheVer + '_' + sLast + '_' + rLast + '_' + modeFlag + '_' + idGuru + '_' + idKelas + '_' + targetSem);
+      ? buildSafeCacheKey_('RAPORT_DATA_V2_', [cacheVer, sLast, gLast, rLast, modeFlag, idGuru, idKelas, targetSem, targetTP])
+      : ('RAPORT_DATA_V2_' + cacheVer + '_' + sLast + '_' + rLast + '_' + modeFlag + '_' + idGuru + '_' + idKelas + '_' + targetSem);
 
     if (typeof cacheGetChunked_ === 'function') {
       var cachedRap = cacheGetChunked_(cacheKey);
@@ -1193,9 +1205,8 @@ function getRaportStudentsData(idGuru, idKelas, semester, tahunPelajaran, authTo
           var wafaIrama = ex.wafaIrama || '';
           var wafaTeoriTajwid = ex.wafaTeoriTajwid || '';
           var wafaTeoriGharib = ex.wafaTeoriGharib || '';
-          var nilaiRaporWafa = ex.nilaiRaporWafa || ((wafaHarian || wafaFashahah || wafaTajwid || wafaKelancaran || wafaIrama || wafaTeoriTajwid || wafaTeoriGharib)
-            ? hitungNilaiRaporWafa(wafaHarian, wafaFashahah, wafaTajwid, wafaKelancaran, wafaIrama, wafaTeoriTajwid, wafaTeoriGharib)
-            : '');
+          var calcNilaiRaporWafa = hitungNilaiRaporWafa(wafaHarian, wafaFashahah, wafaTajwid, wafaKelancaran, wafaIrama, wafaTeoriTajwid, wafaTeoriGharib);
+          var nilaiRaporWafa = (calcNilaiRaporWafa !== '') ? calcNilaiRaporWafa : (ex.nilaiRaporWafa !== undefined && ex.nilaiRaporWafa !== '' ? ex.nilaiRaporWafa : '');
 
           var jenjangBagianList = (targetKurikulum && Array.isArray(targetKurikulum.tahfidzBagianList) && targetKurikulum.tahfidzBagianList.length > 0)
             ? targetKurikulum.tahfidzBagianList
@@ -1237,8 +1248,8 @@ function getRaportStudentsData(idGuru, idKelas, semester, tahunPelajaran, authTo
               tahfidzUlanganList.push('');
             }
           }
-          var hasAnyTahfidzScore = Boolean(tahfidzHarian || tahfidzUlanganList.some(function (v) { return Boolean(v); }));
-          var nilaiRaporTahfidz = ex.nilaiRaporTahfidz || (hasAnyTahfidzScore ? hitungNilaiRaporTahfidz(tahfidzHarian, tahfidzUlanganList) : '');
+          var calcNilaiRaporTahfidz = hitungNilaiRaporTahfidz(tahfidzHarian, tahfidzUlanganList);
+          var nilaiRaporTahfidz = (calcNilaiRaporTahfidz !== '') ? calcNilaiRaporTahfidz : (ex.nilaiRaporTahfidz !== undefined && ex.nilaiRaporTahfidz !== '' ? ex.nilaiRaporTahfidz : '');
 
           var catatanGuru = ex.catatanGuru || 'Ananda sudah mandiri dalam membaca Wafa dan menghafal surah. Mohon bimbingan ayah bunda untuk senantiasa membiasakan ananda membaca Wafa serta melakukan muraja\'ah hafalan di rumah agar kemampuan membaca dan menghafal Al-Qur\'an semakin mantap dan konsisten .';
 
@@ -1587,11 +1598,13 @@ function buildSingleRaportPageHtml(studentData, set, logoRobbaniSrc, logoWafaSrc
   var alamatSekolah = set.alamatSekolah || 'Jl. Bumi Berkat 5, RT. 10 Sungai Ulin';
   var catatanGuruFinal = String(studentData.catatanGuru || '').trim() || buildDefaultRaportNoteServer(studentData.namaSiswa);
 
-  var nWafa = studentData.nilaiRaporWafa || hitungNilaiRaporWafa(studentData.wafaHarian, studentData.wafaFashahah, studentData.wafaTajwid, studentData.wafaKelancaran, studentData.wafaIrama, studentData.wafaTeoriTajwid, studentData.wafaTeoriGharib);
+  var calcWafaPdf = hitungNilaiRaporWafa(studentData.wafaHarian, studentData.wafaFashahah, studentData.wafaTajwid, studentData.wafaKelancaran, studentData.wafaIrama, studentData.wafaTeoriTajwid, studentData.wafaTeoriGharib);
+  var nWafa = (calcWafaPdf !== '') ? calcWafaPdf : (studentData.nilaiRaporWafa !== undefined && studentData.nilaiRaporWafa !== '' ? studentData.nilaiRaporWafa : '');
   var tUlanganInput = (Array.isArray(studentData.tahfidzUlanganList) && studentData.tahfidzUlanganList.length > 0)
     ? studentData.tahfidzUlanganList
     : [studentData.tahfidzUlangan1, studentData.tahfidzUlangan2];
-  var nTahfidz = studentData.nilaiRaporTahfidz || hitungNilaiRaporTahfidz(studentData.tahfidzHarian, tUlanganInput);
+  var calcTahfidzPdf = hitungNilaiRaporTahfidz(studentData.tahfidzHarian, tUlanganInput);
+  var nTahfidz = (calcTahfidzPdf !== '') ? calcTahfidzPdf : (studentData.nilaiRaporTahfidz !== undefined && studentData.nilaiRaporTahfidz !== '' ? studentData.nilaiRaporTahfidz : '');
 
   var wafaKompetensi = generateDeskripsiWafa(
     studentData.wafaDeskripsiBaik,
