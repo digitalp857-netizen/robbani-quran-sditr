@@ -50,7 +50,7 @@ function doGet(e) {
  */
 function include(filename) {
   try {
-    return HtmlService.createHtmlOutputFromFile(filename).getContent();
+    return HtmlService.createHtmlOutputFromFile(filename).getContent().replace(/^\uFEFF/, '');
   } catch (err) {
     Logger.log('Error include(' + filename + '): ' + err.toString());
     return '<!-- Error loading component: ' + filename + ' -->';

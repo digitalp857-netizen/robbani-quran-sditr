@@ -1,3 +1,23 @@
+# DOKUMEN REVISI SISTEM TAHAP 50.6 (revisi.md)
+================================================================================
+STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
+Tanggal Penyelesaian: 2026-12-07
+Rilis GAS Web App: Versi `@36`
+Modul: Perbaikan Halaman 1 Kosong Saat Cetak Rapor Browser (Satuan & Semua Siswa) via Pembersihan UTF-8 BOM + Guard `include()` ([tw_compiled.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/tw_compiled.html), [Kode.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/Kode.gs), [preview_app.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/preview_app.html))
+================================================================================
+
+### 1. Akar Masalah & Hasil Perbaikan Tahap 50.6 (0% Perubahan Format/Ukuran Rapor):
+1. **Temuan Forensik (`git bisect` + Chrome `--headless=new --print-to-pdf`):**
+   - Menemukan regresi muncul sejak Tahap 50 (`8d9798c`, GAS `@30`) akibat tersisipnya **3 byte UTF-8 BOM (`EF BB BF` / `U+FEFF`)** pada baris 1 [tw_compiled.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/tw_compiled.html) saat berkas CSS tersebut dibuat ulang.
+   - Karena `tw_compiled.html` disisipkan di tengah `<head>` via `<?!= include('tw_compiled'); ?>`, parser HTML5 Chrome memperlakukan `U+FEFF` sebagai token teks non-spasi yang menutup `</head>` terlalu dini dan menyisipkan 1 baris teks tak terlihat di puncak `<body>` (di luar wrapper `.no-print`). Akibatnya `~5 mm (baris BOM) + 327.5 mm (lembar F4) = 332.5 mm > 330 mm`, memicu halaman 1 putih kosong baik pada cetak satuan maupun cetak massal (mis. 9 siswa menjadi 10 lembar).
+2. **Perbaikan Presisi & Pengaman Permanen:**
+   - Menghapus 3 byte UTF-8 BOM (`EF BB BF`) pada [tw_compiled.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/tw_compiled.html) dan [preview_app.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/preview_app.html) sehingga baris 1 kembali diawali tepat oleh `<style>` / `<!DOCTYPE html>`.
+   - Menambahkan pengaman `.replace(/^\uFEFF/, '')` pada `include(filename)` di [Kode.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/Kode.gs) agar karakter BOM di awal komponen HTML otomatis dibersihkan di sisi server sebelum dikirim ke browser.
+   - **Tanpa mengubah** satu pun aturan `@media print`, dimensi kertas `327.5mm`, font, tabel, maupun tata letak rapor di `css.html` / `view_raport.html` / `js_raport.html`.
+3. **Verifikasi Pra-Rilis:** `0` file ber-BOM dari `30` berkas `.html`/`.gs`, sintaks `Kode.gs` valid, dan render ulang Chrome `--headless=new --print-to-pdf` (`215mm × 330mm`) menghasilkan tepat **1 halaman** langsung pada Halaman 1 tanpa halaman kosong pembuka.
+
+---
+
 # DOKUMEN REVISI SISTEM TAHAP 50.5 (revisi.md)
 ================================================================================
 STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
