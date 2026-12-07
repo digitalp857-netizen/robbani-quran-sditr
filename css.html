@@ -736,8 +736,18 @@
         footer,
         #raportHeaderBanner,
         #raportFilterBar,
+        #raportStickyDock,
         #subTabRaportInput,
         #subTabRaportRekap {
+            display: none !important;
+        }
+
+        .sticky-page-dock,
+        .pengaturan-subnav-sticky {
+            position: static !important;
+            top: auto !important;
+        }
+        .sticky-page-dock::before {
             display: none !important;
         }
 
@@ -985,5 +995,161 @@
         font-size: 9.5px;
         font-size: clamp(7.5px, 6.2cqi, 10px);
         letter-spacing: 0.02em;
+    }
+
+    /* ========================================================================== */
+    /* STICKY & COMPACT PAGE DOCK SYSTEM (TAHAP 50.4 - 4 ZONA LAYAR)              */
+    /* ========================================================================== */
+    :root {
+        --sticky-header-offset: 4.5rem;
+        --pengaturan-banner-h: 3.35rem;
+    }
+    @media (min-width: 640px) {
+        :root {
+            --sticky-header-offset: 5rem;
+        }
+    }
+    @media (min-width: 768px) {
+        :root {
+            --sticky-header-offset: 5.25rem;
+            --pengaturan-banner-h: 3.6rem;
+        }
+    }
+
+    .sticky-page-dock {
+        position: sticky;
+        top: var(--sticky-header-offset);
+        z-index: 20;
+        overflow: visible;
+    }
+    .sticky-dock-banner {
+        border-radius: 1rem;
+    }
+    @media (min-width: 1024px) {
+        .sticky-filter-flex-lg {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: flex-end !important;
+            gap: 0.5rem !important;
+        }
+        .sticky-filter-flex-lg > div {
+            flex: 1 1 0% !important;
+            min-width: 0 !important;
+        }
+    }
+    #mainScrollContainer.is-scrolled .sticky-page-dock::before {
+        content: '';
+        position: absolute;
+        left: -4px;
+        right: -4px;
+        top: -16px;
+        height: 18px;
+        background: linear-gradient(to bottom, #F0F4F8 72%, rgba(240, 244, 248, 0));
+        pointer-events: none;
+        z-index: -1;
+    }
+    #mainScrollContainer.is-scrolled .sticky-page-dock .sticky-dock-surface {
+        box-shadow: 0 10px 24px -8px rgba(0, 90, 150, 0.18), 0 2px 6px -1px rgba(0, 0, 0, 0.06) !important;
+    }
+
+    /* Fold/Toggle Panel Anti-Bug Rotasi Layar (<768px default tertutup, >=768px default terbuka) */
+    .sticky-fold-panel {
+        display: none;
+    }
+    .sticky-fold-panel.dock-mobile-open {
+        display: block;
+    }
+    @media (min-width: 768px) {
+        .sticky-fold-panel {
+            display: block;
+        }
+        .sticky-fold-panel.dock-desktop-collapsed {
+            display: none;
+        }
+    }
+
+    /* Batas Tinggi Scroll Internal Matriks QA khusus HP agar tidak keluar viewport */
+    .sticky-qa-matrix-scroll {
+        max-height: 45vh;
+        max-height: 45dvh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    @media (min-width: 768px) {
+        .sticky-qa-matrix-scroll {
+            max-height: none;
+            overflow: visible;
+        }
+    }
+
+    /* Proteksi Lebar Popover di HP 360px & Desktop */
+    .sticky-popover-wide-mobile {
+        width: 100%;
+        max-width: calc(100vw - 2rem);
+        left: 0;
+        right: auto;
+    }
+    @media (min-width: 640px) {
+        .sticky-popover-wide-mobile {
+            width: 24rem;
+        }
+    }
+    @media (min-width: 1024px) {
+        .sticky-popover-wide-mobile.sticky-popover-lg-right {
+            left: auto;
+            right: 0;
+        }
+    }
+    .sticky-popover-capaian {
+        width: calc(100vw - 2.5rem);
+        max-width: calc(100vw - 2rem);
+        left: 0;
+        right: auto;
+    }
+    @media (min-width: 640px) {
+        .sticky-popover-capaian {
+            width: 440px;
+        }
+    }
+    .sticky-popover-surah {
+        width: 100%;
+        max-width: calc(100vw - 2rem);
+        left: 0;
+        right: auto;
+    }
+    @media (min-width: 640px) {
+        .sticky-popover-surah {
+            width: 16rem;
+            left: auto;
+            right: 0;
+        }
+    }
+
+    /* Sub-Navigasi 9 Tab Pengaturan Tepat di Bawah Banner Sticky (0px Tumpang Tindih) */
+    .pengaturan-subnav-sticky {
+        position: sticky;
+        top: calc(var(--sticky-header-offset) + var(--pengaturan-banner-h) + 0.45rem);
+        z-index: 19;
+    }
+    @media (min-width: 1024px) {
+        .pengaturan-subnav-sticky {
+            max-height: calc(100vh - var(--sticky-header-offset) - var(--pengaturan-banner-h) - 1.75rem);
+        }
+    }
+
+    /* Pengaman scrollIntoView agar target tidak tertutup dock sticky */
+    #cardFormTargetBulanan,
+    #tbodyKelompokBelajar,
+    #printableArea,
+    #tableRiwayatCapaianBody {
+        scroll-margin-top: 9.5rem;
+    }
+    @media (min-width: 768px) {
+        #cardFormTargetBulanan,
+        #tbodyKelompokBelajar,
+        #printableArea,
+        #tableRiwayatCapaianBody {
+            scroll-margin-top: 14rem;
+        }
     }
 </style>

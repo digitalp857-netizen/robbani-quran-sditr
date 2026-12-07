@@ -849,171 +849,177 @@
 <!-- 3. SEKSI: REKAP CAPAIAN BULANAN (CETAK F4 RESMI & EXCEL) -->
 <!-- ======================================================== -->
 <section id="tabRekapSiswa" class="space-y-4 sm:space-y-6 hidden">
-    <div class="bg-white/95 backdrop-blur-sm p-4 sm:p-5 rounded-2xl card-shadow border border-gray-100 space-y-4">
-        <!-- Header Rekap Siswa -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
-            <div class="flex items-center space-x-2.5">
-                <div
-                    class="w-8 h-8 rounded-xl bg-blue-50 text-robbaniBlue flex items-center justify-center font-bold text-sm shadow-2xs">
-                    <i class="fa-solid fa-calendar-check"></i>
-                </div>
-                <div>
-                    <h3 class="font-extrabold text-xs sm:text-sm text-gray-800">Rekapitulasi Capaian Bulanan Siswa</h3>
-                    <p class="text-[11px] text-gray-400">Ringkasan hasil belajar Wafa &amp; Tahfidz seluruh siswa
-                        beserta dokumen cetak resmi F4</p>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <button type="button" onclick="exportExcel()"
-                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
-                    <i class="fa-solid fa-file-excel"></i> <span>Excel</span>
-                </button>
-                <button type="button" onclick="downloadStudentRecapPDF()"
-                    class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer"
-                    title="Cetak Dokumen F4 Resmi dengan Kop Sekolah">
-                    <i class="fa-solid fa-file-pdf"></i> <span>Cetak PDF F4</span>
-                </button>
-            </div>
-        </div>
-
-        <!-- Filter Rekap Siswa (Logika disamakan dengan Dashboard Bulanan) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-            <!-- 1. Filter Semester -->
-            <div class="min-w-0 flex flex-col justify-end">
-                <div class="filter-label-box mb-1">
-                    <label for="rekapFilterSemester" class="filter-label-nowrap font-bold text-gray-500 uppercase">
-                        <i class="fa-solid fa-calendar-days text-robbaniBlue shrink-0 mr-1"></i><span
-                            class="truncate">Semester:</span>
-                    </label>
-                </div>
-                <select id="rekapFilterSemester" onchange="onRekapSemesterChange()"
-                    class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-bold text-gray-800 cursor-pointer transition">
-                    <option value="ganjil" selected>Semester Ganjil (Jul - Des)</option>
-                    <option value="genap">Semester Genap (Jan - Jun)</option>
-                </select>
-            </div>
-
-            <!-- 2. Filter Bulan -->
-            <div class="min-w-0 flex flex-col justify-end">
-                <div class="filter-label-box mb-1">
-                    <label for="rekapFilterBulan" class="filter-label-nowrap font-bold text-gray-500 uppercase">
-                        <i class="fa-regular fa-calendar-check text-emerald-600 shrink-0 mr-1"></i><span
-                            class="truncate">Bulan Monitoring:</span>
-                    </label>
-                </div>
-                <select id="rekapFilterBulan" onchange="loadStudentRecap()"
-                    class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-bold text-gray-800 cursor-pointer transition">
-                </select>
-            </div>
-
-            <!-- 3. Filter Kelas (Checklist Matriks Ringkas per Jenjang, Default Seluruh Siswa) -->
-            <div id="rekapKelasDropdownWrap" class="relative min-w-0 flex flex-col justify-end">
-                <div class="filter-label-box mb-1">
-                    <label class="filter-label-nowrap font-bold text-gray-500 uppercase">
-                        <i class="fa-solid fa-layer-group text-purple-600 shrink-0 mr-1"></i><span
-                            class="truncate">Tampilan Rekapitulasi:</span>
-                    </label>
-                </div>
-                <input type="hidden" id="rekapFilterKelas" value="seluruh_siswa">
-                <button type="button" id="rekapKelasDropdownBtn" onclick="toggleRekapKelasPopover(event)"
-                    class="w-full border border-gray-200 hover:border-robbaniBlue rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-bold text-gray-800 cursor-pointer transition flex items-center justify-between gap-2">
-                    <span id="rekapKelasBtnLabel" class="truncate">Seluruh Siswa</span>
-                    <i class="fa-solid fa-chevron-down text-[10px] text-gray-400 shrink-0"></i>
-                </button>
-                <div id="rekapKelasPopover" onclick="event.stopPropagation()"
-                    class="hidden absolute top-full left-0 right-auto lg:right-0 lg:left-auto mt-1.5 w-full sm:w-96 max-w-[calc(100vw-2rem)] bg-white border border-gray-200 rounded-2xl shadow-xl z-40 overflow-hidden">
-                    <div class="px-3 py-2 bg-slate-50 border-b border-gray-100 flex items-center justify-between gap-2">
-                        <label
-                            class="flex items-center gap-2 text-xs font-extrabold text-gray-800 cursor-pointer select-none">
-                            <input type="checkbox" id="checkAllRekapKelas" checked onchange="toggleAllRekapKelas(this)"
-                                class="w-3.5 h-3.5 rounded text-robbaniBlue focus:ring-robbaniBlue cursor-pointer">
-                            <span>Seluruh Siswa (Pilih Semua)</span>
-                        </label>
-                        <button type="button" onclick="clearAllRekapKelas()"
-                            class="text-[10.5px] font-bold text-gray-400 hover:text-rose-500 cursor-pointer">Kosongkan</button>
+    <!-- STICKY & RAMPING: HEADER, FILTER 4 KOLOM, KPI MINI & CARI SISWA -->
+    <div id="rekapBulananStickyDock" class="sticky-page-dock print:hidden">
+        <div class="sticky-dock-surface bg-white/95 backdrop-blur-md rounded-2xl card-shadow border border-gray-100">
+            <!-- Baris Atas (Selalu Membeku Rapi di HP & Desktop) -->
+            <div class="px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
+                <div class="flex items-center space-x-2 min-w-0">
+                    <div
+                        class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-blue-50 text-robbaniBlue flex items-center justify-center font-bold text-xs sm:text-sm shrink-0 shadow-2xs">
+                        <i class="fa-solid fa-calendar-check"></i>
                     </div>
-                    <div id="listRekapKelasMatrix" class="p-2.5 max-h-72 overflow-y-auto custom-scrollbar space-y-1.5">
-                        <!-- Baris Matriks per Jenjang diisi via JS -->
+                    <div class="min-w-0">
+                        <h3 class="font-extrabold text-xs sm:text-sm text-gray-800 truncate">Rekapitulasi Capaian Bulanan Siswa</h3>
+                        <p class="text-[10.5px] text-gray-400 hidden md:block truncate">Ringkasan hasil belajar Wafa &amp; Tahfidz beserta dokumen cetak resmi F4</p>
                     </div>
-                    <div class="px-3 py-2 bg-gray-50 border-t border-gray-100 flex items-center justify-between gap-2">
-                        <span id="rekapKelasSelectedCount"
-                            class="text-[11px] font-bold text-robbaniBlue tabular-nums">Seluruh Siswa</span>
-                        <button type="button" onclick="applyRekapKelasSelection()"
-                            class="bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold text-[11px] px-3.5 py-1.5 rounded-xl transition active:scale-95 cursor-pointer shadow-2xs">
-                            Terapkan
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="exportExcel()"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] sm:text-xs px-2.5 sm:px-3 py-1.5 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1 cursor-pointer whitespace-nowrap">
+                        <i class="fa-solid fa-file-excel"></i> <span>Excel</span>
+                    </button>
+                    <button type="button" onclick="downloadStudentRecapPDF()"
+                        class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] sm:text-xs px-2.5 sm:px-3 py-1.5 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                        title="Cetak Dokumen F4 Resmi dengan Kop Sekolah">
+                        <i class="fa-solid fa-file-pdf"></i>
+                        <span class="sm:hidden">PDF</span>
+                        <span class="hidden sm:inline">Cetak PDF F4</span>
+                    </button>
+                    <button type="button" id="btnToggleRekapBulananBody" data-sticky-target="rekapBulananFoldBody"
+                        data-label-open="Lipat" data-label-closed="Filter"
+                        onclick="toggleStickyDockSection('rekapBulananFoldBody', 'btnToggleRekapBulananBody')"
+                        class="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-robbaniBlue font-extrabold text-[11px] px-2.5 py-1.5 rounded-xl transition active:scale-95 flex items-center gap-1 cursor-pointer whitespace-nowrap">
+                        <i class="fa-solid fa-sliders text-[10px]"></i>
+                        <span class="sticky-toggle-label">Filter</span>
+                        <i class="fa-solid fa-chevron-down text-[9px] sticky-toggle-icon transition-transform duration-200"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bagian Lipat-Buka: 4 Filter + Strip KPI Mini + Filter Capaian & Cari Siswa -->
+            <div id="rekapBulananFoldBody" class="sticky-fold-panel px-3 sm:px-4 pb-2.5 pt-2 border-t border-gray-100 space-y-2">
+                <!-- Filter Rekap Siswa (Logika disamakan dengan Dashboard Bulanan) -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                    <!-- 1. Filter Semester -->
+                    <div class="min-w-0 flex flex-col justify-end">
+                        <div class="filter-label-box mb-0.5">
+                            <label for="rekapFilterSemester" class="filter-label-nowrap font-bold text-gray-500 uppercase">
+                                <i class="fa-solid fa-calendar-days text-robbaniBlue shrink-0 mr-1"></i><span
+                                    class="truncate">Semester:</span>
+                            </label>
+                        </div>
+                        <select id="rekapFilterSemester" onchange="onRekapSemesterChange()"
+                            class="w-full min-w-0 border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-bold text-gray-800 cursor-pointer transition">
+                            <option value="ganjil" selected>Semester Ganjil (Jul - Des)</option>
+                            <option value="genap">Semester Genap (Jan - Jun)</option>
+                        </select>
+                    </div>
+
+                    <!-- 2. Filter Bulan -->
+                    <div class="min-w-0 flex flex-col justify-end">
+                        <div class="filter-label-box mb-0.5">
+                            <label for="rekapFilterBulan" class="filter-label-nowrap font-bold text-gray-500 uppercase">
+                                <i class="fa-regular fa-calendar-check text-emerald-600 shrink-0 mr-1"></i><span
+                                    class="truncate">Bulan Monitoring:</span>
+                            </label>
+                        </div>
+                        <select id="rekapFilterBulan" onchange="loadStudentRecap()"
+                            class="w-full min-w-0 border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-bold text-gray-800 cursor-pointer transition">
+                        </select>
+                    </div>
+
+                    <!-- 3. Filter Kelas (Checklist Matriks Ringkas per Jenjang, Default Seluruh Siswa) -->
+                    <div id="rekapKelasDropdownWrap" class="relative col-span-2 sm:col-span-1 min-w-0 flex flex-col justify-end">
+                        <div class="filter-label-box mb-0.5">
+                            <label class="filter-label-nowrap font-bold text-gray-500 uppercase">
+                                <i class="fa-solid fa-layer-group text-purple-600 shrink-0 mr-1"></i><span
+                                    class="truncate">Tampilan Rekapitulasi:</span>
+                            </label>
+                        </div>
+                        <input type="hidden" id="rekapFilterKelas" value="seluruh_siswa">
+                        <button type="button" id="rekapKelasDropdownBtn" onclick="toggleRekapKelasPopover(event)"
+                            class="w-full min-w-0 border border-gray-200 hover:border-robbaniBlue rounded-xl px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-bold text-gray-800 cursor-pointer transition flex items-center justify-between gap-2">
+                            <span id="rekapKelasBtnLabel" class="truncate">Seluruh Siswa</span>
+                            <i class="fa-solid fa-chevron-down text-[10px] text-gray-400 shrink-0"></i>
                         </button>
+                        <div id="rekapKelasPopover" onclick="event.stopPropagation()"
+                            class="hidden absolute top-full mt-1.5 sticky-popover-wide-mobile sticky-popover-lg-right bg-white border border-gray-200 rounded-2xl shadow-xl z-40 overflow-hidden">
+                            <div class="px-3 py-2 bg-slate-50 border-b border-gray-100 flex items-center justify-between gap-2">
+                                <label
+                                    class="flex items-center gap-2 text-xs font-extrabold text-gray-800 cursor-pointer select-none">
+                                    <input type="checkbox" id="checkAllRekapKelas" checked onchange="toggleAllRekapKelas(this)"
+                                        class="w-3.5 h-3.5 rounded text-robbaniBlue focus:ring-robbaniBlue cursor-pointer">
+                                    <span>Seluruh Siswa (Pilih Semua)</span>
+                                </label>
+                                <button type="button" onclick="clearAllRekapKelas()"
+                                    class="text-[10.5px] font-bold text-gray-400 hover:text-rose-500 cursor-pointer">Kosongkan</button>
+                            </div>
+                            <div id="listRekapKelasMatrix" class="p-2.5 max-h-72 overflow-y-auto custom-scrollbar space-y-1.5">
+                                <!-- Baris Matriks per Jenjang diisi via JS -->
+                            </div>
+                            <div class="px-3 py-2 bg-gray-50 border-t border-gray-100 flex items-center justify-between gap-2">
+                                <span id="rekapKelasSelectedCount"
+                                    class="text-[11px] font-bold text-robbaniBlue tabular-nums">Seluruh Siswa</span>
+                                <button type="button" onclick="applyRekapKelasSelection()"
+                                    class="bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold text-[11px] px-3.5 py-1.5 rounded-xl transition active:scale-95 cursor-pointer shadow-2xs">
+                                    Terapkan
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Filter Pengajar -->
+                    <div class="col-span-2 sm:col-span-1 min-w-0 flex flex-col justify-end">
+                        <div class="filter-label-box mb-0.5">
+                            <label for="rekapFilterGuru" class="filter-label-nowrap font-bold text-gray-500 uppercase">
+                                <i class="fa-solid fa-chalkboard-user text-teal-600 shrink-0 mr-1"></i><span
+                                    class="truncate">Guru Pengajar:</span>
+                            </label>
+                        </div>
+                        <select id="rekapFilterGuru" onchange="onRekapGuruFilterChange()"
+                            class="w-full min-w-0 border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-semibold text-gray-700 cursor-pointer transition">
+                            <option value="Semua">-- Semua Pengajar --</option>
+                        </select>
                     </div>
                 </div>
-            </div>
 
-            <!-- 4. Filter Pengajar -->
-            <div class="min-w-0 flex flex-col justify-end">
-                <div class="filter-label-box mb-1">
-                    <label for="rekapFilterGuru" class="filter-label-nowrap font-bold text-gray-500 uppercase">
-                        <i class="fa-solid fa-chalkboard-user text-teal-600 shrink-0 mr-1"></i><span
-                            class="truncate">Guru Pengajar:</span>
-                    </label>
-                </div>
-                <select id="rekapFilterGuru" onchange="onRekapGuruFilterChange()"
-                    class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-semibold text-gray-700 cursor-pointer transition">
-                    <option value="Semua">-- Semua Pengajar --</option>
-                </select>
-            </div>
-        </div>
+                <!-- Baris Gabungan Ramping: 2 Pill KPI Wafa & Tahfidz + Filter Capaian + Cari Siswa -->
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pt-1.5 border-t border-gray-100">
+                    <!-- Kiri: 2 Strip KPI Mini Inline -->
+                    <div class="grid grid-cols-2 sm:flex items-center gap-2">
+                        <div class="px-2.5 py-1 bg-emerald-50/80 border border-emerald-200 rounded-xl flex items-center justify-between gap-2 min-w-0">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <div class="w-6 h-6 rounded-lg bg-emerald-100 text-robbaniGreen flex items-center justify-center text-xs shrink-0">
+                                    <i class="fa-solid fa-book-open"></i>
+                                </div>
+                                <div class="flex items-baseline gap-1.5 flex-wrap min-w-0">
+                                    <span class="text-[9.5px] font-extrabold text-emerald-800 uppercase tracking-wider">Wafa</span>
+                                    <span id="rekapWafaPct" class="text-sm font-black text-emerald-800 tabular-nums">0%</span>
+                                    <span id="rekapWafaRatio" class="text-[10.5px] text-emerald-700 font-semibold whitespace-nowrap">(0 / 0)</span>
+                                </div>
+                            </div>
+                        </div>
 
-        <!-- Kartu Persentase Ketercapaian Target Wafa & Tahfidz -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="p-3.5 bg-emerald-50/60 border border-emerald-200 rounded-xl flex items-center justify-between">
-                <div>
-                    <span class="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block">Ketercapaian
-                        Target Wafa</span>
-                    <div class="flex items-baseline gap-2 mt-0.5">
-                        <span id="rekapWafaPct"
-                            class="text-xl sm:text-2xl font-black text-emerald-800 tabular-nums">0%</span>
-                        <span id="rekapWafaRatio" class="text-xs text-emerald-700 font-semibold">(0 / 0 Siswa)</span>
+                        <div class="px-2.5 py-1 bg-blue-50/80 border border-blue-200 rounded-xl flex items-center justify-between gap-2 min-w-0">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <div class="w-6 h-6 rounded-lg bg-blue-100 text-robbaniBlue flex items-center justify-center text-xs shrink-0">
+                                    <i class="fa-solid fa-quran"></i>
+                                </div>
+                                <div class="flex items-baseline gap-1.5 flex-wrap min-w-0">
+                                    <span class="text-[9.5px] font-extrabold text-blue-800 uppercase tracking-wider">Tahfidz</span>
+                                    <span id="rekapTahfidzPct" class="text-sm font-black text-blue-800 tabular-nums">0%</span>
+                                    <span id="rekapTahfidzRatio" class="text-[10.5px] text-blue-700 font-semibold whitespace-nowrap">(0 / 0)</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </div>
-                <div
-                    class="w-10 h-10 rounded-xl bg-emerald-100 text-robbaniGreen flex items-center justify-center text-lg shadow-2xs">
-                    <i class="fa-solid fa-book-open"></i>
-                </div>
-            </div>
 
-            <div class="p-3.5 bg-blue-50/60 border border-blue-200 rounded-xl flex items-center justify-between">
-                <div>
-                    <span class="text-[10px] font-bold text-blue-800 uppercase tracking-wider block">Ketercapaian Target
-                        Tahfidz</span>
-                    <div class="flex items-baseline gap-2 mt-0.5">
-                        <span id="rekapTahfidzPct"
-                            class="text-xl sm:text-2xl font-black text-blue-800 tabular-nums">0%</span>
-                        <span id="rekapTahfidzRatio" class="text-xs text-blue-700 font-semibold">(0 / 0 Siswa)</span>
-                    </div>
-                </div>
-                <div
-                    class="w-10 h-10 rounded-xl bg-blue-100 text-robbaniBlue flex items-center justify-center text-lg shadow-2xs">
-                    <i class="fa-solid fa-quran"></i>
-                </div>
-            </div>
-        </div>
+                    <!-- Kanan: Popover Filter Capaian + Cari Siswa -->
+                    <div class="flex items-center gap-2 flex-1 lg:w-auto">
+                        <div id="rekapCapaianDropdownWrap" class="relative shrink-0">
+                            <button type="button" id="rekapCapaianDropdownBtn" onclick="toggleRekapCapaianPopover(event)"
+                                class="border border-gray-200 hover:border-robbaniBlue rounded-xl px-2.5 py-1.5 text-xs bg-white hover:bg-slate-50 font-bold text-gray-800 cursor-pointer transition flex items-center gap-1.5 shadow-2xs whitespace-nowrap">
+                                <i class="fa-solid fa-sliders text-robbaniBlue"></i>
+                                <span>Filter Capaian</span>
+                                <span id="rekapCapaianCountBadge"
+                                    class="hidden px-1.5 py-0.5 text-[10px] font-black bg-robbaniBlue text-white rounded-full tabular-nums leading-none">0</span>
+                                <i class="fa-solid fa-chevron-down text-[10px] text-gray-400 shrink-0"></i>
+                            </button>
 
-        <!-- Toolbar Ramping: Filter Checklist Capaian (Kiri) + Pencarian Siswa Cepat (Kanan, di bawah Target Tahfidz) -->
-        <div class="print:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <!-- Sisi Kiri: Popover Filter Capaian Wafa & Tahfidz -->
-            <div id="rekapCapaianDropdownWrap" class="relative w-full sm:w-auto">
-                <button type="button" id="rekapCapaianDropdownBtn" onclick="toggleRekapCapaianPopover(event)"
-                    class="w-full sm:w-auto border border-gray-200 hover:border-robbaniBlue rounded-xl px-3 py-2 text-xs bg-white hover:bg-slate-50 font-bold text-gray-800 cursor-pointer transition flex items-center justify-between sm:justify-start gap-2 shadow-2xs">
-                    <span class="flex items-center gap-1.5">
-                        <i class="fa-solid fa-sliders text-robbaniBlue"></i>
-                        <span>Filter Capaian</span>
-                        <span id="rekapCapaianCountBadge"
-                            class="hidden px-1.5 py-0.5 text-[10px] font-black bg-robbaniBlue text-white rounded-full tabular-nums leading-none">0</span>
-                    </span>
-                    <i class="fa-solid fa-chevron-down text-[10px] text-gray-400 shrink-0"></i>
-                </button>
-
-                <div id="rekapCapaianPopover" onclick="event.stopPropagation()"
-                    class="hidden absolute top-full left-0 right-auto mt-1.5 w-full sm:w-[440px] max-w-[calc(100vw-2rem)] bg-white border border-gray-200 rounded-2xl shadow-xl z-40 overflow-hidden">
+                            <div id="rekapCapaianPopover" onclick="event.stopPropagation()"
+                                class="hidden absolute top-full mt-1.5 sticky-popover-capaian bg-white border border-gray-200 rounded-2xl shadow-xl z-40 overflow-hidden">
                     <div
                         class="px-3.5 py-2.5 bg-slate-50 border-b border-gray-100 flex items-center justify-between gap-2">
                         <span class="text-xs font-extrabold text-gray-800 flex items-center gap-1.5">
@@ -1315,22 +1321,26 @@
                 </div>
             </div>
 
-            <!-- Sisi Kanan: Pencarian Siswa Cepat (di bawah kotak Target Tahfidz) -->
-            <div class="relative w-full sm:w-64 md:w-72 sm:ml-auto">
+            <!-- Sisi Kanan: Pencarian Siswa Cepat -->
+            <div class="relative flex-1 sm:w-64 md:w-72">
                 <i
                     class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none"></i>
                 <input type="text" id="rekapSearchSiswaInput" oninput="onRekapSearchInput()"
                     placeholder="Cari nama siswa..." autocomplete="off"
-                    class="w-full border border-gray-200 focus:border-robbaniBlue rounded-xl pl-8 pr-8 py-2 text-xs bg-white focus:ring-2 focus:ring-robbaniBlue/20 outline-none font-semibold text-gray-800 placeholder:text-gray-400 transition shadow-2xs">
+                    class="w-full min-w-0 border border-gray-200 focus:border-robbaniBlue rounded-xl pl-8 pr-8 py-1.5 text-xs bg-white focus:ring-2 focus:ring-robbaniBlue/20 outline-none font-semibold text-gray-800 placeholder:text-gray-400 transition shadow-2xs">
                 <button type="button" id="btnClearRekapSearch" onclick="clearRekapSearchInput()" title="Hapus pencarian"
                     class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-100 hover:bg-rose-100 text-gray-500 hover:text-rose-600 items-center justify-center text-[10px] cursor-pointer transition">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
         </div>
+    </div>
+            </div>
+        </div>
+    </div>
 
-        <!-- Tabel Rekapitulasi Data Siswa Bulanan -->
-        <div class="border border-gray-200 rounded-2xl overflow-hidden bg-white shadow-2xs" id="printableArea">
+    <!-- Tabel Rekapitulasi Data Siswa Bulanan -->
+    <div class="border border-gray-200 rounded-2xl overflow-hidden bg-white card-shadow" id="printableArea">
             <div id="rekapFilterSummaryStrip"
                 class="hidden print:hidden px-3 py-1.5 bg-slate-50/90 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
                 <span id="rekapFilterSummaryText" class="font-semibold"></span>
@@ -1385,7 +1395,6 @@
                 </div>
             </div>
         </div>
-    </div>
 </section>
 
 <!-- ======================================================== -->
@@ -1393,95 +1402,108 @@
 <!-- ======================================================== -->
 <section id="tabTargetBulanan" class="space-y-4 sm:space-y-6 hidden w-full no-print">
 
-    <!-- Header Banner Target Bulanan -->
-    <div
-        class="bg-gradient-to-r from-[#005a96] via-robbaniBlue to-[#059669] p-4 sm:p-6 rounded-2xl text-white shadow-sm border border-blue-400/20 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
-        <div class="flex items-center space-x-3 min-w-0">
+    <!-- STICKY & RAMPING: HEADER BANNER + BAR FILTER TARGET KURIKULUM BULANAN -->
+    <div id="targetBulananStickyDock" class="sticky-page-dock">
+        <div class="sticky-dock-surface rounded-2xl card-shadow border border-blue-100 bg-white/95 backdrop-blur-md">
+            <!-- Header Banner Target Bulanan (Ramping) -->
             <div
-                class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-lg sm:text-xl shrink-0 shadow-2xs">
-                <i class="fa-solid fa-bullseye text-emerald-200"></i>
-            </div>
-            <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                    <h2 class="text-base sm:text-lg font-black text-white tracking-tight leading-tight">
-                        Target Kurikulum Bulanan
-                    </h2>
-                    <span id="badgeRoleTargetBulanan"
-                        class="bg-cyan-300/90 text-blue-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider shadow-2xs">
-                        Mode Lihat (Guru)
-                    </span>
+                class="sticky-dock-banner bg-gradient-to-r from-[#005a96] via-robbaniBlue to-[#059669] px-3 sm:px-4 py-2 text-white flex items-center justify-between gap-2">
+                <div class="flex items-center space-x-2.5 min-w-0">
+                    <div
+                        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-sm sm:text-base shrink-0 shadow-2xs">
+                        <i class="fa-solid fa-bullseye text-emerald-200"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 class="text-sm sm:text-base font-black text-white tracking-tight leading-tight truncate">
+                                Target Kurikulum Bulanan
+                            </h2>
+                            <span id="badgeRoleTargetBulanan"
+                                class="bg-cyan-300/90 text-blue-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider shadow-2xs whitespace-nowrap">
+                                Mode Lihat (Guru)
+                            </span>
+                        </div>
+                        <p id="descTargetBulananRole" class="text-[11px] text-blue-100/90 mt-0.5 font-medium truncate hidden sm:block">
+                            Daftar acuan target kurikulum Wafa &amp; Tahfidz bulanan per jenjang. Gunakan filter Tahun Ajaran dan Bulan di bawah untuk melihat target.
+                        </p>
+                    </div>
                 </div>
-                <p id="descTargetBulananRole" class="text-xs text-blue-100/90 mt-0.5 font-medium leading-relaxed">
-                    Daftar acuan target kurikulum Wafa &amp; Tahfidz bulanan per jenjang. Gunakan filter Tahun Ajaran
-                    dan Bulan di bawah untuk melihat target.
-                </p>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="btnTambahTargetBulanan" onclick="openFormTargetBulanan()"
+                        class="hidden bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-[11px] sm:text-xs px-3 py-1.5 rounded-xl transition active:scale-95 shadow-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+                        <i class="fa-solid fa-plus"></i>
+                        <span class="sm:hidden">Tambah</span>
+                        <span class="hidden sm:inline">Tambah Target Jenjang</span>
+                    </button>
+                    <button type="button" id="btnToggleTargetFilter" data-sticky-target="targetBulananFilterFoldBody"
+                        data-label-open="Lipat" data-label-closed="Filter"
+                        onclick="toggleStickyDockSection('targetBulananFilterFoldBody', 'btnToggleTargetFilter')"
+                        class="bg-white/15 hover:bg-white/25 border border-white/25 text-white font-extrabold text-[11px] px-2.5 py-1.5 rounded-xl transition active:scale-95 flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                        <i class="fa-solid fa-filter text-[10px]"></i>
+                        <span class="sticky-toggle-label">Filter</span>
+                        <i class="fa-solid fa-chevron-down text-[9px] sticky-toggle-icon transition-transform duration-200"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bar Filter Tahun Ajaran, Bulan & Jenjang (Ramping & Lipat di HP) -->
+            <div id="targetBulananFilterFoldBody" class="sticky-fold-panel px-3 sm:px-4 py-2 border-t border-gray-100">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 items-end">
+                    <div class="min-w-0">
+                        <label class="block text-[9.5px] font-bold text-gray-500 uppercase tracking-wider mb-0.5 truncate">Filter Tahun Ajaran:</label>
+                        <select id="filterTargetBulananTahunAjaran" onchange="loadTargetBulananAdmin()"
+                            class="w-full min-w-0 border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/60 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue cursor-pointer">
+                            <option value="Semua">Semua Tahun Ajaran</option>
+                            <option value="2025/2026">2025/2026</option>
+                            <option value="2026/2027" selected>2026/2027</option>
+                            <option value="2027/2028">2027/2028</option>
+                        </select>
+                    </div>
+                    <div class="min-w-0">
+                        <label class="block text-[9.5px] font-bold text-gray-500 uppercase tracking-wider mb-0.5 truncate">Filter Bulan:</label>
+                        <select id="filterTargetBulananBulan" onchange="loadTargetBulananAdmin()"
+                            class="w-full min-w-0 border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/60 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue cursor-pointer">
+                            <option value="Semua">Semua Bulan</option>
+                            <option value="Juli">Juli</option>
+                            <option value="Agustus">Agustus</option>
+                            <option value="September">September</option>
+                            <option value="Oktober">Oktober</option>
+                            <option value="November">November</option>
+                            <option value="Desember">Desember</option>
+                            <option value="Januari">Januari</option>
+                            <option value="Februari">Februari</option>
+                            <option value="Maret">Maret</option>
+                            <option value="April">April</option>
+                            <option value="Mei">Mei</option>
+                            <option value="Juni">Juni</option>
+                        </select>
+                    </div>
+                    <div class="min-w-0">
+                        <label class="block text-[9.5px] font-bold text-gray-500 uppercase tracking-wider mb-0.5 truncate">Filter Jenjang:</label>
+                        <select id="filterTargetBulananJenjang"
+                            onchange="renderTargetBulananAdminTable(cachedTargetBulananAdminList)"
+                            class="w-full min-w-0 border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/60 font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue cursor-pointer">
+                            <option value="Semua">Semua Jenjang</option>
+                            <option value="1">Jenjang 1</option>
+                            <option value="2">Jenjang 2</option>
+                            <option value="3">Jenjang 3</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center justify-end min-w-0">
+                        <button type="button" onclick="loadTargetBulananAdmin()"
+                            class="w-full sm:w-auto px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap">
+                            <i class="fa-solid fa-rotate text-robbaniBlue"></i>
+                            <span>Muat Ulang</span>
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
-
-        <button type="button" id="btnTambahTargetBulanan" onclick="openFormTargetBulanan()"
-            class="hidden bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl transition active:scale-95 shadow-sm flex items-center justify-center gap-1.5 cursor-pointer shrink-0">
-            <i class="fa-solid fa-plus"></i>
-            <span>Tambah Target Jenjang</span>
-        </button>
     </div>
 
     <!-- Wadah Utama Target Bulanan -->
-    <div class="bg-white rounded-2xl sm:rounded-3xl card-shadow border border-gray-100 p-4 sm:p-6 space-y-4">
-
-        <!-- Bar Filter Tahun Ajaran, Bulan & Jenjang -->
-        <div
-            class="bg-gray-50/90 border border-gray-200/80 rounded-2xl p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-            <div>
-                <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Filter Tahun
-                    Ajaran:</label>
-                <select id="filterTargetBulananTahunAjaran" onchange="loadTargetBulananAdmin()"
-                    class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
-                    <option value="Semua">Semua Tahun Ajaran</option>
-                    <option value="2025/2026">2025/2026</option>
-                    <option value="2026/2027" selected>2026/2027</option>
-                    <option value="2027/2028">2027/2028</option>
-                </select>
-            </div>
-            <div>
-                <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Filter
-                    Bulan:</label>
-                <select id="filterTargetBulananBulan" onchange="loadTargetBulananAdmin()"
-                    class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
-                    <option value="Semua">Semua Bulan</option>
-                    <option value="Juli">Juli</option>
-                    <option value="Agustus">Agustus</option>
-                    <option value="September">September</option>
-                    <option value="Oktober">Oktober</option>
-                    <option value="November">November</option>
-                    <option value="Desember">Desember</option>
-                    <option value="Januari">Januari</option>
-                    <option value="Februari">Februari</option>
-                    <option value="Maret">Maret</option>
-                    <option value="April">April</option>
-                    <option value="Mei">Mei</option>
-                    <option value="Juni">Juni</option>
-                </select>
-            </div>
-            <div>
-                <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Filter
-                    Jenjang:</label>
-                <select id="filterTargetBulananJenjang"
-                    onchange="renderTargetBulananAdminTable(cachedTargetBulananAdminList)"
-                    class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white font-bold text-gray-800 outline-none focus:ring-2 focus:ring-robbaniBlue">
-                    <option value="Semua">Semua Jenjang</option>
-                    <option value="1">Jenjang 1</option>
-                    <option value="2">Jenjang 2</option>
-                    <option value="3">Jenjang 3</option>
-                </select>
-            </div>
-            <div class="flex items-center justify-end gap-2">
-                <button type="button" onclick="loadTargetBulananAdmin()"
-                    class="w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-bold bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-rotate text-robbaniBlue"></i>
-                    <span>Muat Ulang</span>
-                </button>
-            </div>
-        </div>
+    <div class="bg-white rounded-2xl sm:rounded-3xl card-shadow border border-gray-100 p-4 sm:p-5 space-y-4">
 
         <!-- Formulir Tambah / Edit Target Bulanan (Khusus Admin, Muncul Saat Tambah / Edit) -->
         <div id="cardFormTargetBulanan"

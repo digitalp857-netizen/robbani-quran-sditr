@@ -9,137 +9,148 @@
     <!-- ======================================================== -->
     <div id="viewKelompokList" class="space-y-4 sm:space-y-6">
 
-    <!-- Bilah Filter Kelompok Belajar (Minimalis: Guru, Checklist Kelas, Wafa, Juz & Checklist Surah) -->
-    <div
-        class="bg-white/95 backdrop-blur-sm p-3.5 sm:p-4 rounded-2xl card-shadow border border-gray-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3 relative z-20">
-        <div class="flex items-center space-x-2 text-robbaniBlue font-black text-xs sm:text-sm shrink-0">
-            <i class="fa-solid fa-users-gear text-robbaniBlue"></i>
-            <span>Filter Kelompok Belajar &amp; Pemetaan Capaian</span>
-        </div>
+    <!-- STICKY & RAMPING: BANNER INFORMASI + FILTER KELOMPOK BELAJAR -->
+    <div id="kelompokStickyDock" class="sticky-page-dock">
+        <div class="sticky-dock-surface rounded-2xl card-shadow border border-blue-100 bg-white/95 backdrop-blur-md">
+            <!-- Header Banner Informasi Kelompok Belajar (Ramping) -->
+            <div class="sticky-dock-banner px-3 sm:px-4 py-2 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-2 relative"
+                style="background: linear-gradient(135deg, #005a96 0%, #0077C5 100%);">
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 id="kelompokHeaderTitle" class="text-sm sm:text-base font-black text-white tracking-tight leading-tight truncate">
+                            Semua Kelompok Belajar Siswa
+                        </h3>
+                        <span id="kelompokMemberCountBadge"
+                            class="bg-white/20 border border-white/25 text-white font-black text-[10.5px] px-2 py-0.5 rounded-lg shadow-2xs tabular-nums whitespace-nowrap shrink-0">
+                            0 Siswa Terdaftar
+                        </span>
+                    </div>
+                    <p id="kelompokHeaderDesc" class="text-[11px] text-blue-100/90 font-medium mt-0.5 truncate hidden sm:block">
+                        Pemetaan kelompok &mdash; Otomatis berjenjang &amp; alfabetis A ke Z
+                    </p>
+                </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-            <!-- 1. Filter Guru Pembimbing -->
-            <div class="flex items-center gap-1.5">
-                <select id="kelompokFilterGuru" onchange="onKelompokServerFilterChange()"
-                    class="border border-gray-200 rounded-xl px-3 py-1.5 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-semibold text-gray-700 cursor-pointer">
-                    <option value="Semua">-- Semua Guru Pembimbing --</option>
-                </select>
+                <div class="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 shrink-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <!-- Tombol Penyusunan Otomatis (Khusus Admin) -->
+                        <button type="button" id="btnAdminAutoGroup" onclick="openAutoGroupingView()"
+                            class="hidden bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] px-2.5 py-1.5 rounded-xl transition active:scale-95 shadow-2xs items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>Penyusunan Otomatis</span>
+                        </button>
+                        <button type="button" id="btnAdminBuatKelompok" onclick="openModalTambahKelompok()"
+                            class="hidden bg-robbaniGreen hover:bg-robbaniGreenDark text-white font-extrabold text-[11px] px-2.5 py-1.5 rounded-xl transition active:scale-95 shadow-2xs items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                            <i class="fa-solid fa-circle-plus"></i>
+                            <span>Buat Kelompok</span>
+                        </button>
+                        <button type="button" id="btnOpenManageKelompok" onclick="openModalManageKelompok()"
+                            class="hidden bg-white hover:bg-gray-100 text-blue-900 font-extrabold text-[11px] px-2.5 py-1.5 rounded-xl transition active:scale-95 shadow-2xs items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                            <i class="fa-solid fa-user-pen"></i>
+                            <span>Ubah Peserta</span>
+                        </button>
+                    </div>
+                    <button type="button" id="btnToggleKelompokFilter" data-sticky-target="kelompokFilterFoldBody"
+                        data-label-open="Lipat" data-label-closed="Filter"
+                        onclick="toggleStickyDockSection('kelompokFilterFoldBody', 'btnToggleKelompokFilter')"
+                        class="bg-white/15 hover:bg-white/25 border border-white/25 text-white font-extrabold text-[11px] px-2.5 py-1.5 rounded-xl transition active:scale-95 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0">
+                        <i class="fa-solid fa-filter text-[10px]"></i>
+                        <span class="sticky-toggle-label">Filter</span>
+                        <i class="fa-solid fa-chevron-down text-[9px] sticky-toggle-icon transition-transform duration-200"></i>
+                    </button>
+                </div>
             </div>
 
-            <!-- 2. Filter Kelas (Checkbox Multi-Pilih, Default Pilih Semua) -->
-            <div id="kelompokKelasDropdownWrap" class="relative">
-                <button type="button" id="kelompokKelasDropdownBtn" onclick="toggleKelompokFilterPopover('kelas', event)"
-                    class="border border-gray-200 hover:border-robbaniBlue rounded-xl px-3 py-1.5 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-semibold text-gray-700 cursor-pointer flex items-center gap-2 min-w-[140px] justify-between">
-                    <span id="kelompokKelasBtnLabel" class="truncate max-w-[160px]">Semua Kelas</span>
-                    <i class="fa-solid fa-chevron-down text-[10px] text-gray-400 shrink-0"></i>
-                </button>
-                <div id="kelompokKelasPopover" onclick="event.stopPropagation()"
-                    class="hidden absolute top-full left-0 mt-1.5 w-80 sm:w-96 max-w-[calc(100vw-2rem)] bg-white border border-gray-200 rounded-2xl shadow-xl z-40 overflow-hidden">
-                    <div class="px-3 py-2 bg-slate-50 border-b border-gray-100 flex items-center justify-between gap-2">
-                        <label class="flex items-center gap-2 text-xs font-extrabold text-gray-800 cursor-pointer select-none">
-                            <input type="checkbox" id="checkAllKelompokKelas" checked onchange="toggleAllKelompokKelas(this)"
-                                class="w-3.5 h-3.5 rounded text-robbaniBlue focus:ring-robbaniBlue cursor-pointer">
-                            <span>Seluruh Siswa (Pilih Semua)</span>
-                        </label>
-                        <div class="flex items-center gap-2">
-                            <span id="kelompokKelasPopoverCount" class="text-[10px] font-bold text-robbaniBlue tabular-nums">0</span>
-                            <button type="button" onclick="clearAllKelompokKelas()"
-                                class="text-[10.5px] font-bold text-gray-400 hover:text-rose-500 cursor-pointer">Kosongkan</button>
+            <!-- Bilah Filter Kelompok Belajar (Lipat di HP, Kompak 1 Baris di Desktop) -->
+            <div id="kelompokFilterFoldBody" class="sticky-fold-panel px-3 sm:px-4 py-2 border-t border-gray-100">
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 sm:gap-2 items-center">
+                    <!-- 1. Filter Guru Pembimbing -->
+                    <div class="min-w-0">
+                        <select id="kelompokFilterGuru" onchange="onKelompokServerFilterChange()"
+                            class="w-full min-w-0 border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-semibold text-gray-700 cursor-pointer">
+                            <option value="Semua">-- Semua Guru Pembimbing --</option>
+                        </select>
+                    </div>
+
+                    <!-- 2. Filter Kelas (Checkbox Multi-Pilih, Default Pilih Semua) -->
+                    <div id="kelompokKelasDropdownWrap" class="relative col-span-2 sm:col-span-1 min-w-0">
+                        <button type="button" id="kelompokKelasDropdownBtn" onclick="toggleKelompokFilterPopover('kelas', event)"
+                            class="w-full min-w-0 border border-gray-200 hover:border-robbaniBlue rounded-xl px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-robbaniBlue outline-none bg-gray-50/60 font-semibold text-gray-700 cursor-pointer flex items-center gap-2 justify-between">
+                            <span id="kelompokKelasBtnLabel" class="truncate">Semua Kelas</span>
+                            <i class="fa-solid fa-chevron-down text-[10px] text-gray-400 shrink-0"></i>
+                        </button>
+                        <div id="kelompokKelasPopover" onclick="event.stopPropagation()"
+                            class="hidden absolute top-full mt-1.5 sticky-popover-wide-mobile bg-white border border-gray-200 rounded-2xl shadow-xl z-40 overflow-hidden">
+                            <div class="px-3 py-2 bg-slate-50 border-b border-gray-100 flex items-center justify-between gap-2">
+                                <label class="flex items-center gap-2 text-xs font-extrabold text-gray-800 cursor-pointer select-none">
+                                    <input type="checkbox" id="checkAllKelompokKelas" checked onchange="toggleAllKelompokKelas(this)"
+                                        class="w-3.5 h-3.5 rounded text-robbaniBlue focus:ring-robbaniBlue cursor-pointer">
+                                    <span>Seluruh Siswa (Pilih Semua)</span>
+                                </label>
+                                <div class="flex items-center gap-2">
+                                    <span id="kelompokKelasPopoverCount" class="text-[10px] font-bold text-robbaniBlue tabular-nums">0</span>
+                                    <button type="button" onclick="clearAllKelompokKelas()"
+                                        class="text-[10.5px] font-bold text-gray-400 hover:text-rose-500 cursor-pointer">Kosongkan</button>
+                                </div>
+                            </div>
+                            <div id="listKelompokKelasCheckboxes" class="p-2.5 max-h-72 overflow-y-auto custom-scrollbar space-y-1.5">
+                                <!-- Diisi via JS -->
+                            </div>
                         </div>
                     </div>
-                    <div id="listKelompokKelasCheckboxes" class="p-2.5 max-h-72 overflow-y-auto custom-scrollbar space-y-1.5">
-                        <!-- Diisi via JS -->
+
+                    <!-- 3. Filter Capaian Wafa -->
+                    <div class="min-w-0">
+                        <select id="kelompokFilterWafa" onchange="applyKelompokClientFilters()"
+                            class="w-full min-w-0 border border-indigo-200 rounded-xl px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-indigo-500 outline-none bg-indigo-50/50 font-semibold text-indigo-900 cursor-pointer">
+                            <option value="Semua">-- Semua Jilid Wafa --</option>
+                            <option value="Wafa 1">Wafa 1</option>
+                            <option value="Wafa 2">Wafa 2</option>
+                            <option value="Wafa 3">Wafa 3</option>
+                            <option value="Wafa 4">Wafa 4</option>
+                            <option value="Wafa 5">Wafa 5</option>
+                            <option value="Al-Qur'an">Al-Qur'an</option>
+                            <option value="Al-Qur'an/Tajwid">Al-Qur'an/Tajwid</option>
+                            <option value="Al-Qur'an/Gharib">Al-Qur'an/Gharib</option>
+                        </select>
+                    </div>
+
+                    <!-- 4. Filter Capaian Tahfidz -->
+                    <div class="min-w-0">
+                        <select id="kelompokFilterJuz" onchange="onKelompokJuzChange()"
+                            class="w-full min-w-0 border border-emerald-200 rounded-xl px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-emerald-500 outline-none bg-emerald-50/50 font-semibold text-emerald-900 cursor-pointer">
+                            <option value="Semua">-- Semua Juz --</option>
+                            <option value="Juz 30">Juz 30</option>
+                            <option value="Juz 29">Juz 29</option>
+                            <option value="Juz 28">Juz 28</option>
+                            <option value="Juz 27">Juz 27</option>
+                            <option value="Juz 26">Juz 26</option>
+                        </select>
+                    </div>
+
+                    <!-- 5. Filter Surah (Checkbox Multi-Pilih, Rata Kanan di Desktop) -->
+                    <div id="kelompokSurahDropdownWrap" class="relative col-span-2 sm:col-span-1 min-w-0">
+                        <button type="button" id="kelompokSurahDropdownBtn" onclick="toggleKelompokFilterPopover('surah', event)"
+                            class="w-full min-w-0 border border-emerald-200 hover:border-emerald-500 rounded-xl px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-emerald-500 outline-none bg-emerald-50/50 font-semibold text-emerald-900 cursor-pointer flex items-center gap-2 justify-between">
+                            <span id="kelompokSurahBtnLabel" class="truncate">Semua Surah</span>
+                            <i class="fa-solid fa-chevron-down text-[10px] text-emerald-600 shrink-0"></i>
+                        </button>
+                        <div id="kelompokSurahPopover" onclick="event.stopPropagation()"
+                            class="hidden absolute top-full mt-1.5 sticky-popover-surah bg-white border border-emerald-200 rounded-2xl shadow-xl z-40 overflow-hidden">
+                            <div class="px-3 py-2 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between">
+                                <label class="flex items-center gap-2 text-xs font-extrabold text-emerald-950 cursor-pointer select-none">
+                                    <input type="checkbox" id="checkAllKelompokSurah" checked onchange="toggleAllKelompokSurah(this)"
+                                        class="w-3.5 h-3.5 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer">
+                                    <span>Pilih Semua Surah</span>
+                                </label>
+                                <span id="kelompokSurahPopoverCount" class="text-[10px] font-bold text-emerald-700 tabular-nums">Semua</span>
+                            </div>
+                            <div id="listKelompokSurahCheckboxes" class="p-2 max-h-64 overflow-y-auto custom-scrollbar space-y-1">
+                                <!-- Diisi via JS -->
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
-
-            <!-- 3. Filter Capaian Wafa (Wafa 1-5, Al-Qur'an, Al-Qur'an/Tajwid, Al-Qur'an/Gharib) -->
-            <div class="flex items-center gap-1.5">
-                <select id="kelompokFilterWafa" onchange="applyKelompokClientFilters()"
-                    class="border border-indigo-200 rounded-xl px-3 py-1.5 text-xs focus:ring-2 focus:ring-indigo-500 outline-none bg-indigo-50/50 font-semibold text-indigo-900 cursor-pointer">
-                    <option value="Semua">-- Semua Jilid Wafa --</option>
-                    <option value="Wafa 1">Wafa 1</option>
-                    <option value="Wafa 2">Wafa 2</option>
-                    <option value="Wafa 3">Wafa 3</option>
-                    <option value="Wafa 4">Wafa 4</option>
-                    <option value="Wafa 5">Wafa 5</option>
-                    <option value="Al-Qur'an">Al-Qur'an</option>
-                    <option value="Al-Qur'an/Tajwid">Al-Qur'an/Tajwid</option>
-                    <option value="Al-Qur'an/Gharib">Al-Qur'an/Gharib</option>
-                </select>
-            </div>
-
-            <!-- 4. Filter Capaian Tahfidz (Juz 30, 29, 28, 27, 26) -->
-            <div class="flex items-center gap-1.5">
-                <select id="kelompokFilterJuz" onchange="onKelompokJuzChange()"
-                    class="border border-emerald-200 rounded-xl px-3 py-1.5 text-xs focus:ring-2 focus:ring-emerald-500 outline-none bg-emerald-50/50 font-semibold text-emerald-900 cursor-pointer">
-                    <option value="Semua">-- Semua Juz --</option>
-                    <option value="Juz 30">Juz 30</option>
-                    <option value="Juz 29">Juz 29</option>
-                    <option value="Juz 28">Juz 28</option>
-                    <option value="Juz 27">Juz 27</option>
-                    <option value="Juz 26">Juz 26</option>
-                </select>
-            </div>
-
-            <!-- 5. Filter Surah (Checkbox Multi-Pilih, Default Pilih Semua) -->
-            <div id="kelompokSurahDropdownWrap" class="relative">
-                <button type="button" id="kelompokSurahDropdownBtn" onclick="toggleKelompokFilterPopover('surah', event)"
-                    class="border border-emerald-200 hover:border-emerald-500 rounded-xl px-3 py-1.5 text-xs focus:ring-2 focus:ring-emerald-500 outline-none bg-emerald-50/50 font-semibold text-emerald-900 cursor-pointer flex items-center gap-2 min-w-[140px] justify-between">
-                    <span id="kelompokSurahBtnLabel" class="truncate max-w-[160px]">Semua Surah</span>
-                    <i class="fa-solid fa-chevron-down text-[10px] text-emerald-600 shrink-0"></i>
-                </button>
-                <div id="kelompokSurahPopover" onclick="event.stopPropagation()"
-                    class="hidden absolute top-full right-0 sm:left-0 mt-1.5 w-64 max-w-[calc(100vw-2rem)] bg-white border border-emerald-200 rounded-2xl shadow-xl z-40 overflow-hidden">
-                    <div class="px-3 py-2 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between">
-                        <label class="flex items-center gap-2 text-xs font-extrabold text-emerald-950 cursor-pointer select-none">
-                            <input type="checkbox" id="checkAllKelompokSurah" checked onchange="toggleAllKelompokSurah(this)"
-                                class="w-3.5 h-3.5 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer">
-                            <span>Pilih Semua Surah</span>
-                        </label>
-                        <span id="kelompokSurahPopoverCount" class="text-[10px] font-bold text-emerald-700 tabular-nums">Semua</span>
-                    </div>
-                    <div id="listKelompokSurahCheckboxes" class="p-2 max-h-64 overflow-y-auto custom-scrollbar space-y-1">
-                        <!-- Diisi via JS -->
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Header Banner Informasi Kelompok Belajar -->
-    <div class="p-4 sm:p-5 rounded-2xl text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3.5 relative overflow-hidden"
-        style="background: linear-gradient(135deg, #005a96 0%, #0077C5 100%);">
-        <div class="relative z-10">
-            <span class="text-[10px] sm:text-[11px] font-bold text-cyan-200 uppercase tracking-wider block">INFORMASI
-                KELOMPOK BELAJAR</span>
-            <h3 id="kelompokHeaderTitle" class="text-base sm:text-lg font-black text-white mt-0.5 tracking-tight">Semua
-                Kelompok Belajar Siswa</h3>
-            <p id="kelompokHeaderDesc" class="text-xs text-blue-100 font-medium mt-0.5">Pemetaan kelompok &mdash;
-                Otomatis berjenjang &amp; alfabetis A ke Z</p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2 relative z-10">
-            <span id="kelompokMemberCountBadge"
-                class="bg-white/20 border border-white/25 text-white font-black text-xs px-3 py-1.5 rounded-xl shadow-2xs tabular-nums">
-                0 Siswa Terdaftar
-            </span>
-            <!-- Tombol Penyusunan Otomatis (Khusus Admin) -->
-            <button type="button" id="btnAdminAutoGroup" onclick="openAutoGroupingView()"
-                class="hidden bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-3.5 py-1.5 rounded-xl transition active:scale-95 shadow-2xs items-center gap-1.5 cursor-pointer">
-                <i class="fa-solid fa-wand-magic-sparkles"></i>
-                <span>Penyusunan Otomatis</span>
-            </button>
-            <button type="button" id="btnAdminBuatKelompok" onclick="openModalTambahKelompok()"
-                class="hidden bg-robbaniGreen hover:bg-robbaniGreenDark text-white font-extrabold text-xs px-3.5 py-1.5 rounded-xl transition active:scale-95 shadow-2xs items-center gap-1.5 cursor-pointer">
-                <i class="fa-solid fa-circle-plus"></i>
-                <span>Buat Kelompok Baru</span>
-            </button>
-            <button type="button" id="btnOpenManageKelompok" onclick="openModalManageKelompok()"
-                class="hidden bg-white hover:bg-gray-100 text-blue-900 font-extrabold text-xs px-3.5 py-1.5 rounded-xl transition active:scale-95 shadow-2xs items-center gap-1.5 cursor-pointer">
-                <i class="fa-solid fa-user-pen"></i>
-                <span>Ubah Peserta Kelompok</span>
-            </button>
         </div>
     </div>
 

@@ -3,45 +3,128 @@
 <!-- ======================================================== -->
 <section id="tabPesan" class="space-y-4 sm:space-y-6 hidden w-full">
 
-    <!-- Header Banner Menu Pesan (Gradien Robbani Blue & Amber) -->
-    <div
-        class="bg-gradient-to-r from-[#005a96] via-robbaniBlue to-[#008be3] p-4 sm:p-5 rounded-2xl text-white shadow-sm border border-blue-400/20 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
-        <div class="flex items-center space-x-3 min-w-0">
+    <!-- STICKY & RAMPING: HEADER MENU PESAN + STANDBY 1-BARIS + KPI ADMIN COMPACT -->
+    <div id="pesanStickyDock" class="sticky-page-dock">
+        <div class="sticky-dock-surface rounded-2xl card-shadow border border-blue-100 bg-white/95 backdrop-blur-md">
+            <!-- Header Banner Menu Pesan (Ramping) -->
             <div
-                class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-lg sm:text-xl shrink-0 shadow-2xs">
-                <i class="fa-solid fa-bell text-amber-300"></i>
-            </div>
-            <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                    <h2 class="text-base sm:text-lg font-black text-white tracking-tight leading-tight">
-                        Pusat Pesan &amp; Pengingat
-                    </h2>
-                    <span id="pesanHeaderRoleBadge"
-                        class="bg-amber-400/20 text-amber-200 border border-amber-300/30 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider hidden sm:inline">
-                        Supervisi Laporan
-                    </span>
+                class="sticky-dock-banner bg-gradient-to-r from-[#005a96] via-robbaniBlue to-[#008be3] px-3 sm:px-4 py-2 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center space-x-2.5 min-w-0">
+                    <div
+                        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-sm sm:text-base shrink-0 shadow-2xs">
+                        <i class="fa-solid fa-bell text-amber-300"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 class="text-sm sm:text-base font-black text-white tracking-tight leading-tight truncate">
+                                Pusat Pesan &amp; Pengingat
+                            </h2>
+                            <span id="pesanHeaderRoleBadge"
+                                class="bg-amber-400/20 text-amber-200 border border-amber-300/30 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider hidden sm:inline whitespace-nowrap">
+                                Supervisi Laporan
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-blue-100/90 mt-0.5 font-medium truncate hidden md:block">
+                            Pemberitahuan otomatis evaluasi akhir bulan &bull; Aktif mulai tanggal 26 s.d. seluruh capaian terisi
+                        </p>
+                    </div>
                 </div>
-                <p class="text-xs text-blue-100/90 mt-0.5 font-medium leading-relaxed">
-                    Pemberitahuan otomatis evaluasi akhir bulan &bull; Aktif mulai tanggal 26 s.d. seluruh capaian
-                    terisi
-                </p>
-            </div>
-        </div>
 
-        <!-- Filter Bulan Pemantauan & Tombol Cek Ulang -->
-        <div class="flex flex-wrap items-center gap-2 self-start md:self-auto shrink-0">
-            <div class="bg-white/10 border border-white/20 rounded-xl px-2.5 py-1 flex items-center gap-1.5">
-                <label for="pesanFilterBulan" class="text-[10px] font-bold text-blue-100 uppercase">Bulan:</label>
-                <select id="pesanFilterBulan" onchange="loadPesanNotifications()"
-                    class="bg-white text-gray-900 font-bold text-xs rounded-lg px-2.5 py-1 outline-none cursor-pointer">
-                    <!-- Diisi via JS -->
-                </select>
+                <!-- Filter Bulan Pemantauan, Segarkan & Toggle Ringkasan -->
+                <div class="flex items-center justify-between sm:justify-end gap-1.5 shrink-0">
+                    <div class="flex items-center gap-1.5">
+                        <div class="bg-white/10 border border-white/20 rounded-xl px-2 py-1 flex items-center gap-1.5">
+                            <label for="pesanFilterBulan" class="text-[10px] font-bold text-blue-100 uppercase">Bulan:</label>
+                            <select id="pesanFilterBulan" onchange="loadPesanNotifications()"
+                                class="bg-white text-gray-900 font-bold text-xs rounded-lg px-2 py-0.5 outline-none cursor-pointer">
+                                <!-- Diisi via JS -->
+                            </select>
+                        </div>
+                        <button type="button" onclick="loadPesanNotifications()"
+                            class="bg-white/15 hover:bg-white/25 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1 cursor-pointer whitespace-nowrap">
+                            <i class="fa-solid fa-rotate text-xs"></i>
+                            <span class="hidden sm:inline">Segarkan</span>
+                        </button>
+                    </div>
+
+                    <button type="button" id="btnTogglePesanSummary" data-sticky-target="pesanStickySummaryWrap"
+                        data-label-open="Lipat" data-label-closed="Ringkasan"
+                        onclick="toggleStickyDockSection('pesanStickySummaryWrap', 'btnTogglePesanSummary')"
+                        class="bg-white/15 hover:bg-white/25 border border-white/25 text-white font-extrabold text-[11px] px-2.5 py-1.5 rounded-xl transition active:scale-95 flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                        <i class="fa-solid fa-chart-simple text-[10px]"></i>
+                        <span class="sticky-toggle-label">Ringkasan</span>
+                        <i class="fa-solid fa-chevron-down text-[9px] sticky-toggle-icon transition-transform duration-200"></i>
+                    </button>
+                </div>
             </div>
-            <button type="button" onclick="loadPesanNotifications()"
-                class="bg-white/15 hover:bg-white/25 text-white font-bold text-xs px-3 py-1.5 rounded-xl transition active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer">
-                <i class="fa-solid fa-rotate text-xs"></i>
-                <span>Segarkan</span>
-            </button>
+
+            <!-- Wadah Lipat-Buka Ringkasan (Mode Standby + KPI Admin) — Anak Tetap Kelola .hidden RBAC Mandiri -->
+            <div id="pesanStickySummaryWrap" class="sticky-fold-panel">
+                <!-- 1. BANNER STATUS WAKTU EVALUASI (STANDBY TANGGAL 1 S.D. 25, DIPADATKAN 1 BARIS) -->
+                <div id="bannerPesanStandby"
+                    class="hidden bg-blue-50/90 border-t border-blue-200 px-3 sm:px-4 py-1.5 flex items-center gap-2 text-[11px] text-blue-950">
+                    <div
+                        class="w-6 h-6 rounded-lg bg-blue-100 text-robbaniBlue flex items-center justify-center text-xs font-black shrink-0 shadow-2xs">
+                        <i class="fa-solid fa-calendar-check"></i>
+                    </div>
+                    <p class="min-w-0 leading-snug">
+                        <strong class="font-extrabold text-blue-950">Mode Standby: Belum Tanggal 26</strong>
+                        <span class="hidden sm:inline text-blue-900/90"> &mdash; KBM normal (tgl <strong id="textPesanCurrentDayStandby">-</strong>). Pengingat aktif mulai <strong>tgl 26</strong>.</span>
+                    </p>
+                </div>
+
+                <!-- 2. KARTU RINGKASAN STATUS KELENGKAPAN UNTUK ADMIN (VERSI ULTRA-RAMPING 1 BARIS) -->
+                <div id="pesanAdminKpiStrip" class="hidden px-3 sm:px-4 py-2 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <!-- Status Rekap Bulanan -->
+                    <div
+                        class="bg-gray-50/80 px-2.5 py-1.5 rounded-xl border border-gray-200/80 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block truncate">Rekap Bulanan</span>
+                            <div class="flex items-center gap-1.5 mt-0.5">
+                                <h3 id="pesanKpiMonitoringDone"
+                                    class="text-sm sm:text-base font-black text-gray-900 tabular-nums leading-none">0/0</h3>
+                                <span id="pesanKpiMonitoringBadge"
+                                    class="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 whitespace-nowrap">Tertunda</span>
+                            </div>
+                        </div>
+                        <div
+                            class="w-7 h-7 rounded-lg bg-green-50 text-robbaniGreen flex items-center justify-center text-xs shrink-0 shadow-2xs">
+                            <i class="fa-solid fa-book-open"></i>
+                        </div>
+                    </div>
+
+                    <!-- Status Asesmen QA -->
+                    <div
+                        class="bg-gray-50/80 px-2.5 py-1.5 rounded-xl border border-gray-200/80 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block truncate">Asesmen QA</span>
+                            <div class="flex items-center gap-1.5 mt-0.5">
+                                <h3 id="pesanKpiQADone" class="text-sm sm:text-base font-black text-gray-900 tabular-nums leading-none">0/0</h3>
+                                <span id="pesanKpiQABadge"
+                                    class="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 whitespace-nowrap">Tertunda</span>
+                            </div>
+                        </div>
+                        <div
+                            class="w-7 h-7 rounded-lg bg-blue-50 text-robbaniBlue flex items-center justify-center text-xs shrink-0 shadow-2xs">
+                            <i class="fa-solid fa-award"></i>
+                        </div>
+                    </div>
+
+                    <!-- Status Kelengkapan Menyeluruh -->
+                    <div
+                        class="bg-gray-50/80 px-2.5 py-1.5 rounded-xl border border-gray-200/80 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block truncate">Status Evaluasi</span>
+                            <h4 id="pesanKpiGlobalStatusText" class="text-xs font-extrabold text-amber-700 leading-tight truncate">Perlu Tindak Lanjut</h4>
+                            <p id="pesanKpiGlobalStatusDesc" class="text-[9.5px] text-gray-500 font-medium truncate">Pantau guru pengajar</p>
+                        </div>
+                        <div id="pesanKpiGlobalIconBox"
+                            class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs shrink-0 shadow-2xs">
+                            <i class="fa-solid fa-hourglass-half"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -54,83 +137,6 @@
 
     <!-- Kontainer Pesan Utama (Ditampilkan setelah data selesai dimuat) -->
     <div id="pesanMainContent" class="hidden space-y-4 sm:space-y-6 w-full">
-
-        <!-- 1. BANNER STATUS WAKTU EVALUASI (STANDBY TANGGAL 1 S.D. 25) -->
-        <div id="bannerPesanStandby"
-            class="hidden bg-blue-50/80 border border-blue-200 rounded-2xl p-4 flex items-start gap-3 text-xs text-blue-950 shadow-2xs">
-            <div
-                class="w-8 h-8 rounded-xl bg-blue-100 text-robbaniBlue flex items-center justify-center text-sm font-black shrink-0 mt-0.5 shadow-2xs">
-                <i class="fa-solid fa-calendar-check"></i>
-            </div>
-            <div>
-                <h4 class="font-extrabold text-sm text-blue-950">Mode Standby: Belum Memasuki Tanggal 26</h4>
-                <p class="text-blue-900/90 text-xs mt-0.5 leading-relaxed font-medium">
-                    Saat ini kegiatan belajar-mengajar masih berlangsung normal (tanggal <strong
-                        id="textPesanCurrentDayStandby">-</strong>). Sistem pengingat otomatis evaluasi akhir bulan akan
-                    aktif mulai <strong>tanggal 26</strong> setiap bulannya.
-                </p>
-            </div>
-        </div>
-
-        <!-- 2. KARTU RINGKASAN STATUS KELENGKAPAN UNTUK ADMIN -->
-        <div id="pesanAdminKpiStrip" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            <!-- Status Rekap Bulanan -->
-            <div
-                class="bg-white/95 backdrop-blur-sm p-4 rounded-2xl card-shadow border border-gray-100 flex items-center justify-between">
-                <div class="min-w-0 pr-2">
-                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Rekap Monitoring
-                        Bulanan</span>
-                    <div class="flex items-baseline gap-2 mt-1">
-                        <h3 id="pesanKpiMonitoringDone"
-                            class="text-xl sm:text-2xl font-black text-gray-900 tabular-nums">0/0</h3>
-                        <span id="pesanKpiMonitoringBadge"
-                            class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900">Tertunda</span>
-                    </div>
-                    <p class="text-[10px] text-gray-500 mt-0.5 font-medium">Jenjang halaqah binaan</p>
-                </div>
-                <div
-                    class="w-10 h-10 rounded-xl bg-green-50 text-robbaniGreen flex items-center justify-center text-lg shrink-0 shadow-2xs">
-                    <i class="fa-solid fa-book-open"></i>
-                </div>
-            </div>
-
-            <!-- Status Asesmen QA -->
-            <div
-                class="bg-white/95 backdrop-blur-sm p-4 rounded-2xl card-shadow border border-gray-100 flex items-center justify-between">
-                <div class="min-w-0 pr-2">
-                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Asesmen QA
-                        Al-Qur'an</span>
-                    <div class="flex items-baseline gap-2 mt-1">
-                        <h3 id="pesanKpiQADone" class="text-xl sm:text-2xl font-black text-gray-900 tabular-nums">0/0
-                        </h3>
-                        <span id="pesanKpiQABadge"
-                            class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900">Tertunda</span>
-                    </div>
-                    <p class="text-[10px] text-gray-500 mt-0.5 font-medium">Jenjang halaqah binaan</p>
-                </div>
-                <div
-                    class="w-10 h-10 rounded-xl bg-blue-50 text-robbaniBlue flex items-center justify-center text-lg shrink-0 shadow-2xs">
-                    <i class="fa-solid fa-award"></i>
-                </div>
-            </div>
-
-            <!-- Status Kelengkapan Menyeluruh -->
-            <div
-                class="bg-white/95 backdrop-blur-sm p-4 rounded-2xl card-shadow border border-gray-100 flex items-center justify-between sm:col-span-2 lg:col-span-1">
-                <div class="min-w-0 pr-2">
-                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Status Evaluasi
-                        Akhir Bulan</span>
-                    <h4 id="pesanKpiGlobalStatusText" class="text-sm font-extrabold text-amber-700 mt-1">Perlu Tindak
-                        Lanjut</h4>
-                    <p id="pesanKpiGlobalStatusDesc" class="text-[10px] text-gray-500 mt-0.5 font-medium">Pantau dan
-                        ingatkan guru pengajar</p>
-                </div>
-                <div id="pesanKpiGlobalIconBox"
-                    class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg shrink-0 shadow-2xs">
-                    <i class="fa-solid fa-hourglass-half"></i>
-                </div>
-            </div>
-        </div>
 
         <!-- 3. KARTU APRESIASI: SELURUH LAPORAN SELESAI (100% TUNTAS) -->
         <div id="cardPesanAllCompleted"

@@ -86,6 +86,10 @@
 
         if (loadingBox) loadingBox.classList.remove('hidden');
         if (mainContent) mainContent.classList.add('hidden');
+        var bStLoad = document.getElementById('bannerPesanStandby');
+        if (bStLoad) bStLoad.classList.add('hidden');
+        var kStLoad = document.getElementById('pesanAdminKpiStrip');
+        if (kStLoad) kStLoad.classList.add('hidden');
 
         var now = new Date();
         var currentDay = now.getDate();
@@ -233,10 +237,10 @@
                 if (elMonBadge) {
                     if (mPending === 0) {
                         elMonBadge.innerText = 'Tuntas';
-                        elMonBadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-300';
+                        elMonBadge.className = 'text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-300 whitespace-nowrap';
                     } else {
                         elMonBadge.innerText = mPending + ' Tertunda';
-                        elMonBadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300';
+                        elMonBadge.className = 'text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap';
                     }
                 }
 
@@ -244,10 +248,10 @@
                 if (elQABadge) {
                     if (qPending === 0) {
                         elQABadge.innerText = 'Tuntas';
-                        elQABadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-300';
+                        elQABadge.className = 'text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-300 whitespace-nowrap';
                     } else {
                         elQABadge.innerText = qPending + ' Tertunda';
-                        elQABadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300';
+                        elQABadge.className = 'text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap';
                     }
                 }
 
@@ -255,15 +259,15 @@
                 if (elGlobalTxt && elGlobalDesc && elGlobalIcon) {
                     if (isAllDone) {
                         elGlobalTxt.innerText = '100% Lengkap';
-                        elGlobalTxt.className = 'text-sm font-extrabold text-emerald-700 mt-1';
+                        elGlobalTxt.className = 'text-xs font-extrabold text-emerald-700 leading-tight truncate';
                         elGlobalDesc.innerText = 'Seluruh laporan siap diekspor & dicetak';
-                        elGlobalIcon.className = 'w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0 shadow-2xs';
+                        elGlobalIcon.className = 'w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs shrink-0 shadow-2xs';
                         elGlobalIcon.innerHTML = '<i class="fa-solid fa-check-double"></i>';
                     } else {
                         elGlobalTxt.innerText = (mPending + qPending) + ' Laporan Perlu Dilengkapi';
-                        elGlobalTxt.className = 'text-sm font-extrabold text-amber-700 mt-1';
+                        elGlobalTxt.className = 'text-xs font-extrabold text-amber-700 leading-tight truncate';
                         elGlobalDesc.innerText = 'Periode evaluasi aktif sejak tanggal 26';
-                        elGlobalIcon.className = 'w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg shrink-0 shadow-2xs';
+                        elGlobalIcon.className = 'w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs shrink-0 shadow-2xs';
                         elGlobalIcon.innerHTML = '<i class="fa-solid fa-hourglass-half"></i>';
                     }
                 }
@@ -271,6 +275,16 @@
                 kpiStrip.classList.add('hidden');
             }
         }
+
+        var btnTogglePesan = document.getElementById('btnTogglePesanSummary');
+        var summaryWrap = document.getElementById('pesanStickySummaryWrap');
+        if (btnTogglePesan) {
+            btnTogglePesan.classList.toggle('hidden', Boolean(isPeriodActive && !isAdmin));
+        }
+        if (summaryWrap && isPeriodActive && !isAdmin) {
+            summaryWrap.classList.remove('dock-mobile-open');
+        }
+        if (typeof syncStickyLayoutMetrics === 'function') syncStickyLayoutMetrics();
 
         // 4. Kartu Apresiasi (Semua Laporan 100% Selesai)
         var cardAllDone = document.getElementById('cardPesanAllCompleted');
