@@ -17,7 +17,7 @@
                 style="background: linear-gradient(135deg, #005a96 0%, #0077C5 100%);">
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <h3 id="kelompokHeaderTitle" class="text-sm sm:text-base font-black text-white tracking-tight leading-tight truncate">
+                        <h3 id="kelompokHeaderTitle" class="text-sm sm:text-base font-black text-white tracking-tight leading-tight">
                             Semua Kelompok Belajar Siswa
                         </h3>
                         <span id="kelompokMemberCountBadge"
@@ -25,8 +25,8 @@
                             0 Siswa Terdaftar
                         </span>
                     </div>
-                    <p id="kelompokHeaderDesc" class="text-[11px] text-blue-100/90 font-medium mt-0.5 truncate hidden sm:block">
-                        Pemetaan kelompok &mdash; Otomatis berjenjang &amp; alfabetis A ke Z
+                    <p id="kelompokHeaderDesc" class="text-[11px] text-blue-100/90 font-medium mt-0.5 hidden sm:block">
+                        Pemetaan siswa aktif per guru &amp; capaian Al-Qur'an
                     </p>
                 </div>
 
@@ -691,7 +691,7 @@
                         }
 
                         if (descEl) {
-                            descEl.innerText = 'Menampilkan siswa aktif berdasarkan penugasan guru pembimbing & capaian Al-Qur\'an';
+                            descEl.innerText = 'Pemetaan siswa aktif per guru & capaian Al-Qur\'an';
                         }
 
                         applyKelompokClientFilters();

@@ -1,3 +1,21 @@
+# DOKUMEN REVISI SISTEM TAHAP 50.5 (revisi.md)
+================================================================================
+STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
+Tanggal Penyelesaian: 2026-12-07
+Rilis GAS Web App: Versi `@35`
+Modul: Perbaikan Teks Judul & Subjudul Terpotong (`...`) + Perampingan Copywriting pada 9 Banner Sticky ([view_kelompok.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_kelompok.html), [view_bulanan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_bulanan.html), [view_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_raport.html), [view_harian.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_harian.html), [view_qa.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_qa.html), [view_pesan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_pesan.html), [view_unduhan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_unduhan.html), [view_pengaturan.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_pengaturan.html), [js_admin.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_admin.html), [js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html))
+================================================================================
+
+### 1. Kebutuhan & Hasil Implementasi Tahap 50.5 (Sesuai `/audit`):
+1. **Penghapusan `truncate` (`...`) pada 9 Banner Sticky:**
+   - Menghapus `truncate` dari seluruh elemen `<h2>`/`<h3>`/`<p>` di 9 banner sticky utama (Kelompok Belajar, Rekap Bulanan, Target Bulanan, Rekap Harian, Asesmen QA, Raport, Pusat Pesan, Pusat Unduhan, dan Pengaturan) agar tidak ada satu pun judul maupun subjudul yang terpotong tanda `...`.
+2. **Perampingan Kalimat Subjudul & Ruang Judul Raport:**
+   - Mempersingkat kalimat subjudul baik di HTML statis maupun injeksi dinamis JS (`loadKelompokBelajar()` di [view_kelompok.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_kelompok.html) dan `syncTargetBulananRoleUI()` di [js_admin.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_admin.html)) agar tetap tampil utuh dalam 1 baris ramping.
+   - Meringkas badge `Standar Cetak F4` → `Cetak F4` dan merapatkan padding tombol 3 sub-tab (`px-2.5 py-1.5`) di [view_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_raport.html) serta `switchRaportSubTab()` ([js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html)) sehingga judul `Raport Pembelajaran Al-Qur'an & Tahfidz` tampil utuh.
+3. **Verifikasi Pra-Rilis:** `16/16` `<script>` sintaks valid, `css.html` seimbang, `0` handler hilang, `0` duplikat static ID, HTML `<div>` seimbang di 8 view, `0` class Tailwind uncompiled baru, dan `0` `truncate` tersisa di seluruh 9 banner.
+
+---
+
 # DOKUMEN REVISI SISTEM TAHAP 50.4 (revisi.md)
 ================================================================================
 STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
