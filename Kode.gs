@@ -71,6 +71,8 @@ function onOpen() {
       .addItem('⚙️ Setup / Validasi Skema Database', 'menuSetupDatabase')
       .addItem('🧪 Isi Data Dummy TP 2025/2026', 'menuSeedDummyDatabase')
       .addItem('🗑️ Hapus Data Dummy 2025/2026', 'menuClearDummyDatabase')
+      .addSeparator()
+      .addItem('📥 Tarik Capaian Rapor (Ganjil 2026/2027) → Bulanan Nov', 'menuSyncRaportToBulananNovember')
       .addToUi();
   } catch (e) {
     Logger.log('Notice onOpen: ' + e.toString());
@@ -218,6 +220,377 @@ function menuClearDummyDatabase() {
     }
   } catch (err) {
     SpreadsheetApp.getActiveSpreadsheet().toast('Kesalahan: ' + err.toString(), 'Error', 8);
+  } finally {
+    AUTH_INTERNAL_MENU_BYPASS_ = false;
+  }
+}
+
+/**
+ * Memecah teks Tahfidz_Capaian dari Data_Raport menjadi { juz, surah, ayat }
+ * untuk kolom Log_Monitoring (Bulanan).
+ */
+function parseTahfidzCapaianToBulananBackend_(rawCapaian) {
+  var raw = String(rawCapaian || '').trim();
+  if (!raw || raw === '-' || /^sedang\s+berproses$/i.test(raw)) {
+    return { juz: '', surah: '', ayat: '' };
+  }
+
+  var cleaned = raw.replace(/^q\.?s\.?\s*/i, '').trim();
+  // Jika berupa rentang surah (mis. "An-Nas s.d. Al-Kautsar"), ambil surah akhir capaian
+  var rangeParts = cleaned.split(/\s+(?:s\.?d\.?|sampai(?:\s+dengan)?|hingga)\s+/i);
+  if (rangeParts.length > 1) {
+    cleaned = String(rangeParts[rangeParts.length - 1] || '').replace(/^q\.?s\.?\s*/i, '').trim();
+  }
+  if (!cleaned || /^sedang\s+berproses$/i.test(cleaned)) {
+    return { juz: '', surah: '', ayat: '' };
+  }
+  if (/^(selesai|tamat|khatam)$/i.test(cleaned)) {
+    return { juz: '', surah: '', ayat: '' };
+  }
+
+  var surahPart = '';
+  var ayatPart = '';
+  var colonIdx = cleaned.indexOf(':');
+  if (colonIdx !== -1) {
+    surahPart = cleaned.slice(0, colonIdx).trim();
+    ayatPart = cleaned.slice(colonIdx + 1).trim();
+  } else if (/\bayat\b/i.test(cleaned)) {
+    var ayatSplit = cleaned.split(/\s*\bayat\b\s*/i);
+    surahPart = String(ayatSplit[0] || '').trim();
+    ayatPart = ayatSplit.slice(1).join(' ').trim();
+  } else {
+    var trailSelesai = cleaned.match(/^(.*?)\s+(selesai|tamat|khatam)\s*$/i);
+    if (trailSelesai && trailSelesai[1]) {
+      surahPart = trailSelesai[1].trim();
+      ayatPart = 'Selesai';
+    } else {
+      surahPart = cleaned;
+      ayatPart = 'Selesai';
+    }
+  }
+
+  surahPart = surahPart.replace(/^q\.?s\.?\s*/i, '').replace(/[:\s]+$/, '').trim();
+  if (!surahPart) {
+    return { juz: '', surah: '', ayat: '' };
+  }
+
+  ayatPart = ayatPart.replace(/^ayat\s*:?\s*/i, '').trim();
+  if (!ayatPart || (/\b(selesai|tamat|khatam)\b/i.test(ayatPart) && !/\d/.test(ayatPart))) {
+    ayatPart = 'Selesai';
+  }
+
+  var canonicalSurah = surahPart;
+  var resolvedJuz = '';
+  var targetKey = (typeof normalizeSurahKeyBackend === 'function')
+    ? normalizeSurahKeyBackend(surahPart)
+    : surahPart.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+  if (targetKey && typeof MASTER_QURAN_JUZ_ORDER !== 'undefined' && typeof MASTER_QURAN_30_JUZ_MAP !== 'undefined') {
+    for (var j = 0; j < MASTER_QURAN_JUZ_ORDER.length; j++) {
+      var jName = MASTER_QURAN_JUZ_ORDER[j];
+      var sList = MASTER_QURAN_30_JUZ_MAP[jName] || [];
+      for (var s = 0; s < sList.length; s++) {
+        var listKey = (typeof normalizeSurahKeyBackend === 'function')
+          ? normalizeSurahKeyBackend(sList[s])
+          : String(sList[s] || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (listKey === targetKey) {
+          canonicalSurah = sList[s];
+          resolvedJuz = jName;
+          break;
+        }
+      }
+      if (resolvedJuz) break;
+    }
+  }
+
+  if (!resolvedJuz) {
+    resolvedJuz = (typeof findJuzForSurahBackend === 'function') ? findJuzForSurahBackend(canonicalSurah) : 'Juz 30';
+  }
+
+  return {
+    juz: resolvedJuz,
+    surah: canonicalSurah,
+    ayat: ayatPart
+  };
+}
+
+/**
+ * Worker internal (hanya dari menu Google Sheets): membersihkan data percobaan Log_Monitoring
+ * (dengan backup otomatis) dan menarik capaian Wafa & Tahfidz dari Data_Raport.
+ */
+function syncRaportToLogMonitoringBackend_(ss, options) {
+  var opts = options || {};
+  var targetSemester = String(opts.semester || 'Ganjil').trim();
+  var targetSemesterLower = targetSemester.toLowerCase();
+  var targetTP = String(opts.tahunPelajaran || '2026/2027').trim().replace(/\s+/g, '').replace(/-/g, '/');
+  var targetBulan = String(opts.targetBulan || 'November').trim();
+  var defaultStatus = String(opts.defaultStatus || 'Mencapai Target').trim() || 'Mencapai Target';
+
+  return withScriptLockBackend_(15000, 'Server sedang sibuk memproses sinkronisasi. Silakan coba lagi.', function () {
+    var sheetRaport = ss.getSheetByName('Data_Raport');
+    if (!sheetRaport || sheetRaport.getLastRow() <= 1) {
+      return { status: 'error', message: 'Sheet Data_Raport masih kosong atau belum ditemukan.' };
+    }
+
+    var sheetSiswa = ss.getSheetByName('Data_Siswa');
+    if (!sheetSiswa || sheetSiswa.getLastRow() <= 1) {
+      return { status: 'error', message: 'Sheet Data_Siswa masih kosong atau belum ditemukan.' };
+    }
+
+    var guruLookup = {};
+    var guruNameById = {};
+    var sheetGuru = ss.getSheetByName('Data_Guru');
+    if (sheetGuru && sheetGuru.getLastRow() > 1) {
+      var gData = sheetGuru.getRange(2, 1, sheetGuru.getLastRow() - 1, 2).getDisplayValues();
+      for (var g = 0; g < gData.length; g++) {
+        var gId = String(gData[g][0] || '').trim();
+        var gNama = String(gData[g][1] || '').trim();
+        if (gId) {
+          guruNameById[gId.toLowerCase()] = gNama || gId;
+          guruLookup[gId.toLowerCase()] = gId;
+          guruLookup[gId.toLowerCase().replace(/[^a-z0-9]/g, '')] = gId;
+        }
+        if (gNama) {
+          guruLookup[gNama.toLowerCase()] = gId || gNama;
+          guruLookup[gNama.toLowerCase().replace(/[^a-z0-9]/g, '')] = gId || gNama;
+        }
+      }
+    }
+
+    var colsInfo = resolveDataSiswaHeaderColsBackend_(sheetSiswa);
+    var sRows = sheetSiswa.getRange(2, 1, sheetSiswa.getLastRow() - 1, colsInfo.lastCol).getDisplayValues();
+    var activeSiswaMap = {};
+    var totalActiveSiswa = 0;
+
+    for (var s = 0; s < sRows.length; s++) {
+      var sId = String(sRows[s][colsInfo.id] || '').trim();
+      var sNama = String(sRows[s][colsInfo.nama] || '').trim();
+      if (!sId && !sNama) continue;
+      totalActiveSiswa++;
+
+      var sKelas = (colsInfo.kelas >= 0 ? String(sRows[s][colsInfo.kelas] || '').trim() : '') ||
+                   (colsInfo.idKelas >= 0 ? String(sRows[s][colsInfo.idKelas] || '').trim() : '');
+      var sGuruRaw = (colsInfo.guru >= 0) ? String(sRows[s][colsInfo.guru] || '').trim() : '';
+      var resolvedGuruId = guruLookup[sGuruRaw.toLowerCase()] ||
+                           guruLookup[sGuruRaw.toLowerCase().replace(/[^a-z0-9]/g, '')] ||
+                           sGuruRaw;
+      var resolvedGuruNama = (resolvedGuruId && guruNameById[resolvedGuruId.toLowerCase()]) || sGuruRaw || '';
+
+      var studentObj = {
+        id: sId,
+        nama: sNama,
+        kelas: sKelas,
+        idGuru: resolvedGuruId,
+        namaGuru: resolvedGuruNama
+      };
+      if (sId) activeSiswaMap['id:' + sId.toLowerCase()] = studentObj;
+      if (sNama) activeSiswaMap['nama:' + sNama.toLowerCase().replace(/\s+/g, ' ')] = studentObj;
+    }
+
+    var rapLastCol = Math.max(sheetRaport.getLastColumn(), 27);
+    var rData = sheetRaport.getRange(2, 1, sheetRaport.getLastRow() - 1, rapLastCol).getDisplayValues();
+    var latestRaportByStudentKey = {};
+    var raportOrderKeys = [];
+
+    for (var r = 0; r < rData.length; r++) {
+      var rRow = rData[r];
+      var rSem = String(rRow[2] || '').trim().toLowerCase();
+      var rTP = String(rRow[3] || '').trim().replace(/\s+/g, '').replace(/-/g, '/');
+      if (rSem !== targetSemesterLower || rTP !== targetTP) continue;
+
+      var rIdSiswa = String(rRow[4] || '').trim();
+      var rNamaSiswa = String(rRow[5] || '').trim();
+      if (!rIdSiswa && !rNamaSiswa) continue;
+
+      var dedupeKey = rIdSiswa ? ('id:' + rIdSiswa.toLowerCase()) : ('nama:' + rNamaSiswa.toLowerCase().replace(/\s+/g, ' '));
+      if (!Object.prototype.hasOwnProperty.call(latestRaportByStudentKey, dedupeKey)) {
+        raportOrderKeys.push(dedupeKey);
+      }
+      latestRaportByStudentKey[dedupeKey] = rRow;
+    }
+
+    var nowDate = new Date();
+    var nowFormatted = Utilities.formatDate(nowDate, 'Asia/Jakarta', 'dd/MM/yyyy HH:mm:ss');
+    var stampCompact = Utilities.formatDate(nowDate, 'Asia/Jakarta', 'yyyyMMddHHmmss');
+    var syncedRows = [];
+    var skippedArchivedCount = 0;
+    var skippedEmptyCapaianCount = 0;
+
+    for (var k = 0; k < raportOrderKeys.length; k++) {
+      var rKey = raportOrderKeys[k];
+      var rap = latestRaportByStudentKey[rKey];
+      var rapIdSiswa = String(rap[4] || '').trim();
+      var rapNamaSiswa = String(rap[5] || '').trim();
+
+      var activeSt = (rapIdSiswa ? activeSiswaMap['id:' + rapIdSiswa.toLowerCase()] : null) ||
+                     (rapNamaSiswa ? activeSiswaMap['nama:' + rapNamaSiswa.toLowerCase().replace(/\s+/g, ' ')] : null);
+      if (!activeSt) {
+        skippedArchivedCount++;
+        continue;
+      }
+
+      var rawWJilid = String(rap[8] || '').trim();
+      var wJilid = (rawWJilid && rawWJilid !== '-')
+        ? ((typeof normWafaJilid === 'function') ? normWafaJilid(rawWJilid) : rawWJilid)
+        : '';
+      var rawWHal = String(rap[9] || '').trim();
+      var wHal = (rawWHal && rawWHal !== '-') ? rawWHal : '';
+
+      var parsedTahfidz = parseTahfidzCapaianToBulananBackend_(rap[19]);
+      var hasWafa = Boolean(wJilid || wHal);
+      var hasTahfidz = Boolean(parsedTahfidz.surah);
+
+      if (!hasWafa && !hasTahfidz) {
+        skippedEmptyCapaianCount++;
+        continue;
+      }
+
+      var seqStr = (typeof padLeft === 'function') ? padLeft(syncedRows.length + 1, 4) : String(syncedRows.length + 1);
+      var logId = 'LOG-SYNC-RAP-' + stampCompact + '-' + seqStr;
+
+      syncedRows.push([
+        logId,
+        nowFormatted,
+        targetBulan,
+        activeSt.idGuru,
+        activeSt.namaGuru,
+        activeSt.kelas,
+        activeSt.id || rapIdSiswa,
+        activeSt.nama || rapNamaSiswa,
+        wJilid,
+        wHal,
+        defaultStatus,
+        parsedTahfidz.juz,
+        parsedTahfidz.surah,
+        parsedTahfidz.ayat,
+        defaultStatus
+      ]);
+    }
+
+    var headersLog = [
+      'ID_Log', 'Timestamp', 'Bulan', 'ID_Guru', 'Nama_Guru', 'Kelas',
+      'ID_Siswa', 'Nama_Siswa', 'Wafa_Jilid', 'Wafa_Halaman', 'Wafa_Status',
+      'Tahfidz_Juz', 'Tahfidz_Surah', 'Tahfidz_Ayat', 'Tahfidz_Status'
+    ];
+    var sheetLog = ss.getSheetByName('Log_Monitoring');
+    var backupSheetName = '';
+
+    if (!sheetLog) {
+      sheetLog = ss.insertSheet('Log_Monitoring');
+      sheetLog.getRange(1, 1, 1, 15).setValues([headersLog]);
+    } else {
+      sheetLog.getRange(1, 1, 1, 15).setValues([headersLog]);
+      var oldLastRow = sheetLog.getLastRow();
+      if (oldLastRow > 1) {
+        var existingPreview = sheetLog.getRange(2, 1, oldLastRow - 1, 8).getDisplayValues();
+        var hasNonSyncRows = false;
+        for (var exIdx = 0; exIdx < existingPreview.length; exIdx++) {
+          var exId = String(existingPreview[exIdx][0] || '').trim();
+          if (exId && !/^LOG-SYNC-RAP-/i.test(exId)) {
+            hasNonSyncRows = true;
+            break;
+          }
+          if (!exId && existingPreview[exIdx].slice(1).join('').trim()) {
+            hasNonSyncRows = true;
+            break;
+          }
+        }
+        if (hasNonSyncRows) {
+          var bStamp = Utilities.formatDate(nowDate, 'Asia/Makassar', 'yyyyMMdd_HHmm');
+          var bBase = ('Backup_Log_' + bStamp).slice(0, 56);
+          backupSheetName = bBase;
+          var bCounter = 1;
+          while (ss.getSheetByName(backupSheetName)) {
+            backupSheetName = (bBase + '_' + bCounter).slice(0, 60);
+            bCounter++;
+          }
+          var bCopy = sheetLog.copyTo(ss);
+          bCopy.setName(backupSheetName);
+        }
+
+        var oldLastCol = Math.max(sheetLog.getLastColumn(), 15);
+        sheetLog.getRange(2, 1, oldLastRow - 1, oldLastCol).clearContent();
+        var deletableRows = Math.min(oldLastRow - 1, Math.max(0, sheetLog.getMaxRows() - 2));
+        if (deletableRows > 0) {
+          sheetLog.deleteRows(2, deletableRows);
+        }
+      }
+    }
+
+    if (syncedRows.length > 0) {
+      sheetLog.getRange(2, 10, syncedRows.length, 1).setNumberFormat('@');
+      sheetLog.getRange(2, 14, syncedRows.length, 1).setNumberFormat('@');
+      sheetLog.getRange(2, 1, syncedRows.length, 15).setValues(syncedRows);
+    }
+
+    SpreadsheetApp.flush();
+    if (typeof invalidateDataCaches_ === 'function') invalidateDataCaches_();
+
+    return {
+      status: 'success',
+      syncedCount: syncedRows.length,
+      missingRaportCount: Math.max(0, totalActiveSiswa - syncedRows.length),
+      skippedArchivedCount: skippedArchivedCount,
+      skippedEmptyCapaianCount: skippedEmptyCapaianCount,
+      totalActiveSiswa: totalActiveSiswa,
+      backupSheetName: backupSheetName,
+      targetBulan: targetBulan,
+      semester: targetSemester,
+      tahunPelajaran: targetTP
+    };
+  });
+}
+
+function menuSyncRaportToBulananNovember() {
+  var ui;
+  try {
+    ui = assertSpreadsheetUiContext_();
+  } catch (eUi) {
+    return { status: 'error', forbidden: true, message: 'Akses ditolak: Fungsi ini hanya dapat dijalankan melalui menu Google Sheets.' };
+  }
+
+  var confirmMsg =
+    'Aksi ini akan menjalankan langkah berikut:\n\n' +
+    '1. Membuat sheet backup otomatis (Backup_Log_*) jika masih ada data lama/percobaan di Log_Monitoring.\n' +
+    '2. Membersihkan seluruh isi lama di sheet Log_Monitoring.\n' +
+    '3. Menarik capaian Wafa & Tahfidz siswa yang SUDAH TERISI di Data_Raport (Semester Ganjil 2026/2027) ke bulan November.\n' +
+    '4. Mengisi status Wafa & Tahfidz default "Mencapai Target".\n' +
+    '5. Melewati siswa yang belum diisi rapornya (menu ini aman dijalankan ulang kapan saja saat guru lain selesai mengisi).\n\n' +
+    'Lanjutkan proses sekarang?';
+
+  var resp = ui.alert('Tarik Capaian Rapor → Bulanan November', confirmMsg, ui.ButtonSet.YES_NO);
+  if (resp !== ui.Button.YES) {
+    return;
+  }
+
+  AUTH_INTERNAL_MENU_BYPASS_ = true;
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var res = syncRaportToLogMonitoringBackend_(ss, {
+      semester: 'Ganjil',
+      tahunPelajaran: '2026/2027',
+      targetBulan: 'November',
+      defaultStatus: 'Mencapai Target'
+    });
+
+    if (res && res.status === 'success') {
+      var summary =
+        'Sinkronisasi Data_Raport (' + res.semester + ' ' + res.tahunPelajaran + ') → Log_Monitoring (' + res.targetBulan + ') selesai!\n\n' +
+        '• Siswa ditarik masuk November : ' + res.syncedCount + ' siswa\n' +
+        '• Siswa aktif belum ada capaian rapor : ' + res.missingRaportCount + ' siswa\n' +
+        (res.skippedArchivedCount > 0 ? ('• Baris rapor siswa non-aktif/arsip dilewati : ' + res.skippedArchivedCount + '\n') : '') +
+        (res.backupSheetName ? ('• Sheet backup dibuat : ' + res.backupSheetName + '\n') : '') +
+        '\nMenu ini aman dijalankan ulang kapan saja ketika guru lain menyelesaikan pengisian rapor. Cache Web App sudah diperbarui.';
+      ss.toast('Berhasil menarik ' + res.syncedCount + ' siswa ke Log_Monitoring November!', 'Sukses', 8);
+      ui.alert('Sinkronisasi Berhasil', summary, ui.ButtonSet.OK);
+    } else {
+      var errMsg = (res && res.message) ? res.message : 'Terjadi kesalahan saat sinkronisasi.';
+      ss.toast('Gagal: ' + errMsg, 'Peringatan', 8);
+      ui.alert('Sinkronisasi Gagal', errMsg, ui.ButtonSet.OK);
+    }
+  } catch (err) {
+    SpreadsheetApp.getActiveSpreadsheet().toast('Kesalahan: ' + err.toString(), 'Error', 8);
+    ui.alert('Kesalahan', err.toString(), ui.ButtonSet.OK);
   } finally {
     AUTH_INTERNAL_MENU_BYPASS_ = false;
   }

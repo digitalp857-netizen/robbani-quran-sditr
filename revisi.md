@@ -1,3 +1,23 @@
+# DOKUMEN REVISI SISTEM TAHAP 50.7 (revisi.md)
+================================================================================
+STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
+Tanggal Penyelesaian: 2026-12-08
+Rilis GAS Web App: Versi `@37`
+Modul: Menu Google Sheets Tarik Capaian Rapor (`Ganjil 2026/2027`) → `Log_Monitoring` Bulan November (Opsi B — 0% Perubahan UI Web App) ([Kode.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/Kode.gs))
+================================================================================
+
+### 1. Kebutuhan & Hasil Implementasi Tahap 50.7:
+1. **Menu Khusus Google Sheets ([Kode.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/Kode.gs)):**
+   - Menambahkan item menu `📥 Tarik Capaian Rapor (Ganjil 2026/2027) → Bulanan Nov` (`menuSyncRaportToBulananNovember()`) pada menu `🕌 SDIT Robbani` di Google Sheets (diproteksi `assertSpreadsheetUiContext_()` agar hanya dapat dijalankan dari antarmuka Spreadsheet, tanpa menyentuh satu pun HTML/CSS/JS Web App).
+2. **Pembersihan Data Percobaan + Backup Otomatis + Pemetaan Presisi (`syncRaportToLogMonitoringBackend_` & `parseTahfidzCapaianToBulananBackend_`):**
+   - Jika `Log_Monitoring` berisi data lama/percobaan (ID bukan `LOG-SYNC-RAP-*`), sistem otomatis menyalin backup berstempel waktu ke sheet `Backup_Log_*` terlebih dahulu, lalu membersihkan isi `Log_Monitoring`.
+   - Menarik capaian siswa aktif (`Data_Siswa`) yang sudah memiliki data pada `Data_Raport` (`Semester = Ganjil`, `Tahun_Pelajaran = 2026/2027`, dedupe per `ID_Siswa` terbaru) ke `Log_Monitoring` dengan `Bulan = November`.
+   - Memetakan `Wafa_Jilid` & `Wafa_Halaman`, memecah teks `Tahfidz_Capaian` menjadi `Tahfidz_Juz` (deteksi 30 Juz otomatis), `Tahfidz_Surah`, dan `Tahfidz_Ayat`, serta mengisi `Wafa_Status` & `Tahfidz_Status` default **`Mencapai Target`**.
+   - Siswa aktif yang belum diisi rapornya otomatis dilewati agar menu aman dijalankan berulang kali ketika guru lain menyelesaikan pengisian rapor.
+3. **Verifikasi Pra-Rilis:** `0/30` file ber-BOM, sintaks `Kode.gs` valid, `10/10` uji parser `parseTahfidzCapaianToBulananBackend_` lolos, proteksi non-UI terkonfirmasi, dan simulasi sinkronisasi *end-to-end* lolos.
+
+---
+
 # DOKUMEN REVISI SISTEM TAHAP 50.6 (revisi.md)
 ================================================================================
 STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
