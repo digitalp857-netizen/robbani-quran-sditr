@@ -1,3 +1,19 @@
+# DOKUMEN REVISI SISTEM TAHAP 50.8 (revisi.md)
+================================================================================
+STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
+Tanggal Penyelesaian: 2026-12-10
+Rilis GAS Web App: Versi `@38`
+Modul: Perataan Tengah Vertikal (`rowspan="2"` + `align-middle` / `vertical-align: middle`) Kolom Capaian Kompetensi Wafa & Tahfidz Rapor ([view_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_raport.html), [raport.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/raport.gs), [preview_app.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/preview_app.html))
+================================================================================
+
+### 1. Kebutuhan & Hasil Implementasi Tahap 50.8 (Sesuai `/audit`):
+1. **Perbaikan Struktur Sel Tabel Nilai Wafa & Tahfidz (`rowspan="2"`):**
+   - Mengganti tumpukan dua `<div>` di dalam satu sel `<td>` (`align-top`) pada kolom **CAPAIAN KOMPETENSI** di [view_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_raport.html) (Pratinjau & Print Browser Satuan/Semua Siswa), [raport.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/raport.gs) (`buildSingleRaportPageHtml` untuk Unduh PDF Resmi), dan [preview_app.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/preview_app.html) menjadi **2 baris sel `<td>` sejati** dengan **`rowspan="2"`** pada kolom `NO.`, `AL-QUR'AN & TAHFIDZ`, dan `NILAI`.
+   - Menerapkan perataan tengah vertikal (`align-middle` / `vertical-align: middle`) tanpa mengubah `css.html`, `tw_compiled.html`, `js_raport.html`, maupun tinggi lembar F4 (`327.5mm`), sehingga garis pemisah otomatis membagi ruang proporsional di tengah dan tulisan penguasaan baik maupun perlu bimbingan (Wafa & Tahfidz) rata tengah vertikal tanpa ruang kosong jomplang di bagian bawah.
+2. **Verifikasi Pra-Rilis:** `0/30` file ber-BOM, sintaks [raport.gs](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/raport.gs) valid, seluruh tag `<table>`/`<tr>`/`<td>`/`<div>` di [view_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/view_raport.html) seimbang dengan `0` duplikat ID, dan uji render Chrome Headless F4 (`215mm × 330mm`) terverifikasi **tepat 1 halaman** dengan border penuh dan teks kompetensi Wafa & Tahfidz tepat di tengah vertikal.
+
+---
+
 # DOKUMEN REVISI SISTEM TAHAP 50.7 (revisi.md)
 ================================================================================
 STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)

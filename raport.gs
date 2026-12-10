@@ -1715,8 +1715,8 @@ function buildSingleRaportPageHtml(studentData, set, logoRobbaniSrc, logoWafaSrc
       '</thead>' +
       '<tbody>' +
         '<tr>' +
-          '<td style="border: 1pt solid #000; padding: 5px; text-align: center; font-weight: bold; vertical-align: top;">1</td>' +
-          '<td style="border: 1pt solid #000; padding: 5px; vertical-align: top;">' +
+          '<td rowspan="2" style="border: 1pt solid #000; padding: 5px; text-align: center; font-weight: bold; vertical-align: top;">1</td>' +
+          '<td rowspan="2" style="border: 1pt solid #000; padding: 5px; vertical-align: top;">' +
             '<strong>Al-Qur\'an / Wafa:</strong><br>' +
             escRap(studentData.wafaJilid || 'Wafa 2') + '<br>' +
             '<strong>' + escRap(wafaCapaianLabel) + '</strong><br>' +
@@ -1724,28 +1724,36 @@ function buildSingleRaportPageHtml(studentData, set, logoRobbaniSrc, logoWafaSrc
               ? formatWafaRaportCapaianBackend(studentData.wafaJilid, studentData.wafaHalaman)
               : (studentData.wafaHalaman || (wafaCapaianLabel === 'Capaian Halaman:' ? '44' : '-'))) +
           '</td>' +
-          '<td style="border: 1pt solid #000; padding: 5px; text-align: center; vertical-align: middle; font-size: ' + bodyFsCss + '; font-weight: bold;">' +
+          '<td rowspan="2" style="border: 1pt solid #000; padding: 5px; text-align: center; vertical-align: middle; font-size: ' + bodyFsCss + '; font-weight: bold;">' +
             escRap(nWafa || '-') +
           '</td>' +
-          '<td style="border: 1pt solid #000; padding: 0; vertical-align: top;">' +
-            '<div style="padding: 5px 6px;">' + escRap(wafaKompetensi.deskripsiBaik || '-') + '</div>' +
-            '<div style="border-top: 1pt solid #000; padding: 5px 6px;">' + escRap(wafaKompetensi.deskripsiBimbingan || '-') + '</div>' +
+          '<td style="border: 1pt solid #000; padding: 5px 6px; vertical-align: middle;">' +
+            escRap(wafaKompetensi.deskripsiBaik || '-') +
           '</td>' +
         '</tr>' +
         '<tr>' +
-          '<td style="border: 1pt solid #000; padding: 5px; text-align: center; font-weight: bold; vertical-align: top;">2</td>' +
-          '<td style="border: 1pt solid #000; padding: 5px; vertical-align: top;">' +
+          '<td style="border: 1pt solid #000; padding: 5px 6px; vertical-align: middle;">' +
+            escRap(wafaKompetensi.deskripsiBimbingan || '-') +
+          '</td>' +
+        '</tr>' +
+        '<tr>' +
+          '<td rowspan="2" style="border: 1pt solid #000; padding: 5px; text-align: center; font-weight: bold; vertical-align: top;">2</td>' +
+          '<td rowspan="2" style="border: 1pt solid #000; padding: 5px; vertical-align: top;">' +
             '<strong>Tahfidz:</strong><br>' +
             escRap(studentData.tahfidzTarget || 'Q.S. Al-Infithar s.d. Q.S. An-Nazi\'at') + '<br>' +
             '<strong>Capaian Hafalan:</strong><br>' +
             escRap(studentData.tahfidzCapaian || 'Q.S. At-Takwir: Selesai') +
           '</td>' +
-          '<td style="border: 1pt solid #000; padding: 5px; text-align: center; vertical-align: middle; font-size: ' + bodyFsCss + '; font-weight: bold;">' +
+          '<td rowspan="2" style="border: 1pt solid #000; padding: 5px; text-align: center; vertical-align: middle; font-size: ' + bodyFsCss + '; font-weight: bold;">' +
             escRap(nTahfidz || '-') +
           '</td>' +
-          '<td style="border: 1pt solid #000; padding: 0; vertical-align: top;">' +
-            '<div style="padding: 5px 6px;">' + escRap(tahfidzKompetensi.deskripsiBaik || '-') + '</div>' +
-            '<div style="border-top: 1pt solid #000; padding: 5px 6px;">' + escRap(tahfidzKompetensi.deskripsiBimbingan || '-') + '</div>' +
+          '<td style="border: 1pt solid #000; padding: 5px 6px; vertical-align: middle;">' +
+            escRap(tahfidzKompetensi.deskripsiBaik || '-') +
+          '</td>' +
+        '</tr>' +
+        '<tr>' +
+          '<td style="border: 1pt solid #000; padding: 5px 6px; vertical-align: middle;">' +
+            escRap(tahfidzKompetensi.deskripsiBimbingan || '-') +
           '</td>' +
         '</tr>' +
       '</tbody>' +
