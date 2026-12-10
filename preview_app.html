@@ -20337,7 +20337,7 @@
 
         list.forEach(function (s) {
             var cleanS = s.toLowerCase().replace(/[^a-z0-9]/g, '');
-            var isSel = (cleanSel && (cleanS === cleanSel || cleanSel.indexOf(cleanS) !== -1 || cleanS.indexOf(cleanSel) !== -1));
+            var isSel = Boolean(cleanSel && cleanS === cleanSel);
             if (isSel && !foundSel) {
                 foundSel = true;
                 html += '<option value="' + s + '" selected>' + s + '</option>';

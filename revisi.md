@@ -1,3 +1,20 @@
+# DOKUMEN REVISI SISTEM TAHAP 50.9 (revisi.md)
+================================================================================
+STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)
+Tanggal Penyelesaian: 2026-12-10
+Rilis GAS Web App: Versi `@39`
+Modul: Perbaikan Bug Surah `Al-A'la` Kembali ke `Al-'Alaq` (`Qaf` vs `Al-Ahqaf`) pada Dropdown Tahfidz Rapor & Sinkronisasi Lintas-Juz Otomatis ([js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html), [preview_app.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/preview_app.html))
+================================================================================
+
+### 1. Akar Masalah & Hasil Perbaikan Tahap 50.9 (Sesuai `/audit`):
+1. **Penghapusan Tabrakan Substring pada Dropdown Surah (`buildTahfidzSurahOptionsHtmlByJuz` di [js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html#L1617-L1626) & [preview_app.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/preview_app.html)):**
+   - Memperbaiki pengecekan `isSel` dari pencocokan longgar `cleanSel.indexOf(cleanS) !== -1 || cleanS.indexOf(cleanSel) !== -1` (yang membajak `Al-A'la` (`alala`) ke `Al-'Alaq` (`alalaq`) karena `"alalaq".indexOf("alala") !== -1` bernilai `true`, serta `Al-Ahqaf` (`alahqaf`) ke `Qaf` (`qaf`) di Juz 26) menjadi **exact match** murni `Boolean(cleanSel && cleanS === cleanSel)` yang aman bersama `normalizeSurahAliasKeyClient()`.
+2. **Sinkronisasi Otomatis Dropdown Juz dari Surah Tersimpan (`renderPerSiswaCard` di [js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html#L2568-L2572)):**
+   - Menyinkronkan `currJuz` via `findSurahJuzInMap(currSurah)` sebelum mengisi dropdown Juz & Surah sehingga siswa yang capaiannya berpindah Juz otomatis menampilkan Juz yang tepat.
+3. **Verifikasi Pra-Rilis:** `0/30` file ber-BOM, sintaks [js_raport.html](file:///c:/Users/USER/.gemini/Project/Web%20Monitoring%20Al%20Quran%20R-1/js_raport.html) valid, dan uji otomatis menyeluruh **136/136 pasangan Juz–Surah (114 surah unik)** + 7 variasi ejaan/tabrakan (`Al-A'la`, `Al-'Alaq`, `Qaf`, `Al-Ahqaf`) lulus 100%.
+
+---
+
 # DOKUMEN REVISI SISTEM TAHAP 50.8 (revisi.md)
 ================================================================================
 STATUS: SELESAI DITERAPKAN & TERVERIFIKASI (COMPLETED)

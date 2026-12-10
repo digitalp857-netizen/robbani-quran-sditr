@@ -1616,7 +1616,7 @@
 
         list.forEach(function (s) {
             var cleanS = normalizeSurahAliasKeyClient(s);
-            var isSel = (cleanSel && (cleanS === cleanSel || cleanSel.indexOf(cleanS) !== -1 || cleanS.indexOf(cleanSel) !== -1));
+            var isSel = Boolean(cleanSel && cleanS === cleanSel);
             if (isSel && !foundSel) {
                 foundSel = true;
                 html += '<option value="' + escapeHtmlRaportOpt(s) + '" selected>' + escapeHtmlRaportOpt(s) + '</option>';
@@ -2566,6 +2566,8 @@
             currAyat = currAyat || 'Selesai';
         }
 
+        var detectedJuzFromSurah = currSurah ? findSurahJuzInMap(currSurah) : '';
+        if (detectedJuzFromSurah) currJuz = detectedJuzFromSurah;
         if (selTJuz) selTJuz.value = currJuz;
         populateTahfidzSurahOptions(currJuz, currSurah);
         if (inTAyat) inTAyat.value = currAyat || 'Selesai';
